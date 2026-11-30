@@ -5,6 +5,7 @@
  */
 #pragma once
 #include <stdint.h>
+#include "battery_history.h"
 
 /** @brief Sentinel for readings the unverified divider cannot plausibly produce. */
 constexpr uint8_t BATTERY_UNAVAILABLE = 0xFF;
@@ -30,3 +31,5 @@ struct BatteryTracker {
 void battery_sample(uint32_t now);
 /** @brief Latest trusted estimate. @return Percentage 0..100, or BATTERY_UNAVAILABLE. */
 uint8_t battery_percent();
+/** @brief Discharge history fed by battery_sample(). @return Shared RAM-only history. */
+const BatteryHistory &battery_history();

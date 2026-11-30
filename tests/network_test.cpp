@@ -8,6 +8,7 @@
 #include "../OTA-bot-Mochi/src/update/ota_update.h"
 #include "../OTA-bot-Mochi/src/settings/settings.h"
 #include "../OTA-bot-Mochi/src/ui/ui_state.h"
+#include "../OTA-bot-Mochi/src/update/release_check.h"
 #include <network_weather.h>
 #include <esp_sntp.h>
 #include <Preferences.h>
@@ -79,6 +80,14 @@ static void policy() {
 	test_weather_reply.days[0].temp = 21; strcpy(test_weather_reply.time, "14:00"); test_weather_ready = true;
 	tick(80509); auto snapshot = ui_snapshot();
 	assert(snapshot.weather_internet && snapshot.weather[0].temp == 21 && snapshot.city == "Berlin");
+	const WeatherReply weather_reply = test_weather_reply;
+	assert(test_weather_pending && test_weather_job.release);
+	test_weather_reply = WeatherReply{}; test_weather_reply.release = test_weather_reply.ok = true;
+	strcpy(test_weather_reply.tag, "v99.0.0"); test_weather_ready = true;
+	tick(80509);
+	assert(release_check::state().status == release_check::Status::Available);
+	assert(strcmp(release_check::state().tag, "v99.0.0") == 0);
+	test_weather_reply = weather_reply;
 	unsigned jobs = test_weather_jobs;
 	tick(80509 + 899998); assert(test_weather_jobs == jobs);
 	tick(80509 + 900000); assert(test_weather_jobs == jobs + 1);

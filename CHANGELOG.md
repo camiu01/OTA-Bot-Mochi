@@ -8,6 +8,27 @@ Release notes on GitHub hold the full detail for each version.
 
 ## [Unreleased]
 
+### Added
+
+- Error log: the last eight panic, watchdog and brownout resets and weather or release-check failures,
+  kept in NVS (`mochi-log`, saved at most once a minute); USB `log` and `log clear`, Diagnostics row.
+- Battery history: 4 hours of 5-minute samples in RAM, discharge rate and estimated runtime left;
+  Diagnostics sparkline and USB `battery`.
+- Release check: with Internet weather on, Mochi reads the latest GitHub release tag once a day
+  and shows whether a newer firmware exists. Nothing is downloaded or installed; USB `update`
+  and `update check`, plus a one-time NEW FIRMWARE alert.
+- Low-battery alert at 15 % (once until 20 % or charging) and a power saver that caps brightness
+  at 20 % and drops to 20 fps while the battery is low.
+- Daily alarm (USB `alarm HH:MM` / `alarm off`, kept in NVS `mochi-alarm`) and a STAND UP reminder
+  after an hour of interaction without a 15-minute pause.
+- Today's counters (notifications, active minutes), USB `stats` and two more Diagnostics rows.
+- Settings backup: USB `export` prints the profile as hex; `import <hex>` validates it and changes RAM
+  (then `save`).
+- Browser settings page shows device status (battery history, errors, release check, alarm, today) from
+  the authorized `GET /status`.
+- Error log codes for a missing IMU, a failed settings save and a dropped live OBD link.
+- Release builds fail when `MOCHI_FIRMWARE_VERSION` does not match the release tag.
+
 ## [1.8.0] - 2026-11-25
 
 See the [release notes](https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.8.0).

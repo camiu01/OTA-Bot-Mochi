@@ -177,6 +177,15 @@ and take effect on receipt of a line terminator.
 ```text
 help
 show
+log
+log clear
+battery
+update
+update check
+alarm 07:30
+alarm off
+stats
+export
 set style mochi
 set color mint
 set mood happy
@@ -468,14 +477,18 @@ upgrades an old record. No automatic time transition saves a profile.
 ## Device diagnostics
 
 Open Settings > SYSTEM, scroll to Diagnostics and tap Open. Swipe vertically
-through the eleven read-only rows; BACK returns to the same SYSTEM position.
+through the seventeen read-only rows; BACK returns to the same SYSTEM position.
 The existing one-second screen refresh updates values while the page is visible.
 There is no SAVE action inside diagnostics and it never changes settings or NVS.
 
 The page shows compiled board profile, phone BLE connection,
 Wi-Fi station association (not Internet reachability), IMU initialization, SD's
 last audio attempt, sound policy/backend status, free internal RAM, its minimum
-since boot, free PSRAM, uptime and the ESP32 reset reason. Sound status does not
+since boot, free PSRAM, uptime, the ESP32 reset reason, battery with estimated
+runtime left, a 4-hour battery sparkline with the discharge rate, the error log
+count with its newest entry, the firmware version with the release check,
+today's notifications and active minutes, and the alarm time.
+Sound status does not
 measure physical audibility. Reset reason names are technical platform labels.
 Host previews show `--` for unavailable platform measurements; zero free PSRAM
 on the LCD profile is expected with PSRAM disabled.
@@ -487,3 +500,47 @@ This is an atomic observation from the audio worker, not a live card-presence
 probe: removing an idle card is detected only by a later audio operation.
 Opening diagnostics never mounts SD or touches the I2C bus. No SSIDs, credentials,
 phone messages, media titles or device addresses are exposed.
+
+### Battery history and runtime estimate
+
+`battery_sample()` folds every trusted reading into a RAM-only ring of 48
+samples taken every 5 minutes (4 hours). The runtime estimate is a straight
+line over the current discharge segment: it needs 30 minutes and a drop of at
+least 2 points, and restarts on charging or any rise. It inherits every limit
+of the displayed percentage (LCD OLD divider unverified, AMOLED scale mapped to
+observed endpoints), so treat it as a rough guide. USB `battery` prints the
+samples oldest first.
+
+### Error log
+
+The newest eight errors live in NVS namespace `mochi-log` with a boot counter.
+Recorded: panic, watchdog and brownout resets (at boot), failed weather fetches
+failed release checks, a missing IMU at boot, a failed settings save and a
+dropped live OBD link. Each entry holds only a code, the boot number and
+seconds since boot. Changes are written at most once a minute from the main
+loop. USB `log` lists them newest first; `log clear` empties the log.
+
+### Local alerts, power saver and alarm
+
+Mochi posts its own alerts like the break reminder (notification page plus the
+notification sound, subject to the usual sound settings):
+
+- LOW BATTERY at 15 % or less while not charging, once until the battery reaches
+  20 % or charging starts. While at or below 15 % the power saver caps the screen
+  at 20 % brightness and draws at 20 fps; it ends on charging or above 15 %.
+- NEW FIRMWARE once per boot for each newer release tag.
+- ALARM at the set minute, once a day, only while the clock is synced. Set it with
+  USB `alarm 07:30` or turn it off with `alarm off`; it is saved immediately in NVS
+  namespace `mochi-alarm` (separate from the settings profile).
+- STAND UP after an hour of touches with no pause of 15 minutes or more.
+
+USB `stats` prints the alarm and today's counters: notifications received
+(including Mochi's own alerts) and minutes with at least one touch. They reset at
+the start of each day and are not saved.
+
+### Settings backup
+
+USB `export` prints one line, `import <hex>`, holding the current profile in the
+saved format. Paste that line back to restore it: it is decoded with the same
+validation as the saved record (all supported versions), changes RAM only, and
+needs `save` to persist. Faces filters and favorites are not included.

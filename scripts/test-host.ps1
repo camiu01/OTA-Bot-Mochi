@@ -93,6 +93,7 @@ try {
 	Invoke-HostTest 'battery-lcd' $battery
 	Invoke-HostTest 'battery-amoled' $battery @('-DMOCHI_BOARD_AMOLED_18')
 	Invoke-HostTest 'battery-chronos' @("$root\tests\battery_chronos_test.cpp")
+	Invoke-HostTest 'diagnostics-history' @("$root\tests\diagnostics_history_test.cpp")
 	Invoke-HostTest 'tic-tac-toe' @("$root\tests\tic_tac_toe_test.cpp")
 	Invoke-HostTest 'dice' @("$root\tests\dice_test.cpp")
 	Invoke-HostTest 'dice-geometry' @("$root\tests\dice_geometry_test.cpp")

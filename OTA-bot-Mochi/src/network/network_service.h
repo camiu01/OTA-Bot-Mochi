@@ -25,6 +25,8 @@ const char *network_status();
 int network_sync_now(uint32_t now);
 /** @brief Start a rate-limited weather refresh; HTTP status result. */
 int network_weather_now(uint32_t now);
+/** @brief Start a rate-limited, notify-only GitHub release check (needs Internet weather on); HTTP status result. */
+int network_release_now(uint32_t now);
 /** @brief Submit one bounded explicit city search; HTTP status result. */
 int network_search(const char *query, bool italian);
 /** @brief Stable public weather/search status and latest search results. */

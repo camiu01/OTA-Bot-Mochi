@@ -11,6 +11,9 @@
 #include "../sound/sound.h"
 #include "../power/battery.h"
 #include "../power/charging.h"
+#include "../diagnostics/error_log.h"
+#include "../update/release_check.h"
+#include "usb_tools.h"
 #include "../../pin_config.h"
 #include <Arduino.h>
 #include <ctype.h>
@@ -138,6 +141,35 @@ void show() {
 	else { Serial.printf("battery=%u%% charging=%s\n", unsigned(charge), charging_active() ? "on" : "off"); }
 }
 
+/** @brief Print the error ring newest first; boot numbers tell restarts apart. */
+void print_log() {
+	const auto &state = error_log::state();
+	Serial.printf("log: boot=%u entries=%u\n", unsigned(state.boot), unsigned(state.ring.count));
+	for (uint8_t age = 0; age < state.ring.count; ++age) {
+		const auto &entry = state.ring.recent(age);
+		Serial.printf("boot=%u t=%lus %s\n", unsigned(entry.boot), (unsigned long)entry.seconds, error_log::name(entry.code));
+	}
+}
+
+/** @brief Print the 5-minute history oldest first, rate and estimate. */
+void print_battery() {
+	const BatteryHistory &history = battery_history();
+	Serial.printf("battery-history: samples=%u every=5m drain=%u.%u%%/h left=%um\n", unsigned(history.count),
+		unsigned(history.drain_tenths_per_hour() / 10), unsigned(history.drain_tenths_per_hour() % 10),
+		unsigned(history.minutes_left()));
+	for (uint8_t i = 0; i < history.count; ++i) {
+		Serial.printf("%u%s", unsigned(history.at(i)), i + 1 < history.count ? " " : "\n");
+	}
+}
+
+/** @brief Print the running version and the latest release check. */
+void print_update() {
+	static const char *names[] = {"unchecked", "checking", "current", "available", "failed"};
+	const auto &state = release_check::state();
+	Serial.printf("firmware=%s release-check=%s latest=%s\n", MOCHI_FIRMWARE_VERSION,
+		names[uint8_t(state.status)], state.tag[0] ? state.tag : "-");
+}
+
 /** @brief Print every accepted mood name for the USB vocabulary. */
 void mood_names() {
 	for (uint8_t i = 0; i < EXPRESSION_COUNT; ++i) {
@@ -157,6 +189,8 @@ void help() {
 	Serial.println("animation calm/dasai/playful; language en/it; sound-level 1..30");
 	Serial.println("sound/sound-faces/sound-timer/sound-alerts/sound-ambient/sound-charging/sound-night-mute on/off");
 	Serial.println("weather: packet counters only; weather sync: request app synchronization");
+	Serial.println("log: error log; log clear; battery: 4 h history; update: firmware and release check");
+	Serial.println("update check: check now; alarm HH:MM/off; stats: alarm and today; export / import <hex>: settings backup");
 	Serial.println("sound: mute/PWM status; sound test: two bench tones (master/night mute respected)");
 	Serial.println("sound charging/unplugged: preview a power variant (category/mute/cooldown respected)");
 }
@@ -210,6 +244,19 @@ void execute(const UsbCommand &command) {
 			Serial.println(sound_request(command.action == UsbAction::ChargingTest ? SoundCue::Charging : SoundCue::Unplugged, millis())
 				? "Power sound requested" : "Power sound blocked: mute, category, cooldown, priority or backend");
 			break;
+		case UsbAction::Log: print_log(); break;
+		case UsbAction::LogClear: error_log::clear(); Serial.println("OK, log cleared"); break;
+		case UsbAction::Battery: print_battery(); break;
+		case UsbAction::Update: print_update(); break;
+		case UsbAction::UpdateCheck:
+			release_check::state().requested = true;
+			Serial.println("Release check queued; needs Wi-Fi with Internet weather on; type update for the result");
+			break;
+		case UsbAction::Alarm:
+			Serial.println(local_alerts::alarm_set(command.alarm_minute) ? "OK, alarm saved" : "ERROR, alarm not saved");
+			break;
+		case UsbAction::Stats: usb_tools::print_stats(); break;
+		case UsbAction::Export: usb_tools::print_export(settings_get()); break;
 		default: Serial.println("ERROR, invalid command; type help"); break;
 	}
 }
@@ -227,6 +274,10 @@ UsbCommand settings_parse(const char *input, const CompanionSettings &current) {
 	if (!input || strlen(input) >= 96) { return result; }
 	char text[96], verb[16], field[24], value[24], extra[2];
 	for (size_t i = 0; i <= strlen(input); ++i) { text[i] = tolower((unsigned char)input[i]); }
+	if (usb_tools::parse_import(text, result.profile)) {
+		if (settings_valid(result.profile)) { result.action = UsbAction::Set; }
+		return result;
+	}
 	int tokens = sscanf(text, "%15s %23s %23s %1s", verb, field, value, extra);
 	if (tokens == 1) {
 		if (strcmp(verb, "help") == 0) { result.action = UsbAction::Help; }
@@ -236,6 +287,11 @@ UsbCommand settings_parse(const char *input, const CompanionSettings &current) {
 		if (strcmp(verb, "weather") == 0) { result.action = UsbAction::WeatherStatus; }
 		if (strcmp(verb, "sound") == 0) { result.action = UsbAction::SoundStatus; }
 		if (strcmp(verb, "reboot") == 0) { result.action = UsbAction::Reboot; }
+		if (strcmp(verb, "log") == 0) { result.action = UsbAction::Log; }
+		if (strcmp(verb, "battery") == 0) { result.action = UsbAction::Battery; }
+		if (strcmp(verb, "update") == 0) { result.action = UsbAction::Update; }
+		if (strcmp(verb, "stats") == 0) { result.action = UsbAction::Stats; }
+		if (strcmp(verb, "export") == 0) { result.action = UsbAction::Export; }
 	} else if (tokens == 3 && strcmp(verb, "set") == 0 &&
 		assign(field, value, result.profile) && settings_valid(result.profile)) {
 		result.action = UsbAction::Set;
@@ -248,6 +304,12 @@ UsbCommand settings_parse(const char *input, const CompanionSettings &current) {
 		else if (assign_choice("mood", field, result.profile) && settings_valid(result.profile)) {
 			result.action = UsbAction::Set;
 		}
+	} else if (tokens == 2 && strcmp(verb, "update") == 0 && strcmp(field, "check") == 0) {
+		result.action = UsbAction::UpdateCheck;
+	} else if (tokens == 2 && strcmp(verb, "alarm") == 0 && usb_tools::parse_alarm(field, result.alarm_minute)) {
+		result.action = UsbAction::Alarm;
+	} else if (tokens == 2 && strcmp(verb, "log") == 0 && strcmp(field, "clear") == 0) {
+		result.action = UsbAction::LogClear;
 	} else if (tokens == 2 && strcmp(verb, "weather") == 0 && strcmp(field, "sync") == 0) {
 		result.action = UsbAction::WeatherSync;
 	} else if (tokens == 2 && strcmp(verb, "sound") == 0 && strcmp(field, "test") == 0) {

@@ -5,6 +5,8 @@
  */
 #include "network_weather.h"
 #include "weather_memory.h"
+#include "../update/release_check.h"
+#include <strings.h>
 #include <esp_log.h>
 #include <esp_http_client.h>
 #include <esp_crt_bundle.h>
@@ -18,11 +20,15 @@
 namespace {
 QueueHandle_t requests = nullptr, replies = nullptr;
 constexpr size_t BODY_LIMIT = 8192;
-struct Body { char *data; size_t used = 0; uint32_t started; bool failed = false; };
+struct Body { char *data; size_t used = 0; uint32_t started; bool failed = false; char *tag = nullptr; size_t tag_size = 0; };
 /** @brief Bound both retained bytes and total response time, including slow-drip responses. */
 esp_err_t receive(esp_http_client_event_t *event) {
 	Body &body = *static_cast<Body *>(event->user_data);
 	if (uint32_t(millis() - body.started) >= 20000) { body.failed = true; return ESP_FAIL; }
+	if (event->event_id == HTTP_EVENT_ON_HEADER && body.tag && event->header_key && event->header_value &&
+		strcasecmp(event->header_key, "Location") == 0) {
+		release_check::tag_from_location(event->header_value, body.tag, body.tag_size);
+	}
 	if (event->event_id == HTTP_EVENT_ON_DATA) {
 		if (event->data_len < 0 || size_t(event->data_len) > BODY_LIMIT - body.used) { body.failed = true; return ESP_FAIL; }
 		memcpy(body.data + body.used, event->data, event->data_len); body.used += event->data_len;
@@ -43,7 +49,9 @@ void query_value(const char *source, char *out) {
 void fetch(const WeatherJob &job, WeatherReply &reply) {
 	if (!weather_memory_ready()) { ESP_LOGW("weather", "HTTPS deferred: internal heap fragmented or low"); return; }
 	char url[512] = {};
-	if (job.search) {
+	if (job.release) {
+		snprintf(url, sizeof(url), "%s", MOCHI_RELEASES_LATEST_URL);
+	} else if (job.search) {
 		char encoded[193]; query_value(job.query, encoded);
 		snprintf(url, sizeof(url), "https://geocoding-api.open-meteo.com/v1/search?name=%s&count=5&language=%s&format=json",
 			encoded, job.italian ? "it" : "en");
@@ -55,6 +63,7 @@ void fetch(const WeatherJob &job, WeatherReply &reply) {
 	char *buffer = static_cast<char *>(calloc(BODY_LIMIT + 1, 1));
 	if (!buffer) { return; }
 	Body body{buffer, 0, millis()};
+	if (job.release) { body.tag = reply.tag; body.tag_size = sizeof(reply.tag); }
 	esp_http_client_config_t config{};
 	config.url = url; config.timeout_ms = 8000; config.disable_auto_redirect = true;
 	config.crt_bundle_attach = esp_crt_bundle_attach; config.event_handler = receive;
@@ -62,15 +71,15 @@ void fetch(const WeatherJob &job, WeatherReply &reply) {
 	config.is_async = true;
 	esp_http_client_handle_t client = esp_http_client_init(&config);
 	if (client) {
-		esp_http_client_set_header(client, "Accept", "application/json");
+		if (!job.release) { esp_http_client_set_header(client, "Accept", "application/json"); }
 		esp_err_t result = ESP_ERR_HTTP_EAGAIN;
 		while (result == ESP_ERR_HTTP_EAGAIN && !body.failed && uint32_t(millis() - body.started) < 20000) {
 			result = esp_http_client_perform(client);
 			if (result == ESP_ERR_HTTP_EAGAIN) { vTaskDelay(pdMS_TO_TICKS(10)); }
 		}
-		if (result == ESP_OK && !body.failed && esp_http_client_get_status_code(client) == 200) {
-			network_weather_parse(buffer, body.used, reply);
-		}
+		int status = result == ESP_OK && !body.failed ? esp_http_client_get_status_code(client) : 0;
+		if (job.release) { reply.ok = (status == 301 || status == 302) && reply.tag[0]; }
+		else if (status == 200) { network_weather_parse(buffer, body.used, reply); }
 		esp_http_client_cleanup(client);
 	}
 	free(buffer);
@@ -80,7 +89,7 @@ void worker(void *) {
 	WeatherJob job;
 	for (;;) {
 		if (xQueueReceive(requests, &job, portMAX_DELAY) != pdTRUE) { continue; }
-		WeatherReply reply; reply.search = job.search; reply.revision = job.revision;
+		WeatherReply reply; reply.search = job.search; reply.release = job.release; reply.revision = job.revision;
 		fetch(job, reply);
 		xQueueSend(replies, &reply, portMAX_DELAY);
 	}

@@ -88,6 +88,7 @@ battery=("$root/tests/battery_test.cpp" "$root/OTA-bot-Mochi/src/power/battery.c
 build_test battery-lcd "${battery[@]}"
 build_test battery-amoled -DMOCHI_BOARD_AMOLED_18 "${battery[@]}"
 build_test battery-chronos "$root/tests/battery_chronos_test.cpp"
+build_test diagnostics-history "$root/tests/diagnostics_history_test.cpp"
 build_test tic-tac-toe "$root/tests/tic_tac_toe_test.cpp"
 build_test dice "$root/tests/dice_test.cpp"
 build_test dice-geometry "$root/tests/dice_geometry_test.cpp"

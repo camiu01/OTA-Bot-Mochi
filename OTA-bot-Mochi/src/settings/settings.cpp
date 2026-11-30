@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #include "settings.h"
+#include "../diagnostics/error_log.h"
 #include "night_policy.h"
 #include "../eyes/eyes_api.h"
 #include "../eyes/eye_life.h"
@@ -101,7 +102,8 @@ bool settings_dirty() {
 }
 
 /** @brief Persist a complete profile only on explicit request. @return Successful save. */
-bool settings_save() {
+/** @brief Write the profile and the face records. @return Success. */
+static bool settings_store() {
 	if (!storage_ready) { return false; }
 	uint8_t bytes[SETTINGS_BYTES];
 	settings_encode(profile, bytes);
@@ -110,6 +112,12 @@ bool settings_save() {
 		memcpy(saved, bytes, sizeof(saved)); has_saved = true; ++revision;
 	}
 	return settings_faces_save() && settings_favorites_save();
+}
+
+bool settings_save() {
+	bool ok = settings_store();
+	if (!ok) { error_log::add(error_log::Code::SettingsSaveFailed, millis()); }
+	return ok;
 }
 
 /** @brief Report preferences changes to the renderer. @return Revision counter. */

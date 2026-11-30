@@ -57,6 +57,8 @@ recorded; measurement and tuning items stay open.
 - [ ] **Browser OTA both directions** — Needs hardware: update both directions between two trusted OTA-capable firmware images via the browser, retaining saved settings and calibration.
 - [ ] **OTA progress and coexistence** — Needs hardware: check upload progress, Wi-Fi/BLE coexistence and post-OTA Chronos reconnection on LCD OLD and AMOLED V2.
 - [ ] **Reject bad images** — Needs hardware: renamed wrong-board, old pre-marker, full, corrupt, oversized and truncated images on real hardware.
+- [ ] **Release check on hardware** — Needs hardware: confirm the GitHub `/releases/latest` redirect is read as a 302 with `Location` by `esp_http_client` (auto-redirect off), that a newer tag shows NEW in Diagnostics, and that the daily check coexists with weather. Native tests cover tag parsing and comparison only.
+- [ ] **Firmware version bump** — `MOCHI_FIRMWARE_VERSION` is manual; the release job now fails on a mismatch with the tag. Unverified on a real release run.
 - [ ] **Interrupted upload** — Needs hardware: test controlled upload interruption/recovery with USB recovery available; do not assume native tests prove power-loss safety.
 - [ ] **Pending-image confirmation** — Needs hardware: on both physical boards, verify a pending OTA image remains unconfirmed until
   display/UI/BLE setup and fifteen seconds of healthy loop activity. Reset during
@@ -72,6 +74,7 @@ recorded; measurement and tuning items stay open.
 
 ## Robustness, performance and diagnostics
 
+- [ ] **Error log on hardware** — Needs hardware: confirm a forced panic or watchdog reset appears in USB `log` after reboot, the boot counter increments, and NVS writes stay at most once a minute.
 - [ ] **Worst-case frame time and heap** — Needs hardware: measure worst-case frame time and extended-session heap behavior.
 - [ ] **Memory headroom** — Needs hardware: measure internal largest-free-block and task stack headroom during Wi-Fi/BLE
   coexistence and repeated HTTPS work; calibrate the conservative 45 KiB gate.
@@ -204,6 +207,9 @@ longer an open device issue.
   limits and safety settings are untouched. Read-only charge-start audio
   detection is implemented, with hardware checks pending.
 - [ ] **Power consumption and runtime** — Needs hardware: measure power consumption and battery runtime.
+- [ ] **Low-battery alert and power saver** — Needs hardware: on AMOLED V2, confirm the alert at 15 %, the 20 % brightness cap and 20 fps, and that charging ends the saver.
+- [ ] **Alarm and STAND UP reminder** — Needs hardware: confirm the alarm fires once at the set minute with a synced clock (Android and iOS mode) and survives a reboot; tune the one-hour reminder.
+- [ ] **Battery runtime estimate** — Needs hardware: compare the Diagnostics runtime estimate and 4-hour sparkline against a real discharge on AMOLED V2; LCD OLD has no verified battery reading.
 - [x] Verify the AMOLED V2 PWR farewell on battery and USB: closing/fading eyes,
   cancellation on early release, ignored startup hold, and autonomous four-second
   cutoff with a stalled main loop. Native tests are not physical validation.
