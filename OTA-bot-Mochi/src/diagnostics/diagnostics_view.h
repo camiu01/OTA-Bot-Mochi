@@ -83,7 +83,7 @@ inline String firmware_value() {
 inline String alarm_value() {
 	int16_t minute = local_alerts::state().alarm.minute;
 	if (minute < 0) { return tr(Text::Off); }
-	char text[6];
+	char text[8];
 	snprintf(text, sizeof(text), "%02d:%02d", minute / 60, minute % 60);
 	return text;
 }
