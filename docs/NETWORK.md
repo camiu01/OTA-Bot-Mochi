@@ -83,6 +83,23 @@ checked against https://open-meteo.com/en/docs and its geocoding documentation.
 Native transport fixtures and builds do not verify physical Wi-Fi/BLE coexistence,
 router DHCP, TLS, QR scanning, power consumption or real provider availability.
 
+## Release check
+
+When Internet weather is on, the HTTPS worker requests
+`https://github.com/camiu01/OTA-Bot-Mochi/releases/latest` once after
+connecting and then every 24 hours (hourly after a failure). It does not follow
+the redirect: it reads only the release tag from the `Location` header and
+compares it with `MOCHI_FIRMWARE_VERSION` in `src/update/release_check.h`,
+which must be bumped with every release tag. This request reveals the device's
+public IP address to GitHub. Nothing is downloaded or installed; updates stay
+manual (browser OTA, SD or USB). Diagnostics and USB `update` show the result,
+and a newer tag posts one NEW FIRMWARE alert per boot. USB `update check` asks
+for a check at the next idle worker slot (still rate-limited to one per 30 s).
+
+The authorized `GET /status` endpoint returns battery history, the error log,
+release-check state, the alarm and today's counters as JSON; the browser settings
+page shows it under Device status. It contains no credentials or phone content.
+
 Before allocating the HTTPS body or starting TLS, the weather worker requires
 an internal, byte-addressable contiguous free block of at least 45 KiB. Below
 that threshold it emits a structured warning and returns a failed reply; the

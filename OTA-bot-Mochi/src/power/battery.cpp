@@ -36,6 +36,7 @@ const Anchor curve[] = {
 constexpr uint8_t CURVE_POINTS = sizeof(curve) / sizeof(curve[0]);
 
 BatteryTracker tracker;
+BatteryHistory history;
 uint32_t last_sample = 0;
 uint8_t samples = 0;
 }
@@ -102,6 +103,9 @@ void battery_sample(uint32_t now) {
 	// No ADC divider and no PMU on this board; the tracker settles on "not measured".
 	tracker.update(0);
 #endif
+	history.update(now, tracker.percent, charging_active());
 }
 
 uint8_t battery_percent() { return tracker.percent; }
+
+const BatteryHistory &battery_history() { return history; }

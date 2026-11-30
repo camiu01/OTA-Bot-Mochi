@@ -533,6 +533,25 @@
 	X(DiagPsram, "FREE PSRAM", "PSRAM LIBERA") \
 	X(DiagUptime, "UPTIME", "TEMPO ACCESO") \
 	X(DiagReset, "LAST RESET REASON", "ULTIMO RIAVVIO") \
+	X(DiagBattery, "BATTERY AND RUNTIME LEFT", "BATTERIA E AUTONOMIA") \
+	X(DiagDrain, "BATTERY, LAST 4 HOURS", "BATTERIA, ULTIME 4 ORE") \
+	X(DiagErrors, "ERROR LOG", "REGISTRO ERRORI") \
+	X(DiagFirmware, "FIRMWARE", "FIRMWARE") \
+	X(DiagNone, "NONE", "NESSUNO") \
+	X(DiagNewVersion, "NEW", "NUOVA") \
+	X(DiagUpToDate, "UP TO DATE", "AGGIORNATO") \
+	X(DiagCharging, "CHARGING", "IN CARICA") \
+	X(DiagToday, "TODAY: ALERTS / ACTIVE MIN", "OGGI: AVVISI / MIN ATTIVI") \
+	X(DiagAlarm, "ALARM", "SVEGLIA") \
+	X(DiagSaver, "SAVER", "RISPARMIO") \
+	X(LowBatteryTitle, "LOW BATTERY", "BATTERIA SCARICA") \
+	X(LowBatteryHint, "CHARGE MOCHI SOON", "METTI MOCHI IN CARICA") \
+	X(UpdateTitle, "NEW FIRMWARE", "NUOVO FIRMWARE") \
+	X(UpdateHint, "SEE SYSTEM > DIAGNOSTICS", "VEDI SISTEMA > DIAGNOSTICA") \
+	X(AlarmTitle, "ALARM", "SVEGLIA") \
+	X(AlarmHint, "GOOD MORNING", "BUONGIORNO") \
+	X(SitTitle, "STAND UP", "ALZATI") \
+	X(SitHint, "ONE HOUR AT THE DESK", "UN'ORA ALLA SCRIVANIA") \
 	X(DiagUnsupported, "NOT SUPPORTED", "NON SUPPORTATA") \
 	X(DiagReady, "READY", "PRONTA") \
 	X(DiagArmed, "ENABLED", "ABILITATO") \

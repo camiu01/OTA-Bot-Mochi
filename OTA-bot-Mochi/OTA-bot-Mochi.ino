@@ -53,10 +53,13 @@
 #include "src/bus/i2c_bus.h"
 #include "src/ancs/ancs_service.h"
 #include "src/vehicle/obd_ble.h"
+#include "src/vehicle/obd_state.h"
 #include "src/companion/companion_state.h"
 #include "src/companion/companion_service.h"
 #include "src/companion/companion_language.h"
 #include "runtime_diagnostics.h"
+#include "src/diagnostics/error_log.h"
+#include "src/ui/local_alerts.h"
 
 ChronosESP32 watch("OTA bot");
 bool ios_mode_boot = false;
@@ -333,6 +336,14 @@ void handle_touch(uint32_t now) {
 	switch_screen(screens_swipe(current_screen, step), now, step);
 }
 
+/** @brief Log a dropped live OBD link once per drop. @param now Timestamp. */
+void obd_lost_watch(uint32_t now) {
+	static bool live = false;
+	bool current = obd_snapshot().status == ObdStatus::Live;
+	if (live && !current) { error_log::add(error_log::Code::ObdLost, now); }
+	live = current;
+}
+
 /** @brief Turn each fired break-timer interval into one local alert with the usual notification cue. @param now Timestamp. */
 void break_reminder(uint32_t now) {
 	static uint16_t seen = 0;
@@ -366,6 +377,8 @@ void setup() {
 	boot_button.begin(millis());
 	Serial.begin(115200);
 	if (!settings_init()) { Serial.println("Settings storage unavailable; using RAM defaults"); }
+	error_log::begin();
+	local_alerts::alarm_load();
 	if (!power_ready) { Serial.println("PWR button configuration unavailable"); }
 	init_screen();
 	if (!ui_state_init() || !companion_init()) {
@@ -388,6 +401,7 @@ void setup() {
 	settings_apply();
 	eyes_imu_init();
 	Serial.println(eyes_imu_ready() ? "IMU ready" : "IMU unavailable; using idle eyes");
+	if (!eyes_imu_ready()) { error_log::add(error_log::Code::ImuMissing, millis()); }
 	touch_init();
 	sound_init(millis());
 	network_begin(millis());
@@ -484,6 +498,10 @@ void loop() {
 	handle_auto_page(now);
 	if (!ios_mode_boot && weather_sync_due(now, watch.isConnected(), watch.isSubscribed())) { watch.syncRequest(); }
 	battery_sample(now);
+	error_log::poll(now);
+	local_alerts::poll(now, clock_ready(), uint8_t(watch.getHour(true)), uint8_t(watch.getMinute()),
+		int16_t(watch.getDayofYear()), touch_pressed());
+	obd_lost_watch(now);
 	if (charging_poll(now)) { sound_request(SoundCue::Charging, now); }
 	if (charging_disconnected()) { sound_request(SoundCue::Unplugged, now); }
 	if (!ios_mode_boot) { battery_chronos_poll(watch); }
@@ -493,7 +511,8 @@ void loop() {
 	sound_poll(now, events, current_screen == UiPage::Eyes && !screens_calling(),
 		view_timer().resting, view_timer().finished);
 	update_backlight(now);
-	if ((uint32_t)(now - last_frame_ms) < FRAME_INTERVAL_MS) { return; }
+	// The power saver slows frames to 20 fps.
+	if ((uint32_t)(now - last_frame_ms) < (local_alerts::state().battery.saver ? 50u : FRAME_INTERVAL_MS)) { return; }
 	last_frame_ms = now;
 	if (shutting_down) {
 		if (!shutdown_animation.draw(gfx, now, UI_TEXT)) { gfx->fillScreen(UI_BG); }

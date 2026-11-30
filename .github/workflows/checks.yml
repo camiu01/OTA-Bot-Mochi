@@ -161,6 +161,16 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+      - name: Check the firmware version matches the release tag
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^#define MOCHI_FIRMWARE_VERSION "\(.*\)"$/\1/p' OTA-bot-Mochi/src/update/release_check.h)"
+          if [ "v$version" != "$RELEASE_TAG" ]; then
+            echo "::error::MOCHI_FIRMWARE_VERSION is '$version' but the release tag is '$RELEASE_TAG'"
+            exit 1
+          fi
       - name: Download LCD firmware from this run
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:

@@ -12,12 +12,15 @@ struct NetworkLocation {
 struct WeatherJob {
 	uint32_t revision = 0;
 	bool search = false, italian = false;
+	bool release = false;	/**< Read the latest GitHub release tag instead of weather. */
 	char query[65] = {};
 	int32_t latitude = 0, longitude = 0;
 };
 struct WeatherReply {
 	uint32_t revision = 0;
 	bool search = false, ok = false;
+	bool release = false;	/**< Reply to a release job; `tag` holds the newest tag. */
+	char tag[24] = {};
 	NetworkLocation locations[5] = {};
 	uint8_t count = 0;
 	Weather days[3] = {};

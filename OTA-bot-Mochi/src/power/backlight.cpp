@@ -14,10 +14,12 @@ namespace {
 BrightnessPolicy policy;
 bool pwm_ready = false;
 uint8_t applied = 255;
+uint8_t ceiling = 100;
 void (*display_output)(uint8_t) = nullptr;
 
 /** @brief Write a changed duty cycle. @param percent Brightness percentage. */
 void apply(uint8_t percent) {
+	if (percent > ceiling) { percent = ceiling; }
 	if (!pwm_ready || applied == percent) { return; }
 	applied = percent;
 	if (display_output) { display_output(percent); return; }
@@ -93,4 +95,10 @@ void backlight_suspend() {
 #if LCD_BL >= 0
 	if (!pwm_ready) { digitalWrite(LCD_BL, LOW); }
 #endif
+}
+
+void backlight_cap(uint8_t percent) {
+	if (percent < 1 || percent > 100 || percent == ceiling) { return; }
+	ceiling = percent;
+	apply(policy.output(millis()));
 }

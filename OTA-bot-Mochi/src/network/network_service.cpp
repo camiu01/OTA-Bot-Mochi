@@ -6,14 +6,16 @@
 #include "network_service.h"
 #include "../update/ntp_sync.h"
 #include "../ui/ui_state.h"
+#include "../update/release_check.h"
+#include "../diagnostics/error_log.h"
 #include <WiFi.h>
 #include <string.h>
 
 namespace {
 bool initialized = false, portal_ap = false;
 bool online = false, associating = false, worker_ready = false, worker_busy = false;
-bool ntp_tried = false, weather_tried = false, changed = false;
-uint32_t seen_revision = 0, changed_at = 0, attempt_at = 0, ntp_at = 0, weather_at = 0;
+bool ntp_tried = false, weather_tried = false, release_tried = false, changed = false;
+uint32_t seen_revision = 0, changed_at = 0, attempt_at = 0, ntp_at = 0, weather_at = 0, release_at = 0;
 const char *status = "unconfigured", *weather_status = "idle", *search_status = "idle";
 WeatherReply locations;
 constexpr uint32_t CONNECT_MS = 20000, RECONNECT_MS = 60000;
@@ -39,16 +41,31 @@ void configure(uint32_t now) {
 		if (!portal_ap) { WiFi.mode(WIFI_OFF); }
 	}
 }
+/** @brief Publish a release-check reply; failures are logged and retried after an hour. */
+void released(const WeatherReply &reply, uint32_t now) {
+	auto &state = release_check::state();
+	if (!reply.ok) {
+		state.status = release_check::Status::Failed;
+		error_log::add(error_log::Code::UpdateCheckFailed, now);
+		return;
+	}
+	memcpy(state.tag, reply.tag, sizeof(state.tag));
+	state.tag[sizeof(state.tag) - 1] = 0;
+	state.status = release_check::newer(state.tag, MOCHI_FIRMWARE_VERSION)
+		? release_check::Status::Available : release_check::Status::Current;
+}
 /** @brief Ignore old-generation replies after any configuration change. */
 void completed(uint32_t now) {
 	WeatherReply reply;
 	if (!weather_worker_take(reply)) { return; }
 	worker_busy = false;
+	if (reply.release) { released(reply, now); return; }
 	if (reply.revision != network_config_revision()) { return; }
 	if (reply.search) {
 		locations = reply; search_status = reply.ok ? (reply.count ? "ready" : "empty") : "failed";
 	} else {
 		weather_status = reply.ok ? "ready" : "failed";
+		if (!reply.ok) { error_log::add(error_log::Code::WeatherFailed, now); }
 		if (reply.ok && network_config().weather) {
 			ui_network_weather(reply.days, network_config().city, reply.time, now);
 		}
@@ -70,6 +87,12 @@ void automatic(uint32_t now) {
 	if (config.weather && !ntp_sync_busy() && !worker_busy &&
 		(!weather_tried || uint32_t(now - weather_at) >= (strcmp(weather_status, "ready") == 0 ? 900000u : 300000u))) {
 		network_weather_now(now);
+	}
+	auto status = release_check::state().status;
+	bool checked = status == release_check::Status::Current || status == release_check::Status::Available;
+	if (config.weather && !ntp_sync_busy() && !worker_busy && (release_check::state().requested ||
+		!release_tried || uint32_t(now - release_at) >= (checked ? 86400000u : 3600000u))) {
+		if (network_release_now(now) != 429) { release_check::state().requested = false; }
 	}
 }
 }
@@ -139,3 +162,11 @@ int network_search(const char *query, bool italian) {
 const char *network_weather_status() { return weather_status; }
 const char *network_search_status() { return search_status; }
 const WeatherReply &network_locations() { return locations; }
+int network_release_now(uint32_t now) {
+	if (!network_connected() || !network_config().weather || ntp_sync_busy() || worker_busy) { return 409; }
+	if (release_tried && uint32_t(now - release_at) < 30000) { return 429; }
+	WeatherJob job; job.release = true;
+	release_at = now; release_tried = true;
+	if (!submit(job)) { release_check::state().status = release_check::Status::Failed; return 503; }
+	release_check::state().status = release_check::Status::Checking; return 202;
+}

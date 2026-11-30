@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #include "ota_update.h"
+#include "status_web.h"
 #include "ota_image.h"
 #include "ota_page.h"
 #include "face_web.h"
@@ -122,6 +123,9 @@ void settings_routes() {
 	server.on("/network/scan", HTTP_GET, [] { if (settings_authorized()) { wifi_scan::results(server); } });
 	server.on("/settings", HTTP_GET, [] { if (settings_authorized()) { settings_web::state(server); } });
 	server.on("/settings", HTTP_POST, [] { if (settings_authorized()) { settings_web::save(server); } });
+	server.on("/status", HTTP_GET, [] {
+		if (settings_authorized()) { server.send(200, "application/json", status_web::json()); }
+	});
 	server.on("/settings/action", HTTP_POST, [] { if (settings_authorized()) { settings_action(); } });
 	server.on("/ntp", HTTP_GET, [] { if (settings_authorized()) { ntp_state(); } });
 	server.on("/ntp", HTTP_POST, [] { if (settings_authorized()) { ntp_start(); } });

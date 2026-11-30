@@ -6,11 +6,12 @@
 #pragma once
 #include "settings_model.h"
 
-enum class UsbAction { Invalid, Help, Show, Set, Save, Defaults, RouteView, WeatherStatus, WeatherSync, SoundStatus, SoundTest, MoodNames, Reboot, ChargingTest, UnpluggedTest };
+enum class UsbAction { Invalid, Help, Show, Set, Save, Defaults, RouteView, WeatherStatus, WeatherSync, SoundStatus, SoundTest, MoodNames, Reboot, ChargingTest, UnpluggedTest, Log, LogClear, Battery, Update, UpdateCheck, Alarm, Stats, Export };
 struct UsbCommand {
 	UsbAction action = UsbAction::Invalid;
 	CompanionSettings profile;
 	int8_t route_mode = -1;
+	int16_t alarm_minute = -1;	/**< Alarm action: minute of day, or -1 for off. */
 };
 
 /**

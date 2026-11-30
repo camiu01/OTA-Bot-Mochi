@@ -32,6 +32,7 @@ footer{position:fixed;bottom:0;left:0;right:0;background:#101615;border-top:1px 
 <h2 id="actionsTitle"></h2><p id="actionNote" class="note"></p>
 <div class="tools"><button id="calibrate" disabled></button><button id="test" disabled></button><button id="firmware" disabled></button></div>
 <p id="actionStatus" role="status"></p>
+<h2 id="deviceTitle"></h2><pre id="deviceState" class="note"></pre>
 </main>
 <footer><button id="save" disabled></button><p id="status" tabindex="-1" role="status" aria-live="polite"></p></footer>
 <script>
@@ -101,7 +102,7 @@ function render(state){
 }
 async function load(){
  if(busy||(dirty&&!confirm(w.discard)))return;controls(true);el('status').textContent=w.loading;
- try{const response=await request('/settings');if(!response.ok)throw Error();render(await response.json());loaded=true;}
+ try{const response=await request('/settings');if(!response.ok)throw Error();render(await response.json());loaded=true;device();}
  catch{el('status').textContent=w.failed;}finally{controls(false);}
 }
 el('preferences').onsubmit=event=>{event.preventDefault();save();};
@@ -128,6 +129,15 @@ for(const id of ['calibrate','test','firmware'])el(id).onclick=async()=>{
   if(id==='calibrate')setTimeout(async()=>{try{const r=await request('/settings');if(r.ok)actions(await r.json());}catch{}},5500);
  }catch{el('status').textContent=w.failed;}finally{controls(false);}
 };
+async function device(){
+ el('deviceTitle').textContent=it?'Stato del dispositivo':'Device status';
+ try{const r=await request('/status');if(!r.ok)return;const s=await r.json();const h=m=>m>=0?String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'):'off';
+  el('deviceState').textContent=['firmware '+s.firmware+' · release '+s.release+(s.latest?' '+s.latest:''),
+   'battery '+(s.battery===null?'n/a':s.battery+'%')+(s.charging?' charging':'')+(s.saver?' saver':'')+(s.drainTenthsPerHour?' · -'+(s.drainTenthsPerHour/10)+'%/h · ~'+h(s.minutesLeft)+' left':''),
+   'last 4 h: '+(s.samples.join(' ')||'-'),'alarm '+h(s.alarmMinute)+' · today '+s.notificationsToday+' alerts, '+s.activeMinutesToday+' active min',
+   'boot '+s.boot+' errors: '+(s.errors.map(e=>e.code+' (boot '+e.boot+', '+e.seconds+'s)').join(', ')||'none')].join('\n');
+ }catch{}
+}
 el('save').onclick=save;el('reload').onclick=load;
 window.addEventListener('beforeunload',event=>{if(dirty||netDirty){event.preventDefault();event.returnValue='';}});
 if(/^[a-f0-9]{32}$/.test(token))load();
