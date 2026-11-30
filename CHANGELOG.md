@@ -8,6 +8,10 @@ Release notes on GitHub hold the full detail for each version.
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-11-30
+
+See the [release notes](https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.9.0).
+
 ### Added
 
 - Error log: the last eight panic, watchdog and brownout resets and weather or release-check failures,
@@ -108,7 +112,9 @@ See the [release notes](https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v.
 
 See the [release notes](https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.0).
 
-[Unreleased]: https://github.com/camiu01/OTA-Bot-Mochi/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/camiu01/OTA-Bot-Mochi/compare/v1.9.0...HEAD
+[1.9.0]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.9.0
+[1.8.0]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.8.0
 [1.7.0]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.7.0
 [1.6.0]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.6.0
 [1.5.0]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.5.0
