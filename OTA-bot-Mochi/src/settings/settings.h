@@ -20,6 +20,8 @@ bool settings_update(const CompanionSettings &value);
 bool settings_save();
 /** @brief Check pending changes. @return Unsaved profile. */
 bool settings_dirty();
+/** @brief No saved profile existed when settings_init() ran. @return First boot. */
+bool settings_first_boot();
 /** @brief Read a UI revision. @return Current settings revision. */
 uint32_t settings_revision();
 /** @brief Restore defaults in RAM, requiring an explicit save. */

@@ -8,6 +8,7 @@
 #include "../OTA-bot-Mochi/src/update/release_check.h"
 #include "../OTA-bot-Mochi/src/ui/local_alerts.h"
 #include "../OTA-bot-Mochi/src/settings/usb_tools.h"
+#include "../OTA-bot-Mochi/src/ui/header_battery.h"
 #include <cassert>
 #include <cstring>
 
@@ -27,7 +28,7 @@ static void error_ring() {
 }
 
 /** @brief Sampling cadence, ring order and a 4 %/h straight-line estimate. */
-static void battery_history() {
+static void battery_ring() {
 	BatteryHistory history;
 	history.update(0, 255, false);
 	assert(!history.count);
@@ -121,13 +122,36 @@ static void usb_parsing() {
 	assert(!usb_tools::parse_import("import zz", untouched) && !usb_tools::parse_import("export", untouched));
 }
 
+/** @brief Header label alternation and touch alarm edits. */
+static void header_and_alarm() {
+	char text[8];
+	header_battery::label(text, 255, false, 0, 0); assert(strcmp(text, "--%") == 0);
+	header_battery::label(text, 73, false, 200, 0); assert(strcmp(text, "73%") == 0);
+	header_battery::label(text, 73, false, 200, 4000); assert(strcmp(text, "~3H2") == 0);
+	header_battery::label(text, 73, true, 200, 4000); assert(strcmp(text, "73%") == 0);
+	header_battery::label(text, 9, false, 45, 4000); assert(strcmp(text, "~45M") == 0);
+	header_battery::label(text, 99, false, 900, 4000); assert(strcmp(text, "~15H") == 0);
+	header_battery::label(text, 50, false, 0, 4000); assert(strcmp(text, "50%") == 0);
+	assert(header_battery::low(15, false) && !header_battery::low(15, true) && !header_battery::low(16, false));
+
+	local_alerts::Alarm alarm;
+	alarm.adjust(1, 100);
+	assert(alarm.minute == 7 * 60 + 15 && alarm.pending && !alarm.save_due(3099) && alarm.save_due(3100));
+	alarm.toggle(200); assert(alarm.minute == local_alerts::Alarm::OFF);
+	alarm.toggle(300); assert(alarm.minute == 7 * 60 + 15);
+	alarm.minute = 0; alarm.adjust(-1, 400); assert(alarm.minute == 23 * 60 + 45);
+	alarm.adjust(1, 500); assert(alarm.minute == 0);
+	alarm.minute = 7 * 60 + 32; alarm.adjust(1, 600); assert(alarm.minute == 7 * 60 + 45);
+}
+
 /** @brief Run all fixtures. @return Success. */
 int main() {
 	error_ring();
-	battery_history();
+	battery_ring();
 	release_tags();
 	low_battery();
 	alerts();
 	usb_parsing();
+	header_and_alarm();
 	return 0;
 }

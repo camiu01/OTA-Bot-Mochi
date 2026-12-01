@@ -16,6 +16,7 @@
 #include "../OTA-bot-Mochi/src/ui/ui_theme.h"
 #include <Preferences.h>
 #include <assert.h>
+#include "../OTA-bot-Mochi/src/ui/setup_wizard.h"
 #include <iostream>
 #include <algorithm>
 #include <string>
@@ -25,6 +26,30 @@ constexpr uint8_t GRID_COLS_HINT = 2;
 constexpr uint8_t GRID_PAGE_ROWS_HINT = 3;
 
 /** @brief Test explicit persistence, malformed blobs, and unavailable storage. */
+/** @brief First boot shows the guide once; choices apply live and DONE saves the profile. */
+static void wizard_tests() {
+	test_profile.clear();
+	assert(settings_init() && settings_first_boot() && setup_wizard::begin());
+	Arduino_GFX gfx;
+	setup_wizard::draw(&gfx);
+	assert(setup_wizard::tap(LCD_WIDTH - 10, ui_s(140)) == setup_wizard::Result::Changed && settings_get().language == 1);
+	assert(setup_wizard::tap(LCD_WIDTH - 10, ui_s(230)) == setup_wizard::Result::Changed && setup_wizard::state().step == setup_wizard::Phone);
+	assert(setup_wizard::tap(10, ui_s(140)) == setup_wizard::Result::Changed && !settings_get().phone_ios);
+	assert(setup_wizard::tap(LCD_WIDTH - 10, ui_s(230)) == setup_wizard::Result::Changed);
+	assert(setup_wizard::tap(LCD_WIDTH - 10, ui_s(170)) == setup_wizard::Result::Changed && settings_get().color == 5);
+	assert(setup_wizard::tap(LCD_WIDTH / 2, ui_s(40)) == setup_wizard::Result::None);
+	assert(setup_wizard::tap(LCD_WIDTH - 10, ui_s(230)) == setup_wizard::Result::Changed && setup_wizard::state().step == setup_wizard::Tips);
+	setup_wizard::draw(&gfx);
+	assert(setup_wizard::tap(LCD_WIDTH - 10, ui_s(230)) == setup_wizard::Result::Finished && !setup_wizard::state().active);
+	assert(!test_profile.empty() && settings_init() && !settings_first_boot() && !setup_wizard::begin());
+	assert(settings_get().language == 1 && settings_get().color == 5);
+	test_profile.clear();
+	assert(settings_init() && setup_wizard::begin());
+	assert(setup_wizard::tap(10, ui_s(230)) == setup_wizard::Result::Finished && !test_profile.empty());
+	test_profile.clear(); test_flash_writes = 0;
+	assert(settings_init());
+}
+
 static void persistence_tests() {
 	assert(settings_init());
 	eyes_init(nullptr);
@@ -585,6 +610,7 @@ static void battery_tests() {
 
 /** @brief Run preference/input/motion regressions. @return Zero on success. */
 int main() {
+	wizard_tests();
 	persistence_tests();
 	migration_tests();
 	mood_range_tests();

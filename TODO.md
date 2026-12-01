@@ -208,6 +208,8 @@ longer an open device issue.
   detection is implemented, with hardware checks pending.
 - [ ] **Power consumption and runtime** — Needs hardware: measure power consumption and battery runtime.
 - [ ] **Low-battery alert and power saver** — Needs hardware: on AMOLED V2, confirm the alert at 15 %, the 20 % brightness cap and 20 fps, and that charging ends the saver.
+- [ ] **First-boot guide on hardware** — Needs hardware: erase the saved profile and check the guide on LCD OLD and AMOLED V2: button geometry, Italian label widths, the color swatch taps and the restart after choosing iPhone.
+- [ ] **BIG CLOCK alarm row and header estimate** — Needs hardware: check the alarm row fits above the page dots on both panels, the 3-second delayed save, and legibility of the alternating `~3H2` header label.
 - [ ] **Alarm and STAND UP reminder** — Needs hardware: confirm the alarm fires once at the set minute with a synced clock (Android and iOS mode) and survives a reboot; tune the one-hour reminder.
 - [ ] **Battery runtime estimate** — Needs hardware: compare the Diagnostics runtime estimate and 4-hour sparkline against a real discharge on AMOLED V2; LCD OLD has no verified battery reading.
 - [x] Verify the AMOLED V2 PWR farewell on battery and USB: closing/fading eyes,

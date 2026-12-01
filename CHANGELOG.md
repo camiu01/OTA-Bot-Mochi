@@ -8,6 +8,15 @@ Release notes on GitHub hold the full detail for each version.
 
 ## [Unreleased]
 
+### Added
+
+- First-boot guide: language, phone type, eye color and a gesture tip, shown once when no
+  saved profile exists; DONE or SKIP saves the profile.
+- Alarm row under BIG CLOCK: the sides move the alarm by 15 minutes, the centre turns it on or off;
+  saved 3 seconds after the last tap.
+- Header battery label alternates every 4 seconds with the estimated runtime (for example `~3H2`)
+  and turns warm at 15 % or less.
+
 ## [1.9.0] - 2026-11-30
 
 See the [release notes](https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.9.0).

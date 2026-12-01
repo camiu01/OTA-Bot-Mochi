@@ -60,6 +60,7 @@
 #include "runtime_diagnostics.h"
 #include "src/diagnostics/error_log.h"
 #include "src/ui/local_alerts.h"
+#include "src/ui/setup_wizard.h"
 
 ChronosESP32 watch("OTA bot");
 bool ios_mode_boot = false;
@@ -272,6 +273,19 @@ uint32_t last_input = 0;	/**< Last touch, BOOT press or automatic page change, f
  * strokes, a hold-to-settings shortcut, contextual vertical gestures, and page swipes.
  * @param now Millisecond timestamp.
  */
+bool wizard_dirty = true;	/**< The first-boot guide needs a redraw. */
+
+/** @brief Route taps to the first-boot guide; a changed phone type restarts like the menu setting. @param tap Tap. @param x X. @param y Y. @param now Timestamp. */
+void wizard_touch(bool tap, int16_t x, int16_t y, uint32_t now) {
+	if (!tap) { return; }
+	setup_wizard::Result result = setup_wizard::tap(x, y);
+	if (result == setup_wizard::Result::None) { return; }
+	wizard_dirty = true;
+	if (result != setup_wizard::Result::Finished) { return; }
+	if (settings_get().phone_ios != ios_mode_boot) { Serial.println("Phone type changed; restarting"); Serial.flush(); ESP.restart(); }
+	screens_invalidate(); switch_screen(UiPage::Eyes, now);
+}
+
 void handle_touch(uint32_t now) {
 	int8_t step = touch_poll(now);
 	int16_t follow_x = 0, follow_y = 0;
@@ -293,6 +307,7 @@ void handle_touch(uint32_t now) {
 		last_input = now; backlight_activity(now); switch_screen(boot_target, now); return;
 	}
 	if (starting || shutting_down) { return; }
+	if (setup_wizard::state().active) { wizard_touch(tap, x, y, now); return; }
 	if (tap && y < 50 && !screens_calling() && current_screen != UiPage::Eyes &&
 		current_screen != UiPage::Settings) {
 		toggle_quick_sound(now);
@@ -379,6 +394,7 @@ void setup() {
 	if (!settings_init()) { Serial.println("Settings storage unavailable; using RAM defaults"); }
 	error_log::begin();
 	local_alerts::alarm_load();
+	setup_wizard::begin();
 	if (!power_ready) { Serial.println("PWR button configuration unavailable"); }
 	init_screen();
 	if (!ui_state_init() || !companion_init()) {
@@ -525,6 +541,10 @@ void loop() {
 		eyes_faces_greet(now);
 		sound_request(SoundCue::Startup, now);
 		switch_screen(UiPage::Eyes, now);
+	}
+	if (setup_wizard::state().active) {
+		if (wizard_dirty) { setup_wizard::draw(gfx); gfx->flush(); wizard_dirty = false; }
+		return;
 	}
 #if MOCHI_RUNTIME_DIAGNOSTICS
 	uint32_t draw_started = micros();

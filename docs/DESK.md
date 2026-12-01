@@ -117,7 +117,7 @@ Swipe down on Clock to open Scrivania, then select:
 
 | Tool | Content |
 | --- | --- |
-| BIG CLOCK | Large hours/minutes, seconds, AM/PM when applicable, and date |
+| BIG CLOCK | Large hours/minutes, seconds, AM/PM when applicable, and date; alarm row below: `-`/`+` move it by 15 minutes, the centre turns it on or off |
 | DESK OVERVIEW | Time, phone connection, temperature/city, and weather freshness |
 | TIMER / POMODORO | Local 5-minute or 15-minute timer, one 25-minute focus/5-minute rest pair, or a stopwatch |
 | DEVICE STATUS | BLE connection, backlight percentage, IMU initialization, clock sync, preference save state, sound state, battery estimate, and a charge bolt while the PMU reports charging |
