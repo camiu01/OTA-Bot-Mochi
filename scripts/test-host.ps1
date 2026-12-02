@@ -98,6 +98,8 @@ try {
 	Invoke-HostTest 'dice' @("$root\tests\dice_test.cpp")
 	Invoke-HostTest 'dice-geometry' @("$root\tests\dice_geometry_test.cpp")
 	Invoke-HostTest 'flappy' @("$root\tests\flappy_test.cpp")
+	Invoke-HostTest 'bubbles' @("$root\tests\bubbles_test.cpp")
+	Invoke-HostTest 'feed_log' @("$root\tests\feed_log_test.cpp")
 	Invoke-HostTest 'drive-meter' @("$root\tests\drive_meter_test.cpp")
 	Invoke-HostTest 'elm327' @("$root\tests\elm327_test.cpp")
 	# Device-only BLE OBD client: parse against declaration-only NimBLE/FreeRTOS stubs.

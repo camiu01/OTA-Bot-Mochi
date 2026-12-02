@@ -8,6 +8,7 @@
 #include "text_layout.h"
 #include "ui_state.h"
 #include "i18n.h"
+#include "feed_views.h"
 
 /** @brief Render long metadata in readable overlapping windows. @param gfx Canvas. @param text Metadata. @param y Top. @param size Font size. @param now Time. */
 inline void music_line(Arduino_GFX *gfx, const String &text, int16_t y, uint8_t size, uint32_t now) {
@@ -55,11 +56,13 @@ inline void music_volume(Arduino_GFX *gfx, const UiMusic &music) {
 
 /** @brief Render media content without modifying the user's eye configuration. @param gfx Canvas. @param data Snapshot. @param now Time. */
 inline void music_draw(Arduino_GFX *gfx, const UiSnapshot &data, uint32_t now) {
-	if (!data.connected) { ui_empty(gfx, tr(Text::Offline), tr(Text::MusicConnect)); return; }
+	if (!data.connected) { ui_empty(gfx, tr(Text::Offline), tr(Text::MusicConnect), EmptyIcon::Note); return; }
 	const UiMusic &music = data.music;
-	if (!music.available) { ui_empty(gfx, tr(Text::MusicWaiting), tr(Text::MusicOpen)); return; }
+	if (!music.available) { ui_empty(gfx, tr(Text::MusicWaiting), tr(Text::MusicOpen), EmptyIcon::Note); return; }
 	ui_card(gfx, 62, 92);
 	ui_status(gfx, 76, music.playing, tr(music.playing ? Text::MusicPlaying : Text::Pause));
+	if (music.playing) { feed_views::equalizer(gfx, now); }
+	feed_views::color_strip(gfx, 148);
 	if (music.title.length()) { music_line(gfx, music.title, 98, 2, now); }
 	else { ui_label(gfx, tr(Text::MusicEmpty), ui_s(28), ui_s(98), ui_s(184), 1, UI_TEXT); }
 	music_line(gfx, music.artist, 132, 1, now);

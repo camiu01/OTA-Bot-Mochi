@@ -5,6 +5,7 @@
  */
 #pragma once
 #include <ChronosESP32.h>
+#include "feed_log.h"
 
 /** @brief Media actions use the Apple Media Service command identifiers. */
 enum class MusicAction : uint8_t { Toggle = 2, Next = 3, Previous = 4, VolumeUp = 5, VolumeDown = 6, None = 255 };
@@ -23,6 +24,7 @@ struct UiPageEvents {
 	bool route_active = false;
 	uint32_t calls = 0;
 	bool call_active = false;
+	uint32_t tracks = 0;	/**< New music titles, for the track banner. */
 };
 
 struct UiSnapshot {
@@ -48,6 +50,8 @@ struct UiSnapshot {
 	uint32_t icon_crc = 0;
 	uint32_t revision = 0;
 	uint32_t weather_packets = 0, forecast_packets = 0, city_packets = 0;
+	feed_log::MusicLog music_log;
+	feed_log::AlertLog alert_log;
 };
 
 /** @brief Initialize the snapshot lock before starting BLE. @return Initialization success. */
@@ -72,6 +76,16 @@ void ui_notification(const Notification &notification);
 void ui_notification_step(int8_t step, uint32_t expected_revision = UINT32_MAX);
 /** @brief Remove the displayed alert locally, then select the next retained alert. @param expected_revision Reject stale UI actions, or UINT32_MAX for an unconditional action. */
 void ui_notification_dismiss(uint32_t expected_revision = UINT32_MAX);
+/** @brief Clear the unread badge after the Alerts page was shown. */
+void ui_alerts_seen();
+/** @brief Drop every retained alert locally. */
+void ui_alerts_clear();
+/** @brief Mute or unmute the displayed alert's app. @return Now muted. */
+bool ui_alert_mute_toggle();
+/** @brief Unmute one app from the muted list. @param index Position. */
+void ui_alert_unmute(uint8_t index);
+/** @brief Reset per-app alert counts when the phone date changes. @param day Day of year. */
+void ui_alert_day(int16_t day);
 /** @brief Store or clear an incoming call. @param caller Caller label. @param active Ringer state. */
 void ui_ringer(const String &caller, bool active);
 /**

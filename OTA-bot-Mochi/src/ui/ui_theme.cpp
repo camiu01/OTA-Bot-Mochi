@@ -186,6 +186,17 @@ void ui_charge_badge(Arduino_GFX *gfx, int16_t x, int16_t y) {
 	gfx->fillTriangle(x + 3, y + 11, x + 6, y + 7, x + 4, y + 7, color);
 }
 
+/** @brief Battery glyph filled to the level: bolt while charging, warm when low, outline when unknown. @param gfx Canvas. @param x Left. @param y Top. @param percent 0..100 or unavailable. @param charging Charging. */
+static void ui_battery_badge(Arduino_GFX *gfx, int16_t x, int16_t y, uint8_t percent, bool charging) {
+	if (charging) { ui_charge_badge(gfx, x, y); return; }
+	const uint16_t color = percent > 100 ? UI_MUTED : (header_battery::low(percent, false) ? UI_WARM : UI_TEXT);
+	gfx->fillRect(x + 2, y, 4, 2, color);
+	gfx->drawRect(x, y + 2, 8, 11, color);
+	if (percent > 100) { return; }
+	const int16_t fill = int16_t((percent * 9 + 50) / 100);
+	if (fill > 0) { gfx->fillRect(x + 1, y + 12 - fill, 6, fill, color); }
+}
+
 /**
  * @brief Render header and pagination with the selected eye-color accent.
  * @param gfx Canvas.
@@ -202,8 +213,8 @@ void ui_chrome(Arduino_GFX *gfx, const char *title, bool connected, uint8_t page
 	header_battery::label(battery, charge, charging, battery_history().minutes_left(), millis());
 	ui_label(gfx, battery, ui_s(174), ui_s(12), ui_s(32), 1,
 		charging ? UI_ACCENT : (header_battery::low(charge, charging) ? UI_WARM : UI_MUTED));
-	if (charging) { ui_charge_badge(gfx, ui_s(208), ui_s(11)); }
-	gfx->fillCircle(ui_s(220), ui_s(16), 3, connected ? UI_ACCENT : UI_MUTED);
+	ui_battery_badge(gfx, ui_s(208), ui_s(11), charge, charging);
+	gfx->fillCircle(ui_s(226), ui_s(16), 3, connected ? UI_ACCENT : UI_MUTED);
 	ui_sound_badge(gfx, ui_s(150), ui_s(11));
 	gfx->fillRoundRect(ui_s(6), ui_s(30), ui_s(4), ui_s(16), ui_s(2), UI_ACCENT);
 	ui_label(gfx, title, ui_s(16), ui_s(30), ui_s(208), 2, UI_TEXT);
@@ -229,11 +240,46 @@ void ui_chrome(Arduino_GFX *gfx, const char *title, bool connected, uint8_t page
  * @param title Primary message.
  * @param hint Next action.
  */
-void ui_empty(Arduino_GFX *gfx, const char *title, const char *hint) {
+void ui_turn_arrow(Arduino_GFX *gfx, int16_t cx, int16_t cy, int16_t size, int8_t turn, uint16_t color) {
+	const int16_t t = size / 4 < 2 ? 2 : size / 4, head = size / 2;
+	if (!turn) {
+		gfx->fillRect(cx - t / 2, cy - size + head, t, 2 * size - head, color);
+		gfx->fillTriangle(cx - head, cy - size + head, cx + head, cy - size + head, cx, cy - size, color);
+		return;
+	}
+	// Shaft up from the bottom, then across toward the turn, ending in a sideways head.
+	const int16_t corner = cy - size / 3, end = cx + turn * (size - head);
+	gfx->fillRect(cx - turn * size / 2 - t / 2, corner - t / 2, t, cy + size - corner + t / 2, color);
+	const int16_t from = cx - turn * size / 2;
+	gfx->fillRect(from < end ? from : end, corner - t / 2, (from < end ? end - from : from - end) + 1, t, color);
+	gfx->fillTriangle(end, corner - head, end, corner + head, cx + turn * size, corner, color);
+}
+
+/** @brief Draw the empty-state picture centered in its box. @param gfx Canvas. @param icon Picture. */
+static void empty_icon(Arduino_GFX *gfx, EmptyIcon icon) {
+	const int16_t cx = ui_s(120), cy = ui_s(111), u = ui_s(4);
+	if (icon == EmptyIcon::Note) {
+		gfx->fillCircle(cx - 3 * u, cy + 3 * u, 2 * u, UI_ACCENT); gfx->fillCircle(cx + 3 * u, cy + 2 * u, 2 * u, UI_ACCENT);
+		gfx->fillRect(cx - u - 1, cy - 4 * u, u / 2 + 2, 7 * u, UI_ACCENT); gfx->fillRect(cx + 5 * u - 1, cy - 5 * u, u / 2 + 2, 7 * u, UI_ACCENT);
+		gfx->fillRect(cx - u - 1, cy - 5 * u, 6 * u + 1, u + 1, UI_ACCENT);
+	} else if (icon == EmptyIcon::Arrow) {
+		ui_turn_arrow(gfx, cx, cy, 5 * u, 1, UI_ACCENT);
+	} else if (icon == EmptyIcon::Bell) {
+		gfx->fillCircle(cx, cy - u, 4 * u, UI_ACCENT); gfx->fillRect(cx - 4 * u, cy - u, 8 * u, 4 * u, UI_ACCENT);
+		gfx->fillRoundRect(cx - 6 * u, cy + 3 * u, 12 * u, u + 1, u / 2, UI_ACCENT); gfx->fillCircle(cx, cy + 5 * u, u, UI_ACCENT);
+	} else if (icon == EmptyIcon::Cloud) {
+		gfx->fillCircle(cx - 3 * u, cy + u, 3 * u, UI_ACCENT); gfx->fillCircle(cx + u, cy - u, 4 * u, UI_ACCENT);
+		gfx->fillRoundRect(cx - 6 * u, cy + u, 12 * u, 3 * u, u, UI_ACCENT);
+	} else {
+		gfx->drawRoundRect(ui_s(96), ui_s(92), ui_s(48), ui_s(38), ui_s(12), UI_ACCENT);
+		gfx->fillCircle(ui_s(109), ui_s(110), 3, UI_TEXT);
+		gfx->fillCircle(ui_s(131), ui_s(110), 3, UI_TEXT);
+	}
+}
+
+void ui_empty(Arduino_GFX *gfx, const char *title, const char *hint, EmptyIcon icon) {
 	ui_card(gfx, 66, 172);
-	gfx->drawRoundRect(ui_s(96), ui_s(92), ui_s(48), ui_s(38), ui_s(12), UI_ACCENT);
-	gfx->fillCircle(ui_s(109), ui_s(110), 3, UI_TEXT);
-	gfx->fillCircle(ui_s(131), ui_s(110), 3, UI_TEXT);
+	empty_icon(gfx, icon);
 	ui_label(gfx, title, ui_s(28), ui_s(154), ui_s(184), 1, UI_TEXT);
 	ui_label(gfx, hint, ui_s(28), ui_s(181), ui_s(184), 1, UI_MUTED);
 }

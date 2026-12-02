@@ -93,6 +93,8 @@ build_test tic-tac-toe "$root/tests/tic_tac_toe_test.cpp"
 build_test dice "$root/tests/dice_test.cpp"
 build_test dice-geometry "$root/tests/dice_geometry_test.cpp"
 build_test flappy "$root/tests/flappy_test.cpp"
+build_test bubbles "$root/tests/bubbles_test.cpp"
+build_test feed_log "$root/tests/feed_log_test.cpp"
 build_test drive-meter "$root/tests/drive_meter_test.cpp"
 build_test elm327 "$root/tests/elm327_test.cpp"
 # Device-only BLE OBD client: parse against declaration-only NimBLE/FreeRTOS stubs.

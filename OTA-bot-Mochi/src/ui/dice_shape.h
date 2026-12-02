@@ -7,6 +7,7 @@
 #include "ui_font.h"
 #include "../play/dice_geometry.h"
 #include "ui_theme.h"
+#include "game_colors.h"
 #include <math.h>
 
 /** @brief Fixed three-quarter pose, shared by projection and face visibility. */
@@ -40,6 +41,7 @@ inline void dice_shape_draw(Arduino_GFX *gfx, uint8_t sides, int16_t cx, int16_t
 		y[i] = ui_s(cy) - int16_t(vertices[i].y * ui_s(radius) / extent);
 	}
 	int32_t best_area = 0; uint8_t front = 0;
+	const uint16_t edge = game_colors::die(sides);
 	for (uint8_t i = 0; i < mesh.face_count; ++i) {
 		const auto &f = mesh.faces[i]; int32_t area = 0;
 		for (uint8_t j = 0; j < f.count; ++j) {
@@ -50,11 +52,11 @@ inline void dice_shape_draw(Arduino_GFX *gfx, uint8_t sides, int16_t cx, int16_t
 		if (-area > best_area) { best_area = -area; front = i; }
 		for (uint8_t j = 1; j + 1 < f.count; ++j) {
 			gfx->fillTriangle(x[f.vertex[0]], y[f.vertex[0]], x[f.vertex[j]], y[f.vertex[j]],
-				x[f.vertex[j + 1]], y[f.vertex[j + 1]], UI_CARD);
+				x[f.vertex[j + 1]], y[f.vertex[j + 1]], ui_mix(UI_CARD, edge, i % 2 ? 70 : 40));
 		}
 		for (uint8_t j = 0; j < f.count; ++j) {
 			uint8_t a = f.vertex[j], b = f.vertex[(j + 1) % f.count];
-			gfx->drawLine(x[a], y[a], x[b], y[b], UI_ACCENT);
+			gfx->drawLine(x[a], y[a], x[b], y[b], edge);
 		}
 	}
 	const auto &face = mesh.faces[front]; int32_t tx = 0, ty = 0;

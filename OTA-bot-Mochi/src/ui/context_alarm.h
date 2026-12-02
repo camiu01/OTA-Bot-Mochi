@@ -14,13 +14,13 @@ namespace context_alarm {
 /** @brief Row geometry in design pixels. */
 constexpr int16_t TOP = 220, HEIGHT = 34, SIDE = 56, GAP = 4, LEFT = 6, WIDTH = 228;
 
-/** @brief Centre label, e.g. "ALARM 07:30" or "ALARM OFF". @return Label. */
+/** @brief Centre label: the time when on (accent button), the word ALARM when off (outlined). @return Label. */
 inline String label() {
 	int16_t minute = local_alerts::state().alarm.minute;
-	if (minute < 0) { return String(tr(Text::AlarmTitle)) + " " + tr(Text::AlarmOff); }
+	if (minute < 0) { return tr(Text::AlarmTitle); }
 	char time[8];
 	snprintf(time, sizeof(time), "%02d:%02d", minute / 60, minute % 60);
-	return String(tr(Text::AlarmTitle)) + " " + time;
+	return time;
 }
 
 /** @brief Draw the row. @param gfx Canvas. */

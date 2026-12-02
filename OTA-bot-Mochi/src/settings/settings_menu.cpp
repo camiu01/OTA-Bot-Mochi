@@ -91,6 +91,7 @@ uint8_t row_count() {
 }
 
 #include "settings_grid.h"
+#include "settings_sections.h"
 
 namespace {
 /** @brief Draw a chevron using the current accent color. */
@@ -387,6 +388,7 @@ void settings_menu_draw(Arduino_GFX *gfx) {
 	painted_tab = NO_ROW;
 	if (diagnostics_open) { diagnostics_view::draw(gfx, diagnostics_first); return; }
 	if (grid_open) { grid_draw(gfx); return; }
+	if (sections_open) { sections_draw(gfx); return; }
 	painted_tab = tab;
 	painted_first = first_row;
 	const CompanionSettings &p = settings_get();
@@ -400,6 +402,7 @@ void settings_menu_draw(Arduino_GFX *gfx) {
 		ui_label(gfx, tr_settings_tab(tab), ui_s(78), ui_s(58), ui_s(84), 1, UI_ACCENT);
 		ui_label(gfx, String(tab + 1) + "/" + String(uint8_t(TAB_COUNT)), ui_s(108), ui_s(74), ui_s(24), 1, UI_MUTED);
 	}
+	sections_hint(gfx);
 	if (tab < 3) { basic_rows(gfx, p); } else { extra_rows(gfx, p); }
 	if (row_count() > 3) {
 		uint8_t max_scroll = row_count() - 3;
@@ -424,8 +427,9 @@ MenuAction settings_menu_tap(int16_t x, int16_t y) {
 		}
 		return grid_cell(x, y) ? MenuAction::Changed : MenuAction::None;
 	}
+	if (sections_open) { return sections_tap(x, y) ? MenuAction::Changed : MenuAction::None; }
 	if (y >= ui_s(52) && y < ui_s(90)) {
-		if (x >= ui_s(72) && x < ui_s(168)) { return MenuAction::None; }
+		if (x >= ui_s(72) && x < ui_s(168)) { sections_open = true; return MenuAction::Changed; }
 		sliding_row = NO_ROW;
 		const int8_t direction = x < ui_s(72) ? -1 : 1;
 		previous_tab = tab;
@@ -471,6 +475,7 @@ MenuAction settings_menu_tap(int16_t x, int16_t y) {
 }
 
 bool settings_menu_scroll(int8_t direction) {
+	if (sections_open) { return false; }
 	if (diagnostics_open) {
 		uint8_t next = diagnostics_first;
 		if (direction > 0 && next < diagnostics_view::ROWS - 3) { ++next; }

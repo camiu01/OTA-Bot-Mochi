@@ -103,9 +103,10 @@ static void alert_tests(Arduino_GFX &gfx, ChronosESP32 &watch) {
 	ui_notification(notification);
 	assert(ui_snapshot().notification.message.length() == 1024);
 	screens_draw(&gfx, watch, UiPage::Notification, test_now);
-	assert(gfx.text.back() == "1 / 14");
+	// The accent dot marks the current text page: first dot, then the second after 6 s.
+	assert(gfx.pixels[207 * gfx.w + 32] == UI_ACCENT && gfx.pixels[207 * gfx.w + 41] != UI_ACCENT);
 	screens_draw(&gfx, watch, UiPage::Notification, test_now + 6000);
-	assert(gfx.text.back() == "2 / 14");
+	assert(gfx.pixels[207 * gfx.w + 41] == UI_ACCENT && gfx.pixels[207 * gfx.w + 32] != UI_ACCENT);
 	ui_ringer("Test caller", true);
 	screens_draw(&gfx, watch, UiPage::Eyes, test_now + 6033);
 	assert(!screens_calling() && !screens_keep_awake());
@@ -270,14 +271,18 @@ static void context_tests(Arduino_GFX &gfx, ChronosESP32 &watch) {
 	view_reset();
 	settings_defaults();
 	assert(settings_get().route_large && view_route_large(settings_get().route_large));
-	assert(screens_scroll(UiPage::Navigation, -1) == UiPage::Navigation);
+	assert(screens_scroll(UiPage::Navigation, -1) == UiPage::RouteTrip && screens_scroll(UiPage::RouteTrip, 1) == UiPage::Navigation);
+	assert(screens_scroll(UiPage::Music, -1) == UiPage::MusicHistory && screens_scroll(UiPage::Notification, -1) == UiPage::AlertStats);
+	assert(screens_scroll(UiPage::AlertStats, -1) == UiPage::AlertMuted && screens_scroll(UiPage::AlertMuted, 1) == UiPage::AlertStats);
+	assert(screens_parent(UiPage::AlertMuted) == UiPage::Notification && screens_has_below(UiPage::Music));
+	screens_tap(UiPage::Navigation, LCD_WIDTH / 2, ui_s(120), 0);
 	assert(!view_route_large(settings_get().route_large) && settings_get().route_large);
 	assert(settings_save() && settings_init() && settings_get().route_large);
 	assert(!view_route_large(settings_get().route_large));
 	view_reset();
 	assert(view_route_large(settings_get().route_large));
 	assert(screens_scroll(UiPage::Weather, -1) == UiPage::Weather);
-	assert(screens_scroll(UiPage::Notification, -1) == UiPage::Eyes);
+	assert(screens_scroll(UiPage::AlertMuted, -1) == UiPage::AlertMuted);
 	assert(screens_scroll(UiPage::Clock, -1) == UiPage::Desk);
 	assert(screens_scroll(UiPage::Clock, 1) == UiPage::Clock);
 	assert(screens_scroll(UiPage::Desk, 1) == UiPage::Clock);
@@ -390,7 +395,8 @@ static void route_scale_tests() {
 	gfx.fillScreen(0);
 	data.icon_crc = 43;
 	context_route(&gfx, data);
-	assert(route_icon_pixels(gfx) == 0);
+	// A stale icon is not drawn; the generic turn arrow replaces it.
+	assert(gfx.pixels[62 * 240 + 72] != UI_ACCENT && route_icon_pixels(gfx) > 4);
 }
 
 /** @brief Forecast-first packets survive subsequent current updates; empty/invalid data remains missing. */

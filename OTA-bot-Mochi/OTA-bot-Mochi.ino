@@ -61,6 +61,8 @@
 #include "src/diagnostics/error_log.h"
 #include "src/ui/local_alerts.h"
 #include "src/ui/setup_wizard.h"
+#include "src/ui/touch_ripple.h"
+#include "src/ui/track_banner.h"
 
 ChronosESP32 watch("OTA bot");
 bool ios_mode_boot = false;
@@ -273,6 +275,10 @@ uint32_t last_input = 0;	/**< Last touch, BOOT press or automatic page change, f
  * strokes, a hold-to-settings shortcut, contextual vertical gestures, and page swipes.
  * @param now Millisecond timestamp.
  */
+touch_ripple::Ripple ripple;	/**< Tap feedback ring, painted over the frame only while it shows. */
+bool ripple_shown = false;
+track_banner::Banner banner;	/**< New-track banner over the header. */
+bool banner_shown = false;
 bool wizard_dirty = true;	/**< The first-boot guide needs a redraw. */
 
 /** @brief Route taps to the first-boot guide; a changed phone type restarts like the menu setting. @param tap Tap. @param x X. @param y Y. @param now Timestamp. */
@@ -295,6 +301,7 @@ void handle_touch(uint32_t now) {
 	bool hold = touch_take_hold();
 	int16_t x, y;
 	bool tap = touch_take_tap(x, y);
+	if (tap && current_screen != UiPage::Eyes && !screens_calling()) { ripple.start(x, y, now); }
 	if (tap && notification_glow::Supported) { notification_pulse.dismiss(ui_page_events().notifications); }
 	bool dbl = touch_take_double();
 	int16_t pet_x = 0, pet_y = 0;
@@ -564,8 +571,16 @@ void loop() {
 #if MOCHI_RUNTIME_DIAGNOSTICS
 	uint32_t draw_finished = micros();
 #endif
-	const bool present = changed || alert.refresh;
-	if (present) { flush_ui(pixels, alert); }
+	banner.update(events.tracks, current_screen != UiPage::Music && !screens_calling(), now);
+	const bool present = changed || alert.refresh || ripple.active(now) || ripple_shown || banner.active(now) || banner_shown;
+	if (present) {
+		banner.paint(gfx, pixels, applied_flip, now);
+		ripple.paint(pixels, applied_flip, now);
+		flush_ui(pixels, alert);
+		ripple_shown = ripple.saved; banner_shown = banner.saved;
+		ripple.restore(pixels, applied_flip);
+		banner.restore(pixels, applied_flip);
+	}
 #if MOCHI_RUNTIME_DIAGNOSTICS
 	runtime_diagnostics::metrics.record(draw_started, draw_finished, present ? micros() : draw_finished);
 #endif

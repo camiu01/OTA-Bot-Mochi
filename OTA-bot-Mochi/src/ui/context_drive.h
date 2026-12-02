@@ -10,6 +10,7 @@
 #include "ui_theme.h"
 #include "ui_font.h"
 #include "i18n.h"
+#include "tile_icons.h"
 #include "../play/drive_meter.h"
 #include "../vehicle/obd_state.h"
 #include "../settings/settings.h"
@@ -38,7 +39,14 @@ inline float drive_g(const DriveMeter &m) { return sqrtf(m.lateral * m.lateral +
 /** @brief Waiting/missing-sensor message instead of motion values. @param gfx Canvas. @param m Meter. @return True when values are usable. */
 inline bool drive_ready(Arduino_GFX *gfx, const DriveMeter &m) {
 	if (eyes_imu_ready() && m.tared) { return true; }
-	drive_center(gfx, tr(eyes_imu_ready() ? Text::DriveHint : Text::ImuMissing), 130, 1, UI_MUTED);
+	tile_icons::draw(gfx, UiPage::DriveG, LCD_WIDTH / 2, ui_s(98), ui_s(24), UI_MUTED);
+	if (!eyes_imu_ready()) {
+		drive_center(gfx, tr(Text::DriveNoSensor), 128, 1, UI_TEXT);
+		drive_center(gfx, tr(Text::DriveNoSensorHint), 148, 1, UI_MUTED);
+		return false;
+	}
+	drive_center(gfx, tr(Text::DriveHint), 128, 1, UI_TEXT);
+	drive_center(gfx, tr(Text::DriveHoldZero), 148, 1, UI_MUTED);
 	return false;
 }
 
@@ -48,7 +56,7 @@ inline void drive_home_draw(Arduino_GFX *gfx, uint32_t now) {
 	char text[32], pitch[20];
 	ui_card(gfx, 62, 152);
 	bool ready = eyes_imu_ready() && m.tared;
-	drive_center(gfx, tr(ready ? Text::DriveLean : (eyes_imu_ready() ? Text::DriveHint : Text::ImuMissing)), 76, 1, UI_MUTED);
+	drive_center(gfx, tr(ready ? Text::DriveLean : (eyes_imu_ready() ? Text::DriveHint : Text::DriveNoSensor)), 76, 1, UI_MUTED);
 	if (ready) { drive_lean_text(text, sizeof(text), m.roll); } else { snprintf(text, sizeof(text), "--"); }
 	drive_center(gfx, text, 100, 5, UI_TEXT);
 	if (ready) {

@@ -132,7 +132,7 @@ void ui_notification(const Notification &notification) {
 	state.notification_received = millis();
 	state.has_notification = true;
 	alerts[0] = state.notification;
-	++page_events.notifications;
+	if (state.alert_log.add(state.notification.app)) { ++page_events.notifications; }
 	++state.revision;
 	xSemaphoreGive(lock);
 }
@@ -259,6 +259,7 @@ void ui_music(const UiMusic &music) {
 		state.music.artist = bounded(music.artist, 96);
 		state.music.commands &= 124;
 		if (state.music.volume > 100) { state.music.volume = 255; }
+		if (state.music_log.add(state.music.title, state.music.artist, millis()) && state.music.playing) { ++page_events.tracks; }
 		++state.revision;
 	}
 	xSemaphoreGive(lock);
@@ -286,4 +287,45 @@ MusicAction ui_music_take() {
 		!(state.music.commands & (1U << uint8_t(action))))) { action = MusicAction::None; }
 	xSemaphoreGive(lock);
 	return action;
+}
+
+/** @brief Run one edit on the snapshot under the lock and bump the revision. @param edit Writer. */
+template <typename Edit> static void with_state(Edit edit) {
+	if (!lock) { return; }
+	xSemaphoreTake(lock, portMAX_DELAY);
+	edit();
+	++state.revision;
+	xSemaphoreGive(lock);
+}
+
+void ui_alerts_seen() {
+	if (!lock) { return; }
+	xSemaphoreTake(lock, portMAX_DELAY);
+	// No revision bump: Alerts hides the badge, and a bump would stale the visible alert's tap guard.
+	state.alert_log.unread = 0;
+	xSemaphoreGive(lock);
+}
+
+void ui_alerts_clear() {
+	with_state([] {
+		for (auto &alert : alerts) { alert = Notification{}; }
+		state.notification_count = state.notification_index = 0;
+		state.alert_log.unread = 0;
+		select_alert();
+	});
+}
+
+bool ui_alert_mute_toggle() {
+	bool muted = false;
+	with_state([&muted] { if (state.has_notification) { muted = state.alert_log.toggle_mute(state.notification.app); } });
+	return muted;
+}
+
+void ui_alert_unmute(uint8_t index) { with_state([index] { state.alert_log.unmute(index); }); }
+
+void ui_alert_day(int16_t day) {
+	if (!lock) { return; }
+	xSemaphoreTake(lock, portMAX_DELAY);
+	if (state.alert_log.new_day(day)) { ++state.revision; }
+	xSemaphoreGive(lock);
 }

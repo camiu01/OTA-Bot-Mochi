@@ -63,18 +63,18 @@ struct PongGame {
 
 /** @brief Paint a court inside a supplied rectangle; caller owns clearing. @param gfx Canvas. @param game State. @param x Left. @param y Top. @param w Width. @param h Height. @param ink Color. */
 inline void mini_pong_draw(Arduino_GFX *gfx, const PongGame &game, int16_t x, int16_t y,
-		int16_t w, int16_t h, uint16_t ink) {
+		int16_t w, int16_t h, uint16_t ink, uint16_t left_ink, uint16_t right_ink, uint16_t ball_ink) {
 	for (int16_t i = 4; i < 156; i += 12) {
 		gfx->fillRect(x + w / 2, y + i * h / 160, 1, h * 5 / 160 + 1, ink);
 	}
 	gfx->fillRect(x + w * 8 / 240, y + int16_t(game.left - 16) * h / 160,
-		w * 4 / 240 + 1, h * 32 / 160, ink);
+		w * 4 / 240 + 1, h * 32 / 160, left_ink);
 	gfx->fillRect(x + w * 228 / 240, y + int16_t(game.right - 16) * h / 160,
-		w * 4 / 240 + 1, h * 32 / 160, ink);
+		w * 4 / 240 + 1, h * 32 / 160, right_ink);
 	int16_t ball = w * 5 / 240;
 	if (ball < 2) { ball = 2; }
 	gfx->fillRect(x + int16_t(game.x) * w / 240 - ball / 2,
-		y + int16_t(game.y) * h / 160 - ball / 2, ball, ball, ink);
+		y + int16_t(game.y) * h / 160 - ball / 2, ball, ball, ball_ink);
 }
 
 /** @brief Draw one hand wholly inside a dial. @param gfx Canvas. @param x Center. @param y Center. @param r Length. @param turns Clockwise turns from twelve. @param color Ink. */

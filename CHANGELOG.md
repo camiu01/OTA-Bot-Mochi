@@ -10,12 +10,42 @@ Release notes on GitHub hold the full detail for each version.
 
 ### Added
 
+- Pages under Music (recent tracks), Route (trip summary) and Alerts (stats per
+  app with CLEAR ALL, and muted apps).
+- Hold an alert to mute its app; muted alerts no longer wake Mochi.
+- Unread alert badge in the header, music equalizer, new-track banner, route
+  progress bar toward the next turn and an arrival card.
+
 - First-boot guide: language, phone type, eye color and a gesture tip, shown once when no
   saved profile exists; DONE or SKIP saves the profile.
 - Alarm row under BIG CLOCK: the sides move the alarm by 15 minutes, the centre turns it on or off;
   saved 3 seconds after the last tap.
+- BUBBLES / BOLLE game under Games: pop multicolor rising bubbles before three escape.
+- Games use a fixed bright palette instead of the eye color: sky and pink Pong paddles with an amber
+  ball, sky X and pink O in Tris, lime pipes and an amber bird in Flappy Bird, and one color per
+  die type in Dice.
+- Vector icons on the desk, games and drive tool tiles.
+- `tools/ui-shots.sh`: headless screenshots of every page on both panels, without SDL.
 - Header battery label alternates every 4 seconds with the estimated runtime (for example `~3H2`)
   and turns warm at 15 % or less.
+
+### Changed
+
+- Shorter labels that no longer split or clip on the AMOLED panel: ANALOGICO, STATO MOCHI,
+  DICE/DADI, SCORE, the Italian route hint and device status lines; the BIG CLOCK alarm row shows
+  only the time when on.
+- Plain words instead of jargon on screen: TELEFONO/PHONE instead of BLE, SENSORE/MOTION instead
+  of IMU, and clearer swipe hints (SCORRI IN BASSO / SCORRI SU).
+- Up/down chevrons beside the page dots show where a vertical swipe leads, and Clock now says
+  that desk tools are below.
+- Settings: tap the section title to pick any of the seven sections from a grid.
+- A short ring at each tap on utility pages confirms the touch.
+- The header always shows a battery glyph filled to the level, warm when low.
+- Timer: digits stay white when paused and the label says PAUSED or how to set the custom time.
+- Drive pages without a motion sensor explain it and note that OBD and trip still work.
+- Alerts show one position counter; long messages page with dots.
+- Flappy Bird shows sample pipes before the first game; BUBBLES pops with a short ring.
+- DEVICE STATUS points to Diagnostics for the full technical list.
 
 ## [1.9.0] - 2026-11-30
 

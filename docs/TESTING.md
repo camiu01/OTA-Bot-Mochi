@@ -225,6 +225,19 @@ encoder doubles. They cover image/auth failures, streaming, timeout/reboot,
 credential renewal, QR bounds/quiet zone and EN/IT screen states. Physical QR
 scanning and wireless updates remain in the [OTA checklist](../TODO.md).
 
+### Page screenshots without SDL
+
+`tools/ui-shots.sh <folder> [en|it]` renders every page except Eyes, with demo
+phone data, on both panel profiles (240x280 and 368x448) into PNG files, plus
+`sheet-LCD_169.png` and `sheet-AMOLED_18.png` contact sheets. It needs only g++
+and Python 3 with Pillow, so it works on Windows without SDL. It uses the test
+raster and the built-in 5x7 font: use it to review layout, clipping and text,
+not panel color or gamma.
+
+```sh
+bash tools/ui-shots.sh /tmp/mochi-shots it
+```
+
 `tools/run-emulator.sh` builds a native window that drives the same UI code the
 tests link: real page routing, the production gesture policies, settings, sound
 and backlight services, the USB command parser, and the real eye renderer, all

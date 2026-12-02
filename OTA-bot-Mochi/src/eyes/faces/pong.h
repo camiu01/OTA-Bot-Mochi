@@ -22,7 +22,8 @@ inline void local_eye_scene_pong(Arduino_GFX *gfx, const EyeConfig &cfg, const E
 	int16_t w = layout.right.x + layout.right.w - x;
 	int16_t h = layout.left.h > layout.right.h ? layout.left.h : layout.right.h;
 	uint8_t opacity = uint8_t(t * t * 100);
-	mini_pong_draw(gfx, demo, x, y, w, h, eye_mix(cfg.fgColor, cfg.bgColor, opacity));
+	const uint16_t ink = eye_mix(cfg.fgColor, cfg.bgColor, opacity);
+	mini_pong_draw(gfx, demo, x, y, w, h, ink, ink, ink, ink);
 	EyeBox targets[] = {
 		{int16_t(x + w * 8 / 240), int16_t(y + int16_t(demo.left - 16) * h / 160),
 			int16_t(w * 4 / 240 + 1), int16_t(h * 32 / 160), 0, true},

@@ -133,13 +133,37 @@ actions. Calm disables them; dashboard/night reduce their intensity.
 - Swipe left/right through Eyes, Clock, Music, Route, Alerts, Weather, Drive and
   Settings; swipe down on Drive for the DRIVE TOOLS menu. See
   [Drive dashboard](DESK.md#drive-dashboard).
+- A released tap on any page except Eyes draws a short accent ring at the
+  finger (about 160 ms), painted over the frame and removed after the flush.
+- Pages where a swipe down opens more show an up chevron right of the page
+  dots (the next layer is pulled down into view); pages you can return from
+  with a swipe up show a down chevron on the left. Clock also reads
+  SCORRI IN BASSO: STRUMENTI.
 - Vertical swipes follow the contextual layers: swipe **down** on Clock to open
   Scrivania (desk tools), then **down** again for **Games / Giochi** (D&D dice,
   Pong and Tris). Swipe **up** from a game to Games, from Games or a desk tool
-  to Scrivania, and from Scrivania to Clock. Swipe **down** on Route
-  toggles the large/details layout and swipe **down** on Weather requests a
+  to Scrivania, and from Scrivania to Clock. Swipe **down** on Weather requests a
   phone sync and a configured Internet weather refresh. Downward swipes on Games
   and Dice stay there; other utility pages retain the quick return to Eyes.
+- Music, Route and Alerts have pages underneath (swipe **down**, swipe **up** to
+  return):
+  - Music → **RECENT TRACKS**: the last six titles with artist and minutes ago.
+  - Route → **TRIP**: minutes on the road, arrival time, distance left, turns
+    passed and a bar toward the next turn. Tap the Route page to switch between
+    the large turn and the details card (hold restores the saved layout).
+  - Alerts → **ALERT STATS**: alerts today per app as colored bars, plus
+    **CLEAR ALL**; swipe down again for **MUTED APPS**, where a tap unmutes.
+- Hold an alert to mute its app: it is still listed (marked MUTED) but no longer
+  opens Alerts, lights the edge glow or raises the unread badge. Muted apps,
+  counts and track history are RAM-only and reset at restart; counts reset when
+  the phone date changes.
+- The header shows an accent badge with unread alerts on every utility page
+  except Alerts, which clears it.
+- Music shows five bouncing color bars while playing; a new title shows a 3 s
+  banner over the header on any page except Music.
+- Route shows a bar under the turn that fills as the next turn approaches (when
+  the phone sends a distance such as "350 m"), and an ARRIVED card for 20 s after
+  a route of at least a minute ends.
 - After 60 seconds without touch or BOOT input, any page returns to Eyes, the
   home page. Drive pages, an active route, a running timer, an incoming call and
   Settings with unsaved changes stay where they are. Automatic page changes for
