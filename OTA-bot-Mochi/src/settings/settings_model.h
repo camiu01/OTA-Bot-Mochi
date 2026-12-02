@@ -65,6 +65,12 @@ inline const char *settings_color_name(uint8_t index) {
 	return index < 6 ? names[index] : "unknown";
 }
 
+/** @brief RGB565 ink of an eye color. @param index Choice index. @return Color, white when out of range. */
+inline uint16_t settings_color_rgb(uint8_t index) {
+	static const uint16_t colors[] = {0xFFFF, 0x6FBA, 0x07FF, 0xFD6C, 0xF9D6, 0x4D7F};
+	return index < 6 ? colors[index] : colors[0];
+}
+
 /** @brief Name the selected expression. @param index Choice index. @return Stable USB/menu name. */
 inline const char *settings_mood_name(uint8_t index) {
 	return eyes_expression_name(static_cast<Expression>(index));

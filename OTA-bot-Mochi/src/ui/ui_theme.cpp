@@ -9,6 +9,7 @@
 #include "../power/backlight.h"
 #include "../power/battery.h"
 #include "../power/charging.h"
+#include "header_battery.h"
 #include "../sound/sound.h"
 
 uint16_t UI_CARD = 0x1082;
@@ -197,8 +198,10 @@ void ui_chrome(Arduino_GFX *gfx, const char *title, bool connected, uint8_t page
 	gfx->fillRect(0, 0, LCD_WIDTH, ui_s(52), UI_BG);
 	uint8_t charge = battery_percent();
 	bool charging = charging_active();
-	ui_label(gfx, charge == BATTERY_UNAVAILABLE ? String("--%") : String(charge) + "%",
-		ui_s(174), ui_s(12), ui_s(32), 1, charging ? UI_ACCENT : UI_MUTED);
+	char battery[8];
+	header_battery::label(battery, charge, charging, battery_history().minutes_left(), millis());
+	ui_label(gfx, battery, ui_s(174), ui_s(12), ui_s(32), 1,
+		charging ? UI_ACCENT : (header_battery::low(charge, charging) ? UI_WARM : UI_MUTED));
 	if (charging) { ui_charge_badge(gfx, ui_s(208), ui_s(11)); }
 	gfx->fillCircle(ui_s(220), ui_s(16), 3, connected ? UI_ACCENT : UI_MUTED);
 	ui_sound_badge(gfx, ui_s(150), ui_s(11));

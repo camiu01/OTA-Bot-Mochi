@@ -552,6 +552,17 @@
 	X(AlarmHint, "GOOD MORNING", "BUONGIORNO") \
 	X(SitTitle, "STAND UP", "ALZATI") \
 	X(SitHint, "ONE HOUR AT THE DESK", "UN'ORA ALLA SCRIVANIA") \
+	X(AlarmOff, "OFF", "SPENTA") \
+	X(SetupLanguage, "LANGUAGE", "LINGUA") \
+	X(SetupPhone, "YOUR PHONE", "IL TUO TELEFONO") \
+	X(SetupColor, "EYE COLOR", "COLORE OCCHI") \
+	X(SetupReady, "ALL SET", "TUTTO PRONTO") \
+	X(SetupTipSwipe, "SWIPE SIDEWAYS FOR PAGES", "SCORRI DI LATO: PAGINE") \
+	X(SetupTipHold, "HOLD THE EYES: SETTINGS", "TIENI PREMUTI GLI OCCHI: IMPOSTAZIONI") \
+	X(SetupTipWifi, "WI-FI: SETTINGS > SYSTEM", "WI-FI: IMPOSTAZIONI > SISTEMA") \
+	X(SetupSkip, "SKIP", "SALTA") \
+	X(SetupNext, "NEXT", "AVANTI") \
+	X(SetupDone, "DONE", "FATTO") \
 	X(DiagUnsupported, "NOT SUPPORTED", "NON SUPPORTATA") \
 	X(DiagReady, "READY", "PRONTA") \
 	X(DiagArmed, "ENABLED", "ABILITATO") \

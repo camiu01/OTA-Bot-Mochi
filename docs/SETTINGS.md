@@ -249,6 +249,18 @@ persists it. An existing override stays active until explicitly reset or reboote
 `show` distinguishes `route-default` from `route-current`. Eyes still opens at
 boot; there is no new saved startup page or automatic vehicle/desk detection.
 
+## First-boot guide
+
+When no saved profile exists, Mochi opens a four-step guide after the startup
+animation instead of the eyes: language (English/Italiano), phone type
+(Android/iPhone), eye color, and a tip screen (swipe sideways for pages, hold
+the eyes for Settings, Wi-Fi under Settings > SYSTEM). Each choice applies at
+once, so later steps use the chosen language and color. NEXT moves on; DONE or
+SKIP saves the profile, so the guide does not return. Choosing a phone type
+different from the one Mochi started with restarts it, like the menu setting.
+Defaults reset with USB `defaults` change RAM only and do not bring the guide back
+unless the saved profile is erased.
+
 ## Defaults and persistence
 
 Default firmware preferences:

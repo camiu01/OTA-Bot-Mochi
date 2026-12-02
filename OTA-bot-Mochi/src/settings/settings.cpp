@@ -19,6 +19,7 @@ CompanionSettings profile;
 uint8_t saved[SETTINGS_BYTES] = {};
 bool storage_ready = false;
 bool has_saved = false;
+bool first_boot = false;	/**< No saved profile was found at init. */
 uint32_t revision = 0;
 bool night_clock_valid = false;
 bool remote_night = false;
@@ -59,6 +60,7 @@ bool settings_init() {
 		memcpy(saved, bytes, sizeof(saved));
 		has_saved = true;
 	}
+	first_boot = !has_saved;
 	profile.mood = uint8_t(face_filter().resolve(Expression(profile.mood)));
 	ui_font::select(profile.font);
 	++revision;
@@ -70,13 +72,12 @@ const CompanionSettings &settings_get() { return profile; }
 
 /** @brief Apply preset eye colors on black and the selected backlight profile. */
 void settings_apply() {
-	static const uint16_t colors[] = {0xFFFF, 0x6FBA, 0x07FF, 0xFD6C, 0xF9D6, 0x4D7F};
-	ui_theme_color(colors[profile.color]);
+	ui_theme_color(settings_color_rgb(profile.color));
 	ui_font::select(profile.font);
 	eyes_set_style(static_cast<EyeStyle>(profile.style));
 	if (!profile.shake || !face_filter().allows(DIZZY)) { eyes_state().dizzyUntilMs = 0; }
 	eyes_set_expression(static_cast<Expression>(profile.mood));
-	eyes_set_eye_colors(0x0000, colors[profile.color], 0x0000, 0xFFFF);
+	eyes_set_eye_colors(0x0000, settings_color_rgb(profile.color), 0x0000, 0xFFFF);
 	eyes_state().dirtyInit = false;
 	backlight_configure(settings_night() ? profile.night_brightness : profile.brightness, profile.dim);
 }
@@ -95,6 +96,8 @@ bool settings_update(const CompanionSettings &value) {
 }
 
 /** @brief Determine whether a save is needed. @return Active profile differs from saved profile. */
+bool settings_first_boot() { return first_boot; }
+
 bool settings_dirty() {
 	uint8_t bytes[SETTINGS_BYTES];
 	settings_encode(profile, bytes);

@@ -48,6 +48,24 @@ struct Alarm {
 		if (!clock_ok || minute == OFF || hour * 60 + min != minute || fired_day == day) { return false; }
 		fired_day = day; return true;
 	}
+	static constexpr int16_t STEP = 15, DEFAULT_MINUTE = 7 * 60;
+	static constexpr uint32_t SAVE_DELAY_MS = 3000;
+	int16_t last_on = DEFAULT_MINUTE;	/**< Time restored when turned back on. */
+	bool pending = false;			/**< Touch edit waiting for its delayed NVS write. */
+	uint32_t changed_at = 0;
+	/** @brief Touch edit: move by whole 15-minute steps, wrapping around midnight; turns the alarm on. @param steps Signed steps. @param now Milliseconds. */
+	void adjust(int8_t steps, uint32_t now) {
+		int16_t base = minute == OFF ? last_on : minute;
+		int16_t next = int16_t(((base / STEP + steps) % (1440 / STEP) + 1440 / STEP) % (1440 / STEP) * STEP);
+		minute = last_on = next; fired_day = -1; pending = true; changed_at = now;
+	}
+	/** @brief Touch edit: switch off, or back on at the last time. @param now Milliseconds. */
+	void toggle(uint32_t now) {
+		if (minute == OFF) { minute = last_on; fired_day = -1; } else { last_on = minute; minute = OFF; }
+		pending = true; changed_at = now;
+	}
+	/** @brief A touch edit has settled and should be written. @param now Milliseconds. @return Write now. */
+	bool save_due(uint32_t now) const { return pending && uint32_t(now - changed_at) >= SAVE_DELAY_MS; }
 };
 
 /** @brief "Stand up" after 60 minutes of interaction with no 15-minute pause. */
@@ -111,12 +129,14 @@ inline void alarm_load() {
 		storage.end();
 	}
 	state().alarm.minute = minute >= 0 && minute < 1440 ? minute : Alarm::OFF;
+	if (state().alarm.minute != Alarm::OFF) { state().alarm.last_on = minute; }
 }
 
 /** @brief Set and persist the alarm (explicit user command only). @param minute 0..1439 or OFF. @return Saved. */
 inline bool alarm_set(int16_t minute) {
 	if (minute != Alarm::OFF && (minute < 0 || minute >= 1440)) { return false; }
-	state().alarm.minute = minute; state().alarm.fired_day = -1;
+	state().alarm.minute = minute; state().alarm.fired_day = -1; state().alarm.pending = false;
+	if (minute != Alarm::OFF) { state().alarm.last_on = minute; }
 	Preferences storage;
 	if (!storage.begin("mochi-alarm", false)) { return false; }
 	bool ok = storage.putBytes("minute", &minute, sizeof(minute)) == sizeof(minute);

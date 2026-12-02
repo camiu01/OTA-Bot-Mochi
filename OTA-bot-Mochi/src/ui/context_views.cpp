@@ -19,6 +19,7 @@
 #include "context_dice.h"
 #include "context_flappy.h"
 #include "context_drive.h"
+#include "context_alarm.h"
 #include "../sound/sound.h"
 #include "../clock/clock_ui.h"
 #include "../eyes/eyes_api.h"
@@ -157,7 +158,7 @@ void context_draw(Arduino_GFX *gfx, ChronosESP32 &watch, UiPage page, const UiSn
 	if (page == UiPage::Dice) { desk_dice_draw(gfx); }
 	if (page == UiPage::Tally || page == UiPage::Score) { desk_count_draw(gfx, page); }
 	if (page == UiPage::FlappyBird) { desk_flappy_draw(gfx, now); }
-	if (page == UiPage::BigClock) { large_clock(gfx, watch); }
+	if (page == UiPage::BigClock) { large_clock(gfx, watch); context_alarm::draw(gfx); }
 	if (page == UiPage::Overview) { overview(gfx, watch, data, now); }
 	if (page == UiPage::Timer) { timer_screen(gfx); }
 	if (page == UiPage::Device) { device(gfx, data); }
@@ -185,6 +186,7 @@ UiPage screens_tap(UiPage page, int16_t x, int16_t y, uint32_t now) {
 	}
 	// The Drive home has no controls: a tap reopens the last tool (the tool menu at first).
 	if (page == UiPage::Drive && y >= ui_s(56)) { return last_drive_tool; }
+	if (page == UiPage::BigClock && context_alarm::tap(x, y, now)) { screens_invalidate(); }
 	if (page == UiPage::Dice && desk_dice_tap(x, y)) { screens_invalidate(); }
 	if ((page == UiPage::Tally || page == UiPage::Score) && desk_count_tap(page, x, y)) { screens_invalidate(); }
 	if (page == UiPage::FlappyBird && desk_flappy_tap(x, y, now)) { screens_invalidate(); }

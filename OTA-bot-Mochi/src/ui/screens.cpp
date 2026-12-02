@@ -26,6 +26,8 @@
 #include "../settings/settings.h"
 #include "../settings/settings_menu.h"
 #include "../power/backlight.h"
+#include "header_battery.h"
+#include <string.h>
 #include "../power/battery.h"
 #include "../power/charging.h"
 #include "../companion/companion_state.h"
@@ -42,6 +44,7 @@ uint32_t preferences_revision = UINT32_MAX;
 uint32_t presentation_revision = UINT32_MAX;
 uint8_t previous_brightness = 255;
 uint8_t previous_battery = BATTERY_UNAVAILABLE;
+char previous_label[8] = {};
 bool previous_charging = false;
 uint32_t companion_revision = UINT32_MAX;
 UiPage previous_page = UiPage::Eyes;
@@ -51,8 +54,12 @@ void invalidate_status() {
 	uint8_t battery = battery_percent();
 	bool charging = charging_active();
 	uint32_t phone_revision = companion_snapshot().revision;
-	if (battery != previous_battery || charging != previous_charging || phone_revision != companion_revision) {
+	char label[8];
+	header_battery::label(label, battery, charging, battery_history().minutes_left(), millis());
+	if (battery != previous_battery || charging != previous_charging || phone_revision != companion_revision ||
+		strcmp(label, previous_label) != 0) {
 		previous_battery = battery; previous_charging = charging; companion_revision = phone_revision; invalidated = true;
+		memcpy(previous_label, label, sizeof(previous_label));
 	}
 	if (view_revision() != presentation_revision || backlight_brightness() != previous_brightness) {
 		presentation_revision = view_revision(); previous_brightness = backlight_brightness(); invalidated = true;

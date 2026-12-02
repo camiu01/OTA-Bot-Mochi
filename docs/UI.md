@@ -10,6 +10,9 @@ screen; the header shows a speaker icon (crossed out while sound is off or
 night-muted), Bluetooth state, and the battery percentage (`--%` until a
 plausible reading exists). While the PMU reports a stable charging state, the
 percentage uses the accent color and a battery-with-bolt icon appears beside it.
+When a runtime estimate exists and the battery is not charging, the label
+alternates every 4 seconds between the percentage and the time left (`~3H2` is
+about 3 h 20 min, `~45M` 45 minutes); at 15 % or less it turns warm.
 Stable charge start/stop and percentage changes invalidate the header immediately,
 without waiting for a phone packet or a page change. The
 configured backlight percentage is shown on the DEVICE STATUS page, not in the
