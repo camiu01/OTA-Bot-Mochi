@@ -8,6 +8,10 @@ Release notes on GitHub hold the full detail for each version.
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-02
+
+See the [release notes](https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.10.0).
+
 ### Added
 
 - Pages under Music (recent tracks), Route (trip summary) and Alerts (stats per
@@ -151,7 +155,8 @@ See the [release notes](https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v.
 
 See the [release notes](https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.0).
 
-[Unreleased]: https://github.com/camiu01/OTA-Bot-Mochi/compare/v1.9.0...HEAD
+[Unreleased]: https://github.com/camiu01/OTA-Bot-Mochi/compare/v1.10.0...HEAD
+[1.10.0]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.10.0
 [1.9.0]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.9.0
 [1.8.0]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.8.0
 [1.7.0]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.7.0
