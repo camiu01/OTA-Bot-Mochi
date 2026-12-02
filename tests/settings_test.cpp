@@ -309,6 +309,14 @@ static void usb_tests() {
 static void menu_tests() {
 	Arduino_GFX gfx;
 	settings_defaults();
+	// The section title opens the picker; rows stay inert and scrolling is ignored while it is open.
+	assert(settings_menu_tap(LCD_WIDTH / 2, ui_s(70)) == MenuAction::Changed);
+	settings_menu_draw(&gfx);
+	assert(!settings_menu_scroll(1));
+	assert(settings_menu_tap(ui_s(10), ui_s(52)) == MenuAction::None);
+	assert(settings_menu_tap(ui_s(10), ui_s(230)) == MenuAction::Changed);
+	assert(settings_menu_tap(LCD_WIDTH / 2, ui_s(70)) == MenuAction::Changed);
+	assert(settings_menu_tap(ui_s(20), ui_s(60)) == MenuAction::Changed);
 	settings_menu_draw(&gfx);
 	assert(settings_menu_tap(20, 100) == MenuAction::Changed);
 	assert(settings_get().style == 2);
@@ -461,8 +469,9 @@ static void menu_tests() {
 	assert(settings_menu_tap(119, 279) == MenuAction::Changed);
 	assert(settings_menu_tap(120, 280) == MenuAction::None);
 	assert(settings_menu_tap(0, 51) == MenuAction::None);
-	assert(settings_menu_tap(72, 52) == MenuAction::None);
-	assert(settings_menu_tap(167, 89) == MenuAction::None);
+	// The title between the arrows opens the section picker; its BACK band closes it again.
+	assert(settings_menu_tap(72, 52) == MenuAction::Changed && settings_menu_tap(20, 230) == MenuAction::Changed);
+	assert(settings_menu_tap(167, 89) == MenuAction::Changed && settings_menu_tap(20, 230) == MenuAction::Changed);
 	assert(settings_menu_tap(71, 52) == MenuAction::Changed);
 	assert(settings_menu_tap(168, 89) == MenuAction::Changed);
 	assert(!settings_menu_scroll(1));

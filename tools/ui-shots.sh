@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Headless screenshots of every non-eye page on both panel profiles. Native preview only.
+# Requires g++ (C++17); Python 3 with Pillow builds the PNG contact sheets.
+# Usage: tools/ui-shots.sh <output-folder> [en|it]
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+out="${1:?output folder}"
+language="${2:-en}"
+mkdir -p "$out"
+sources=(
+	"$root/OTA-bot-Mochi/src/bus/i2c_bus.cpp"
+	"$root/OTA-bot-Mochi/src/sound/es8311_output.cpp"
+	"$root/OTA-bot-Mochi/src/settings/settings.cpp"
+	"$root/OTA-bot-Mochi/src/settings/usb_commands.cpp"
+	"$root/OTA-bot-Mochi/src/settings/settings_menu.cpp"
+	"$root/OTA-bot-Mochi/src/power/battery.cpp"
+	"$root/OTA-bot-Mochi/src/power/charging.cpp"
+	"$root/OTA-bot-Mochi/src/power/backlight.cpp"
+	"$root/OTA-bot-Mochi/src/eyes/face_catalog.cpp"
+	"$root/OTA-bot-Mochi/src/eyes/face_dispatch.cpp"
+	"$root/OTA-bot-Mochi/src/eyes/face_primitives.cpp"
+	"$root/OTA-bot-Mochi/src/eyes/face_glyph_primitives.cpp"
+	"$root/OTA-bot-Mochi/src/eyes/eyes_anim.cpp"
+	"$root/OTA-bot-Mochi/src/eyes/eyes_expression.cpp"
+	"$root/OTA-bot-Mochi/src/eyes/eyes_faces.cpp"
+	"$root/OTA-bot-Mochi/src/eyes/eye_life.cpp"
+	"$root/OTA-bot-Mochi/src/eyes/eyes_draw.cpp"
+	"$root/OTA-bot-Mochi/src/eyes/eye_shapes.cpp"
+	"$root/OTA-bot-Mochi/src/eyes/eye_lids.cpp"
+	"$root/OTA-bot-Mochi/src/ui/view_state.cpp"
+	"$root/OTA-bot-Mochi/src/ui/ui_theme.cpp"
+	"$root/OTA-bot-Mochi/src/ui/ui_state.cpp"
+	"$root/OTA-bot-Mochi/src/ui/i18n.cpp"
+	"$root/OTA-bot-Mochi/src/ui/weather_sync.cpp"
+	"$root/OTA-bot-Mochi/src/ui/screens.cpp"
+	"$root/OTA-bot-Mochi/src/ui/context_views.cpp"
+	"$root/OTA-bot-Mochi/src/companion/companion_state.cpp"
+	"$root/OTA-bot-Mochi/src/companion/companion_service.cpp"
+	"$root/OTA-bot-Mochi/src/companion/companion_language.cpp"
+	"$root/OTA-bot-Mochi/src/companion/phone_view.cpp"
+	"$root/OTA-bot-Mochi/src/companion/phone_qr.cpp"
+	"$root/OTA-bot-Mochi/src/clock/clock_ui.cpp"
+	"$root/OTA-bot-Mochi/src/sound/sound.cpp"
+	"$root/OTA-bot-Mochi/src/sound/buzzer_output.cpp"
+	"$root/tests/stubs/imu_noop.cpp"
+	"$root/tools/ui_shots.cpp"
+)
+for board in LCD_169 AMOLED_18; do
+	mkdir -p "$out/$board"
+	g++ -std=c++17 -O1 -Wall -Wextra -Werror -I "$root/tests/stubs" "-DMOCHI_BOARD_$board" "${sources[@]}" -o "$out/ui-shots-$board"
+	"$out/ui-shots-$board" "$out/$board" "$language"
+done
+python3 "$root/tools/ui_sheet.py" "$out" || python "$root/tools/ui_sheet.py" "$out"

@@ -121,13 +121,22 @@ void ui_sound_badge(Arduino_GFX *gfx, int16_t x, int16_t y);
  * @param y Top edge.
  */
 void ui_charge_badge(Arduino_GFX *gfx, int16_t x, int16_t y);
+/** @brief Picture of an empty state: Mochi's face or the page's own symbol. */
+enum class EmptyIcon : uint8_t { Face, Note, Arrow, Bell, Cloud };
 /**
  * @brief Draw a calm empty state.
  * @param gfx Canvas.
  * @param title Primary message.
  * @param hint Next action.
+ * @param icon Picture above the text.
  */
-void ui_empty(Arduino_GFX *gfx, const char *title, const char *hint);
+void ui_empty(Arduino_GFX *gfx, const char *title, const char *hint, EmptyIcon icon = EmptyIcon::Face);
+/**
+ * @brief Draw a thick turn arrow: straight up, or bending left/right.
+ * @param gfx Canvas. @param cx Center X. @param cy Center Y. @param size Half extent in pixels.
+ * @param turn -1 left, 0 straight, +1 right. @param color Ink.
+ */
+void ui_turn_arrow(Arduino_GFX *gfx, int16_t cx, int16_t cy, int16_t size, int8_t turn, uint16_t color);
 /**
  * @brief Draw a vector weather symbol with no external bitmap assets.
  * @param gfx Canvas.

@@ -107,7 +107,8 @@ static void charging_header_checks(Arduino_GFX &gfx, ChronosESP32 &watch) {
 	assert(screens_draw(&gfx, watch, UiPage::Weather, 11000));
 	assert(!screens_draw(&gfx, watch, UiPage::Weather, 11001));
 	int x = ui_s(208), y = ui_s(11);
-	assert(gfx.pixels[y * gfx.w + x + 2] == UI_BG);
+	// The battery glyph is always drawn; only charging switches it to the accent.
+	assert(gfx.pixels[y * gfx.w + x + 2] != UI_ACCENT && gfx.pixels[y * gfx.w + x + 2] != UI_BG);
 	assert(charging_poll(11500));
 	assert(screens_draw(&gfx, watch, UiPage::Weather, 11500));
 	assert(gfx.pixels[y * gfx.w + x + 2] == UI_ACCENT);
@@ -116,7 +117,8 @@ static void charging_header_checks(Arduino_GFX &gfx, ChronosESP32 &watch) {
 	assert(screens_draw(&gfx, watch, UiPage::Weather, 12500));
 	assert(!charging_poll(12500) && !charging_active());
 	assert(screens_draw(&gfx, watch, UiPage::Weather, 12501));
-	assert(gfx.pixels[y * gfx.w + x + 2] == UI_BG);
+	// The battery glyph is always drawn; only charging switches it to the accent.
+	assert(gfx.pixels[y * gfx.w + x + 2] != UI_ACCENT && gfx.pixels[y * gfx.w + x + 2] != UI_BG);
 #else
 	(void)gfx; (void)watch;
 	assert(!charging_active());
@@ -150,7 +152,9 @@ static void page_render_checks(Arduino_GFX &gfx, ChronosESP32 &watch) {
 static void menu_checks() {
 	assert(settings_menu_tap(ui_s(30), ui_s(70)) == MenuAction::Changed);
 	assert(settings_menu_tap(ui_s(200), ui_s(70)) == MenuAction::Changed);
-	assert(settings_menu_tap(ui_s(120), ui_s(70)) == MenuAction::None);
+	// The title opens the section picker on every panel; picking a cell selects that section and closes it.
+	assert(settings_menu_tap(ui_s(120), ui_s(70)) == MenuAction::Changed);
+	assert(settings_menu_tap(ui_s(20), ui_s(60)) == MenuAction::Changed);
 	auto original = settings_get();
 	for (int16_t y : {int16_t(90), int16_t(133)}) {
 		auto before = settings_get();

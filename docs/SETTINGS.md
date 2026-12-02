@@ -249,6 +249,13 @@ persists it. An existing override stays active until explicitly reset or reboote
 `show` distinguishes `route-default` from `route-current`. Eyes still opens at
 boot; there is no new saved startup page or automatic vehicle/desk detection.
 
+## Section picker
+
+Tap the section title (between the arrows) to open a grid of all seven sections
+and jump straight to one; the current section is highlighted and BACK closes the
+grid. The arrows still step to the previous or next section. A small chevron
+under or beside the title marks it as tappable.
+
 ## First-boot guide
 
 When no saved profile exists, Mochi opens a four-step guide after the startup

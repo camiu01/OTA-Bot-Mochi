@@ -18,8 +18,10 @@
 #include "context_count.h"
 #include "context_dice.h"
 #include "context_flappy.h"
+#include "context_bubbles.h"
 #include "context_drive.h"
 #include "context_alarm.h"
+#include "feed_views.h"
 #include "../sound/sound.h"
 #include "../clock/clock_ui.h"
 #include "../eyes/eyes_api.h"
@@ -88,9 +90,12 @@ void timer_screen(Arduino_GFX *gfx) {
 	char text[12];
 	if (seconds >= 3600) { snprintf(text, sizeof(text), "%lu:%02lu:%02lu", seconds / 3600, seconds / 60 % 60, seconds % 60); }
 	else { snprintf(text, sizeof(text), "%02lu:%02lu", seconds / 60, seconds % 60); }
-	ui_center(gfx, tr(timer.finished ? Text::DoneQuiet : (watch ? Text::Elapsed : (timer.resting ? Text::Rest : Text::Focus))),
-		66, 1, timer.finished ? UI_WARM : UI_MUTED);
-	ui_center(gfx, text, 84, 4, timer.running ? UI_TEXT : UI_MUTED);
+	// Paused digits stay white: grey looked like an error. The label says what state the timer is in.
+	Text state = watch ? Text::Elapsed : (timer.resting ? Text::Rest : Text::Focus);
+	if (!timer.running) { state = timer.mode == DeskTimer::CUSTOM ? Text::TimerCustomHint : Text::TimerPaused; }
+	if (timer.finished) { state = Text::DoneQuiet; }
+	ui_center(gfx, tr(state), 66, 1, timer.finished ? UI_WARM : (timer.running ? UI_MUTED : UI_ACCENT));
+	ui_center(gfx, text, 84, 4, UI_TEXT);
 	if (!watch) {	// Countdown share left in the current phase.
 		uint32_t total = timer.resting ? 300000 : timer.length();
 		if (timer.mode == DeskTimer::CUSTOM && !timer.running) {	// Paused custom timer: side taps set minutes.
@@ -121,13 +126,15 @@ void device(Arduino_GFX *gfx, const UiSnapshot &data) {
 		(charge == BATTERY_UNAVAILABLE ? tr(Text::BatteryMissing) : String(charge) + "%"));
 	if (charge != BATTERY_UNAVAILABLE) { ui_bar(gfx, ui_s(44), ui_s(196), ui_s(150), ui_s(4), charge * 10, charge < 20 ? UI_WARM : UI_ACCENT); }
 	if (charging_active()) { ui_charge_badge(gfx, ui_s(206), ui_s(176)); }
+	// This page is the quick view; the full technical list lives in Diagnostics.
+	ui_label(gfx, tr(Text::DeviceMore), ui_s(12), ui_s(226), ui_s(216), 1, UI_MUTED);
 }
 }
 
 /** @brief Draw large turn/distance without guessing missing icons. @param gfx Canvas. @param data Snapshot. */
 void context_route(Arduino_GFX *gfx, const UiSnapshot &data) {
 	const Navigation &nav = data.navigation;
-	if (!nav.active) { ui_empty(gfx, tr(Text::NoRoute), tr(Text::RouteHint)); return; }
+	if (!nav.active) { ui_empty(gfx, tr(Text::NoRoute), tr(Text::RouteHint), EmptyIcon::Arrow); return; }
 	if (nav.hasIcon && data.has_icon && data.icon_crc == nav.iconCRC) {
 		for (uint8_t y = 0; y < 48; ++y) {
 			for (uint8_t x = 0; x < 48; ++x) {
@@ -137,8 +144,7 @@ void context_route(Arduino_GFX *gfx, const UiSnapshot &data) {
 			}
 		}
 	} else {
-		gfx->drawRoundRect(ui_s(72), ui_s(62), ui_s(96), ui_s(96), ui_s(14), UI_LINE);
-		ui_label(gfx, "...", ui_s(102), ui_s(100), ui_s(42), 2, UI_MUTED);
+		ui_turn_arrow(gfx, ui_s(120), ui_s(110), ui_s(40), feed_views::turn_side(nav.directions), UI_ACCENT);
 	}
 	String distance = nav.distance.length() ? nav.distance : "--";
 	ui_label(gfx, distance, ui_s(28), ui_s(164), ui_s(184), ui_ascii(distance).length() <= 10 ? 3 : 2, UI_ACCENT);
@@ -158,6 +164,7 @@ void context_draw(Arduino_GFX *gfx, ChronosESP32 &watch, UiPage page, const UiSn
 	if (page == UiPage::Dice) { desk_dice_draw(gfx); }
 	if (page == UiPage::Tally || page == UiPage::Score) { desk_count_draw(gfx, page); }
 	if (page == UiPage::FlappyBird) { desk_flappy_draw(gfx, now); }
+	if (page == UiPage::Bubbles) { desk_bubbles_draw(gfx, now); }
 	if (page == UiPage::BigClock) { large_clock(gfx, watch); context_alarm::draw(gfx); }
 	if (page == UiPage::Overview) { overview(gfx, watch, data, now); }
 	if (page == UiPage::Timer) { timer_screen(gfx); }
@@ -166,6 +173,17 @@ void context_draw(Arduino_GFX *gfx, ChronosESP32 &watch, UiPage page, const UiSn
 	if (page == UiPage::AnalogClock) { desk_analog_draw(gfx, watch); }
 	if (page == UiPage::Tris) { desk_tris_draw(gfx, now); }
 	if (page == UiPage::Phone) { phone_view_draw(gfx, watch.getDayofYear()); }
+}
+
+/** @brief Vertical moves among Music, Route, Alerts and the pages under them. @param page Page. @param scroll +1 up, -1 down. @return Target. */
+UiPage feed_scroll(UiPage page, int8_t scroll) {
+	static const UiPage below[][2] = {{UiPage::Music, UiPage::MusicHistory}, {UiPage::Navigation, UiPage::RouteTrip},
+		{UiPage::Notification, UiPage::AlertStats}, {UiPage::AlertStats, UiPage::AlertMuted}};
+	for (const auto &pair : below) {
+		if (scroll < 0 && page == pair[0]) { return pair[1]; }
+		if (scroll > 0 && page == pair[1]) { return pair[0]; }
+	}
+	return page;
 }
 
 /** @brief Dispatch short parked-use utility taps without persisting session choices. @param page Page. @param x X. @param y Y. @param now Time. @return Target. */
@@ -179,6 +197,13 @@ UiPage screens_tap(UiPage page, int16_t x, int16_t y, uint32_t now) {
 		}
 	}
 	if (page == UiPage::Music && !screens_calling()) { music_tap(x, y); }
+	// Route content toggles between the large turn and the detailed card (the swipe now opens TRIP).
+	if (page == UiPage::Navigation && y >= ui_s(56) && y < ui_s(258)) {
+		view_route_temporary(!view_route_large(settings_get().route_large));
+		screens_invalidate();
+	}
+	if (page == UiPage::AlertStats && feed_views::alert_stats_tap(y)) { screens_invalidate(); }
+	if (page == UiPage::AlertMuted && feed_views::alert_muted_tap(ui_snapshot(), y)) { screens_invalidate(); }
 	if (page == UiPage::Desk || page == UiPage::Games || page == UiPage::DriveHub) {
 		UiPage target = context_hub_tap(page, x, y);
 		if (page == UiPage::DriveHub && target != page) { last_drive_tool = target; }
@@ -190,6 +215,7 @@ UiPage screens_tap(UiPage page, int16_t x, int16_t y, uint32_t now) {
 	if (page == UiPage::Dice && desk_dice_tap(x, y)) { screens_invalidate(); }
 	if ((page == UiPage::Tally || page == UiPage::Score) && desk_count_tap(page, x, y)) { screens_invalidate(); }
 	if (page == UiPage::FlappyBird && desk_flappy_tap(x, y, now)) { screens_invalidate(); }
+	if (page == UiPage::Bubbles && desk_bubbles_tap(x, y, now)) { screens_invalidate(); }
 	if (screens_drive(page) && drive_tap(page, x, y)) { screens_invalidate(); }
 	if (page == UiPage::Phone) { phone_view_tap(x, y); return page; }
 	if (page == UiPage::Tris) { desk_tris_tap(x, y, now); screens_invalidate(); }
@@ -216,6 +242,7 @@ UiPage screens_tap(UiPage page, int16_t x, int16_t y, uint32_t now) {
 
 bool screens_hold(UiPage page, uint32_t now) {
 	if (page == UiPage::Navigation) { view_route_temporary(-1); return true; }
+	if (page == UiPage::Notification) { ui_alert_mute_toggle(); screens_invalidate(); return true; }
 	if (page == UiPage::Timer) { view_timer().reset(now); return true; }
 	if (page == UiPage::Tally || page == UiPage::Score) { desk_counters().reset(page); return true; }
 	if (page == UiPage::Drive || drive_has_zero(page)) { drive_meter().zero(); return true; }
@@ -231,9 +258,12 @@ UiPage screens_scroll(UiPage page, int8_t scroll) {
 		return scroll > 0 ? UiPage::DriveHub : page;
 	}
 	if (page == UiPage::Phone && phone_view_scroll(scroll)) { return page; }
+	if (screens_feed(page) || page == UiPage::Music || page == UiPage::Navigation || page == UiPage::Notification) {
+		return feed_scroll(page, scroll);
+	}
 	if (scroll > 0) {
 		if (page == UiPage::Pong || page == UiPage::Tris || page == UiPage::Dice ||
-			page == UiPage::FlappyBird) { return UiPage::Games; }
+			page == UiPage::FlappyBird || page == UiPage::Bubbles) { return UiPage::Games; }
 		if (page == UiPage::Desk) { return UiPage::Clock; }
 		if (uint8_t(page) > uint8_t(UiPage::Desk)) { return UiPage::Desk; }
 		return page;
@@ -241,11 +271,6 @@ UiPage screens_scroll(UiPage page, int8_t scroll) {
 	if (page == UiPage::Clock) { return UiPage::Desk; }
 	if (page == UiPage::Desk) { return UiPage::Games; }
 	if (page == UiPage::Games || page == UiPage::Dice) { return page; }
-	if (page == UiPage::Navigation) {
-		view_route_temporary(!view_route_large(settings_get().route_large));
-		screens_invalidate();
-		return page;
-	}
 	if (page == UiPage::Weather) { weather_request(); screens_invalidate(); return page; }
 	return UiPage::Eyes;
 }

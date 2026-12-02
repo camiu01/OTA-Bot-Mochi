@@ -8,6 +8,7 @@
 #include "ui_theme.h"
 #include "i18n.h"
 #include "text_layout.h"
+#include "tile_icons.h"
 #include "../settings/settings.h"
 
 struct ContextTile { UiPage page; Text label; };
@@ -22,7 +23,7 @@ inline ContextHub context_hub(UiPage page) {
 	};
 	static constexpr ContextTile play[] = {
 		{UiPage::Dice, Text::Dice}, {UiPage::Pong, Text::Pong}, {UiPage::Tris, Text::Tris},
-		{UiPage::FlappyBird, Text::FlappyBird}
+		{UiPage::FlappyBird, Text::FlappyBird}, {UiPage::Bubbles, Text::Bubbles}
 	};
 	static constexpr ContextTile drive[] = {
 		{UiPage::DriveLean, Text::DriveBigLean}, {UiPage::DriveG, Text::DriveGMeter},
@@ -30,20 +31,20 @@ inline ContextHub context_hub(UiPage page) {
 		{UiPage::DriveObd, Text::DriveObd}
 	};
 	if (page == UiPage::DriveHub) { return ContextHub{drive, 5}; }
-	return page == UiPage::Games ? ContextHub{play, 4} : ContextHub{desk, uint8_t(settings_get().phone_ios ? 7 : 8)};
+	return page == UiPage::Games ? ContextHub{play, 5} : ContextHub{desk, uint8_t(settings_get().phone_ios ? 7 : 8)};
 }
 /** @brief Render scaled tiles and the adjacent layer's navigation hint. @param gfx Canvas. @param page Hub page. */
 inline void context_hub_draw(Arduino_GFX *gfx, UiPage page) {
 	const auto hub = context_hub(page);
-	uint8_t columns = uint8_t((ui_s(88) - 4) / (6 * ui_text_size(1)));
+	uint8_t columns = uint8_t((ui_s(80) - 4) / (6 * ui_text_size(1)));
 	for (uint8_t i = 0; i < hub.count; ++i) {
 		int16_t x = ui_s(i % 2 ? 126 : 6), y = ui_s(56 + (i / 2) * 45);
 		ui_box(gfx, x, y, ui_s(108), ui_s(40), UI_CARD, true);
-		gfx->fillRoundRect(x + ui_s(6), y + ui_s(12), ui_s(3), ui_s(16), ui_s(1), UI_ACCENT);
-		TextLines lines = wrap_text(tr(hub.tiles[i].label), columns, ui_s(88) - 4);
+		tile_icons::draw(gfx, hub.tiles[i].page, x + ui_s(15), y + ui_s(20), ui_s(14), UI_ACCENT);
+		TextLines lines = wrap_text(tr(hub.tiles[i].label), columns, ui_s(80) - 4);
 		int16_t top = y + ui_s(22) - int16_t(lines.count ? lines.count : 1) * ui_s(8);
 		for (uint8_t l = 0; l < lines.count && l < 2; ++l) {
-			ui_label(gfx, lines.line[l], x + ui_s(15), top + l * ui_s(16), ui_s(86), 1, UI_TEXT);
+			ui_label(gfx, lines.line[l], x + ui_s(27), top + l * ui_s(16), ui_s(80), 1, UI_TEXT);
 		}
 	}
 	ui_label(gfx, tr(page == UiPage::DriveHub ? Text::DriveBack2 : (page == UiPage::Games ? Text::BackDesk : Text::GamesHint)), ui_s(12), ui_s(238), ui_s(216), 1, UI_MUTED);

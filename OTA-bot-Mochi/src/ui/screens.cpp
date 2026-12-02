@@ -16,9 +16,12 @@
 #include "i18n.h"
 #include "context_play.h"
 #include "context_flappy.h"
+#include "context_bubbles.h"
 #include "context_dice.h"
 #include "context_drive.h"
 #include "context_hubs.h"
+#include "feed_views.h"
+#include "page_chrome.h"
 #include "../play/dice_input.h"
 #include "../play/drive_meter.h"
 #include "../clock/clock_ui.h"
@@ -48,6 +51,8 @@ char previous_label[8] = {};
 bool previous_charging = false;
 uint32_t companion_revision = UINT32_MAX;
 UiPage previous_page = UiPage::Eyes;
+feed_log::RouteTrip trip;	/**< Leg progress and arrival, fed from the cached route. */
+int16_t alert_day = -1;
 
 /** @brief Invalidate chrome when local power, brightness, presentation or phone tools change. */
 void invalidate_status() {
@@ -131,14 +136,17 @@ void alert_label(Arduino_GFX *gfx, const String &text, int16_t x, int16_t y,
 /** @brief Draw the latest notification with automatic message pagination. */
 void notification_screen(Arduino_GFX *gfx, uint32_t now) {
 	if (!cached.has_notification) {
-		ui_empty(gfx, tr(Text::Quiet), tr(Text::AlertHint));
+		ui_empty(gfx, tr(Text::Quiet), tr(Text::AlertHint), EmptyIcon::Bell);
 		return;
 	}
 	ui_card(gfx, 58, 160);
 	const Notification &n = cached.notification;
 	constexpr uint16_t zoom = ui_font::Supported ? 224 : 256;
-	message_line(gfx, n.app.length() ? n.app : tr(Text::Phone), ui_s(28), ui_s(66), ui_s(126), 2, UI_ACCENT, zoom);
-	alert_label(gfx, n.time, ui_s(164), ui_s(70), ui_s(48), UI_MUTED);
+	const bool muted = cached.alert_log.is_muted(n.app);
+	const uint16_t app_ink = muted ? UI_MUTED : feed_views::app_color(n.app);
+	gfx->fillRoundRect(ui_s(14), ui_s(64), ui_s(4), ui_s(150), ui_s(2), app_ink);
+	message_line(gfx, n.app.length() ? n.app : tr(Text::Phone), ui_s(28), ui_s(66), ui_s(126), 2, app_ink, zoom);
+	alert_label(gfx, muted ? String(tr(Text::MutedTag)) : n.time, ui_s(158), ui_s(70), ui_s(54), muted ? UI_WARM : UI_MUTED);
 	const uint8_t title_lines = paragraph(gfx, n.title, 90, 2, UI_TEXT, 2, 18, zoom);
 	const int16_t divider = 94 + 20 * title_lines;
 	gfx->drawFastHLine(ui_s(28), ui_s(divider), ui_s(184), UI_LINE);
@@ -158,7 +166,10 @@ void notification_screen(Arduino_GFX *gfx, uint32_t now) {
 		const int16_t x = alert_layout::button_left(i);
 		ui_button(gfx, x, alert_layout::button_top(), alert_layout::button_width(), alert_layout::button_height(), arrows[i] ? arrows[i] : tr(Text::Dismiss));
 	}
-	ui_label(gfx, String(page + 1) + " / " + String(pages), ui_s(28), ui_s(202), ui_s(100), 1, UI_MUTED);
+	// Long messages page automatically; dots show that, so the only number left is the alert position.
+	for (uint8_t i = 0; pages > 1 && i < pages && i < 8; ++i) {
+		gfx->fillCircle(ui_s(32 + i * 9), ui_s(207), ui_s(i == page ? 3 : 2), i == page ? UI_ACCENT : UI_MUTED);
+	}
 }
 
 /**
@@ -179,23 +190,28 @@ void call_screen(Arduino_GFX *gfx) {
  * @brief Draw turn icon, instructions, distance, and estimated arrival.
  * @param gfx Canvas.
  */
-void navigation_screen(Arduino_GFX *gfx) {
-	if (view_route_large(settings_get().route_large)) { context_route(gfx, cached); return; }
+void navigation_screen(Arduino_GFX *gfx, uint32_t now) {
 	const Navigation &nav = cached.navigation;
+	if (!nav.active && trip.arrived(now)) { feed_views::arrival(gfx, trip, now); return; }
+	if (view_route_large(settings_get().route_large)) {
+		context_route(gfx, cached);
+		if (nav.active) { feed_views::leg_bar(gfx, trip, 240); }
+		return;
+	}
 	if (!nav.active) {
-		ui_empty(gfx, tr(Text::NoRoute), tr(Text::RouteHint));
+		ui_empty(gfx, tr(Text::NoRoute), tr(Text::RouteHint), EmptyIcon::Arrow);
 		return;
 	}
 	ui_card(gfx, 62, 98);
 	if (nav.hasIcon && cached.has_icon && cached.icon_crc == nav.iconCRC) {
 		gfx->drawBitmap(ui_s(28), ui_s(80), cached.icon, 48, 48, UI_ACCENT);
 	} else {
-		gfx->drawRoundRect(ui_s(28), ui_s(80), ui_s(48), ui_s(48), ui_s(10), UI_LINE);
-		ui_label(gfx, "...", ui_s(42), ui_s(101), ui_s(24), 1, UI_MUTED);
+		ui_turn_arrow(gfx, ui_s(52), ui_s(104), ui_s(20), feed_views::turn_side(nav.directions), UI_ACCENT);
 	}
 	ui_label(gfx, nav.title, ui_s(88), ui_s(80), ui_s(124), 2, UI_TEXT);
 	ui_label(gfx, nav.distance, ui_s(88), ui_s(110), ui_s(124), 1, UI_ACCENT);
 	ui_label(gfx, nav.speed, ui_s(88), ui_s(132), ui_s(124), 1, UI_MUTED);
+	feed_views::leg_bar(gfx, trip, 164);
 	ui_card(gfx, 174, 60);
 	paragraph(gfx, nav.directions, 178, 3, UI_TEXT);
 	ui_label(gfx, "ETA " + nav.eta + " / " + nav.duration, ui_s(28), ui_s(220), ui_s(184), 1, UI_MUTED);
@@ -218,13 +234,13 @@ const char *weekday(int day) {
  */
 void weather_screen(Arduino_GFX *gfx, uint32_t now) {
 	if (!cached.has_weather) {
-		ui_empty(gfx, tr(Text::WeatherMissing), tr(settings_get().phone_ios ? Text::IosWeatherHint : Text::WeatherHint));
+		ui_empty(gfx, tr(Text::WeatherMissing), tr(settings_get().phone_ios ? Text::IosWeatherHint : Text::WeatherHint), EmptyIcon::Cloud);
 		return;
 	}
 	const Weather &w = cached.weather[0];
 	ui_card(gfx, 62, 110);
 	ui_label(gfx, cached.city.length() ? cached.city : tr(Text::Weather), ui_s(28), ui_s(76), ui_s(184), 1, UI_ACCENT);
-	ui_label(gfx, String(w.temp) + "C", ui_s(28), ui_s(105), ui_s(132), 4, UI_TEXT);
+	ui_label(gfx, String(w.temp) + "C", ui_s(28), ui_s(105), ui_s(132), 4, feed_views::temp_color(w.temp));
 	ui_weather_icon(gfx, w.icon, ui_s(184), ui_s(124));
 	bool stale = weather_stale(now, cached.weather_received);
 	ui_label(gfx, stale ? tr(cached.weather_internet ? Text::WeatherStaleWifi : Text::Stale) :
@@ -238,7 +254,7 @@ void weather_screen(Arduino_GFX *gfx, uint32_t now) {
 	for (uint8_t i = 0; i < cached.weather_count; ++i) {
 		const Weather &day = cached.weather[i];
 		int16_t x = ui_s(int16_t(26 + i * 66));
-		if (i) { gfx->drawFastVLine(x - ui_s(5), ui_s(184), ui_s(34), UI_LINE); }
+		gfx->drawRoundRect(x - ui_s(6), ui_s(181), ui_s(62), ui_s(41), ui_s(8), feed_views::temp_color(day.high));
 		ui_label(gfx, weekday(day.day), x, ui_s(186), ui_s(60), 1, i ? UI_MUTED : UI_ACCENT);
 		ui_label(gfx, String(day.high), x, ui_s(206), ui_s(24), 1, UI_TEXT);
 		ui_label(gfx, String(day.low), x + ui_s(26), ui_s(206), ui_s(30), 1, UI_MUTED);
@@ -251,7 +267,11 @@ void content(Arduino_GFX *gfx, ChronosESP32 &watch, UiPage page, uint32_t now) {
 	gfx->fillRect(0, ui_s(52), LCD_WIDTH, height, UI_BG);
 	if (overlay_active) { call_screen(gfx); }
 	else if (page == UiPage::Notification) { notification_screen(gfx, now); }
-	else if (page == UiPage::Navigation) { navigation_screen(gfx); }
+	else if (page == UiPage::Navigation) { navigation_screen(gfx, now); }
+	else if (page == UiPage::MusicHistory) { feed_views::music_history(gfx, cached, now); }
+	else if (page == UiPage::RouteTrip) { feed_views::route_trip(gfx, trip, cached, now); }
+	else if (page == UiPage::AlertStats) { feed_views::alert_stats(gfx, cached); }
+	else if (page == UiPage::AlertMuted) { feed_views::alert_muted(gfx, cached); }
 	else if (page == UiPage::Weather) { weather_screen(gfx, now); }
 	else if (page == UiPage::Music) { music_draw(gfx, cached, now); }
 	else if (page == UiPage::Settings) { settings_menu_draw(gfx); }
@@ -303,7 +323,14 @@ bool screens_draw(Arduino_GFX *gfx, ChronosESP32 &watch, UiPage page, uint32_t n
 	if (uint8_t(page) >= uint8_t(UiPage::Count)) { page = UiPage::Eyes; }
 	uint32_t next_revision = ui_revision();
 	bool changed = next_revision != revision;
-	if (changed) { cached = ui_snapshot(); revision = cached.revision; }
+	if (changed) {
+		cached = ui_snapshot(); revision = cached.revision;
+		const Navigation &nav = cached.navigation;
+		trip.update(nav.active, nav.title, nav.directions + String(nav.iconCRC), nav.eta, nav.distance, now);
+	}
+	if (page == UiPage::Notification && cached.alert_log.unread) { ui_alerts_seen(); cached.alert_log.unread = 0; }
+	const int16_t today = int16_t(watch.getDayofYear());
+	if (today != alert_day) { alert_day = today; ui_alert_day(today); }
 	uint32_t next_preferences = settings_revision();
 	if (next_preferences != preferences_revision) {
 		preferences_revision = next_preferences;
@@ -333,6 +360,7 @@ bool screens_draw(Arduino_GFX *gfx, ChronosESP32 &watch, UiPage page, uint32_t n
 	if (transition) {
 		if (page == UiPage::Pong) { desk_pong().last = now; }
 		if (page == UiPage::FlappyBird) { desk_flappy().resume(now); }
+		if (page == UiPage::Bubbles) { desk_bubbles().resume(now); }
 	}
 	previous_page = page;
 	previous_call = overlay_active;
@@ -342,17 +370,15 @@ bool screens_draw(Arduino_GFX *gfx, ChronosESP32 &watch, UiPage page, uint32_t n
 		return frame;
 	}
 	bool timer = (uint32_t)(now - last_refresh) >=
-		((page == UiPage::Pong || page == UiPage::Tris || page == UiPage::FlappyBird) && !overlay_active ? 33U :
-		(drive && !overlay_active ? 100U : 1000U));
+		((page == UiPage::Pong || page == UiPage::Tris || page == UiPage::FlappyBird || page == UiPage::Bubbles) && !overlay_active ? 33U :
+		(drive && !overlay_active ? 100U : (page == UiPage::Music && cached.music.playing ? 100U : 1000U)));
 	if (!invalidated && !changed && !timer && !slide_frame && page != UiPage::Clock) { return false; }
 	if (invalidated || changed || transition) {
-		static const Text titles[] = {Text::Eyes, Text::Clock, Text::Music, Text::Route, Text::Alerts, Text::Weather, Text::Drive, Text::Settings,
-			Text::Desk, Text::BigClock, Text::Overview, Text::Timer, Text::Device, Text::Pong, Text::AnalogClock, Text::Tris, Text::CompanionTitle,
-			Text::Games, Text::Dice, Text::FlappyBird, Text::Tally, Text::Score,
-			Text::DriveHubTitle, Text::DriveBigLean, Text::DriveGMeter, Text::DriveGraphTitle, Text::DriveTrip, Text::DriveObd};
-		static_assert(sizeof(titles) / sizeof(titles[0]) == uint8_t(UiPage::Count), "Every page needs a title");
-		ui_chrome(gfx, tr(overlay_active ? Text::CallTitle : titles[uint8_t(page)]),
+		ui_chrome(gfx, tr(overlay_active ? Text::CallTitle : page_title(page)),
 			cached.connected, uint8_t(screens_parent(page)), settings_visible);
+		if (!overlay_active && !settings_visible) { layer_arrows(gfx, page); }
+		if (!overlay_active && page != UiPage::Notification) { feed_views::unread_badge(gfx, cached.alert_log.unread); }
+		if (page == UiPage::Clock && !overlay_active) { ui_label(gfx, tr(Text::ClockMore), ui_s(12), ui_s(240), ui_s(216), 1, UI_MUTED); }
 		clock_invalidate();
 	}
 	if (page == UiPage::Clock && !overlay_active) {

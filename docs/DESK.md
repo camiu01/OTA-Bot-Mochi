@@ -140,6 +140,7 @@ Swipe **down again from Scrivania** to open **GAMES / GIOCHI**. It groups:
 | PONG | Play against an automatic right paddle; tap the court at the desired height to move the left paddle, RESET starts a new game |
 | TIC TAC TOE / TRIS | You play X against Mochi O; tap an empty cell, NEW GAME clears the board |
 | FLAPPY BIRD | Tap the court to start, flap through the pipes, or retry after a collision |
+| BUBBLES / BOLLE | Tap to start, then pop the colored bubbles before they reach the top; three escapes end the game |
 
 Dice starts at **1D20**. Use the top `<` / `>` buttons to change die type.
 The main view shows a large projection of the actual solid: tetrahedron,
@@ -192,8 +193,22 @@ ceiling or floor collision ends the game. Tap again to retry. The display shows
 score / session best, kept only in RAM. Leaving the page or showing a call
 overlay pauses physics without simulating time away on return.
 
-Swipe up from a desk tool to return to Scrivania. From Dice, Pong, Tris
-or Flappy Bird, swipe up to Games, then up to Scrivania, then up to Clock. Swiping down on Games
+All games share a fixed bright palette (`src/ui/game_colors.h`) that does not
+follow the eye color: Pong has a sky player paddle, a pink opponent paddle and an
+amber ball; Tris draws your X in sky and Mochi's O in pink; Flappy Bird has lime
+pipes and an amber bird; each die type has its own color (D4 coral, D6 amber, D8
+lime, D10 sky, D12 violet, D20 pink) with tinted faces.
+
+BUBBLES (BOLLE in Italian) sends bubbles in six fixed bright colors up from
+the bottom of the court; they do not follow the eye accent. Tap one to pop it
+(the touch target is a little larger than the drawing). Each pop scores a point
+and makes later bubbles rise faster and appear more often, up to a cap. The three
+dots top right are lives: a bubble reaching the top costs one, and the third ends
+the game. Score / session best are RAM-only; leaving the page or a call overlay
+pauses the game.
+
+Swipe up from a desk tool to return to Scrivania. From Dice, Pong, Tris,
+Flappy Bird or Bubbles, swipe up to Games, then up to Scrivania, then up to Clock. Swiping down on Games
 or Dice stays on the same page. A horizontal swipe from a tool goes to the previous/next primary page
 relative to Clock, so the carousel still has only eight destinations. The Clock
 position dot stays selected in these tools.

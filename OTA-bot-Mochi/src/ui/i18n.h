@@ -37,13 +37,34 @@
 	X(OtaQr, "WI-FI QR", "QR WI-FI") \
 	X(Desk, "DESK TOOLS", "SCRIVANIA") \
 	X(Games, "GAMES", "GIOCHI") \
-	X(GamesHint, "SWIPE DOWN: GAMES", "SCENDI: GIOCHI") \
-	X(Dice, "POLYHEDRAL DICE", "DADI POLIEDRICI") \
+	X(GamesHint, "SWIPE DOWN: GAMES", "SCORRI IN BASSO: GIOCHI") \
+	X(ClockMore, "SWIPE DOWN: DESK TOOLS", "SCORRI IN BASSO: STRUMENTI") \
+	X(Dice, "DICE", "DADI") \
 	X(DiceShakeRoll, "SHAKE OR TAP: ROLL", "SCUOTI O TOCCA: LANCIA") \
 	X(FlappyBird, "FLAPPY BIRD", "FLAPPY BIRD") \
 	X(FlappyStart, "TAP TO START", "TOCCA PER INIZIARE") \
 	X(FlappyTap, "TAP TO FLAP", "TOCCA PER VOLARE") \
 	X(FlappyRetry, "GAME OVER / TAP TO RETRY", "HAI PERSO / TOCCA: RIPROVA") \
+	X(Bubbles, "BUBBLES", "BOLLE") \
+	X(BubblesTap, "POP THE BUBBLES", "SCOPPIA LE BOLLE") \
+	X(Now, "NOW", "ORA") \
+	X(RecentTracks, "RECENT TRACKS", "BRANI RECENTI") \
+	X(NoTracks, "NO TRACKS YET", "NESSUN BRANO ANCORA") \
+	X(RouteTrip, "TRIP", "VIAGGIO") \
+	X(RouteDriving, "ON THE ROAD", "IN VIAGGIO DA") \
+	X(RouteArrived, "ARRIVED!", "ARRIVATO!") \
+	X(RouteEta, "ARRIVAL", "ARRIVO") \
+	X(RouteLeft, "LEFT", "MANCANO") \
+	X(RouteTurns, "TURNS", "SVOLTE") \
+	X(RouteNext, "TO THE NEXT TURN", "ALLA PROSSIMA SVOLTA") \
+	X(AlertStatsTitle, "ALERT STATS", "STATISTICHE") \
+	X(AlertsToday, "ALERTS TODAY", "AVVISI OGGI") \
+	X(ClearAll, "CLEAR ALL", "CANCELLA TUTTE") \
+	X(MutedApps, "MUTED APPS", "APP SILENZIATE") \
+	X(NoMuted, "NO MUTED APPS", "NESSUNA APP SILENZIATA") \
+	X(MuteHint, "HOLD AN ALERT TO MUTE IT", "TIENI PREMUTO UN AVVISO") \
+	X(UnmuteHint, "TAP TO UNMUTE", "TOCCA PER RIATTIVARE") \
+	X(MutedTag, "MUTED", "MUTA") \
 	X(Drive, "DRIVE", "CRUSCOTTO") \
 	X(DriveLean, "LEAN", "PIEGA") \
 	X(DriveTrip, "TRIP", "VIAGGIO") \
@@ -51,8 +72,8 @@
 	X(DriveBigLean, "BIG LEAN", "PIEGA GRANDE") \
 	X(DriveGMeter, "G-METER", "G-METER") \
 	X(DriveGraphTitle, "LEAN GRAPH", "GRAFICO PIEGA") \
-	X(DriveMore, "SWIPE DOWN: DRIVE TOOLS", "SCENDI: STRUMENTI GUIDA") \
-	X(DriveBack2, "SWIPE UP: DRIVE", "SALI: CRUSCOTTO") \
+	X(DriveMore, "SWIPE DOWN: DRIVE TOOLS", "IN BASSO: STRUMENTI GUIDA") \
+	X(DriveBack2, "SWIPE UP: DRIVE", "SCORRI SU: CRUSCOTTO") \
 	X(DriveForward, "FWD", "AVANTI") \
 	X(DriveBack, "BACK", "INDIETRO") \
 	X(DriveObd, "OBD", "OBD") \
@@ -83,6 +104,9 @@
 	X(ObdScan, "OBD DONGLE SCAN", "RICERCA DONGLE OBD") \
 	X(DriveLegend, "LEAN / LATERAL G", "PIEGA / G LATERALE") \
 	X(DriveHint, "HOLD STILL TO ZERO", "TIENI FERMO PER AZZERARE") \
+	X(DriveNoSensor, "NO MOTION SENSOR", "SENSORE NON TROVATO") \
+	X(DriveNoSensorHint, "OBD AND TRIP STILL WORK", "OBD E VIAGGIO FUNZIONANO") \
+	X(DriveHoldZero, "OR HOLD THE SCREEN: ZERO", "O TIENI PREMUTO: AZZERA") \
 	X(DriveZero, "ZERO", "AZZERA") \
 	X(DiceRoll, "ROLL", "LANCIA") \
 	X(DiceTotal, "TOTAL", "TOTALE") \
@@ -92,9 +116,9 @@
 	X(BigClock, "BIG CLOCK", "OROLOGIO GRANDE") \
 	X(Overview, "DESK OVERVIEW", "RIEPILOGO") \
 	X(Timer, "FOCUS TIMER", "TIMER") \
-	X(Device, "DEVICE STATUS", "STATO DISPOSITIVO") \
+	X(Device, "DEVICE STATUS", "STATO MOCHI") \
 	X(Pong, "PONG", "PONG") \
-	X(AnalogClock, "ANALOG CLOCK", "OROLOGIO ANALOGICO") \
+	X(AnalogClock, "ANALOG CLOCK", "ANALOGICO") \
 	X(Tris, "TIC TAC TOE", "TRIS") \
 	X(TrisTurn, "YOUR TURN / X", "TOCCA A TE / X") \
 	X(TrisThinking, "MOCHI THINKS / O", "MOCHI PENSA / O") \
@@ -118,7 +142,7 @@
 	X(UnknownCaller, "UNKNOWN CALLER", "NUMERO SCONOSCIUTO") \
 	X(AnswerPhone, "ANSWER ON YOUR PHONE", "RISPONDI DAL TELEFONO") \
 	X(NoRoute, "NO ACTIVE ROUTE", "NESSUN PERCORSO") \
-	X(RouteHint, "START A ROUTE ON PHONE", "AVVIA IL PERCORSO SUL TELEFONO") \
+	X(RouteHint, "START A ROUTE ON PHONE", "AVVIALO DAL TELEFONO") \
 	X(WeatherMissing, "WEATHER NOT SYNCED", "METEO NON SINCRONIZZATO") \
 	X(WeatherHint, "ENABLE WEATHER IN CHRONOS", "ATTIVA METEO IN CHRONOS") \
 	X(ForecastPending, "FORECAST PENDING", "PREVISIONI IN ATTESA") \
@@ -134,16 +158,18 @@
 	X(Connected, "PHONE CONNECTED", "TELEFONO CONNESSO") \
 	X(Offline, "PHONE OFFLINE", "TELEFONO SCOLLEGATO") \
 	X(BackClock, "BACK TO CLOCK", "TORNA ALL'OROLOGIO") \
-	X(BackDesk, "BACK TO DESK", "TORNA ALLA SCRIVANIA") \
+	X(BackDesk, "SWIPE UP: DESK TOOLS", "SCORRI SU: SCRIVANIA") \
 	X(TimerMenu, "TIMER / POMODORO", "TIMER / POMODORO") \
 	X(DoneQuiet, "DONE", "FINE") \
 	X(Rest, "REST", "PAUSA") \
 	X(Focus, "FOCUS", "CONCENTRAZIONE") \
 	X(Pause, "PAUSE", "PAUSA") \
+	X(TimerPaused, "PAUSED: TAP START", "IN PAUSA: TOCCA AVVIA") \
+	X(TimerCustomHint, "TAP SIDES: -/+ 1 MIN", "LATI: -/+ 1 MINUTO") \
 	X(Start, "START", "AVVIA") \
 	X(Reset, "RESET", "AZZERA") \
 	X(Tally, "TALLY", "CONTATORE") \
-	X(Score, "SCOREBOARD", "PUNTEGGIO") \
+	X(Score, "SCORE", "PUNTEGGIO") \
 	X(TallyHint, "TAP TO COUNT", "TOCCA PER CONTARE") \
 	X(Timer5, "5 MIN", "5 MIN") \
 	X(Timer15, "15 MIN", "15 MIN") \
@@ -156,17 +182,18 @@
 	X(BreakHint, "Stand up, stretch, drink some water.", "Alzati, sgranchisciti, bevi un po' d'acqua.") \
 	X(Stopwatch, "STOPWATCH", "CRONOMETRO") \
 	X(Elapsed, "ELAPSED", "TRASCORSO") \
-	X(BleConnected, "BLE: CONNECTED", "BLE: CONNESSO") \
-	X(BleOffline, "BLE: OFFLINE", "BLE: SCOLLEGATO") \
+	X(BleConnected, "PHONE: CONNECTED", "TELEFONO: COLLEGATO") \
+	X(BleOffline, "PHONE: NOT LINKED", "TELEFONO: SCOLLEGATO") \
 	X(LightPrefix, "LIGHT: ", "LUCE: ") \
-	X(ImuReady, "IMU: READY", "IMU: PRONTO") \
-	X(ImuMissing, "IMU: UNAVAILABLE", "IMU: NON DISPONIBILE") \
-	X(ClockSynced, "CLOCK: SYNCED", "OROLOGIO: SINCRONIZZATO") \
-	X(ClockWaiting, "CLOCK: WAITING", "OROLOGIO: IN ATTESA") \
-	X(PrefsUnsaved, "PREFERENCES: UNSAVED", "PREFERENZE: NON SALVATE") \
-	X(PrefsSaved, "PREFERENCES: SAVED", "PREFERENZE: SALVATE") \
+	X(ImuReady, "MOTION: READY", "SENSORE: PRONTO") \
+	X(ImuMissing, "MOTION: NOT FOUND", "SENSORE: ASSENTE") \
+	X(ClockSynced, "CLOCK: SYNCED", "ORA: SINCRONIZZATA") \
+	X(ClockWaiting, "CLOCK: WAITING", "ORA: IN ATTESA") \
+	X(PrefsUnsaved, "SETTINGS: UNSAVED", "IMPOST.: DA SALVARE") \
+	X(PrefsSaved, "SETTINGS: SAVED", "IMPOST.: SALVATE") \
 	X(BatteryPrefix, "BATTERY: ", "BATTERIA: ") \
-	X(BatteryMissing, "NOT MEASURED", "NON MISURATA") \
+	X(BatteryMissing, "NOT READ", "NON LETTA") \
+	X(DeviceMore, "DETAILS: DIAGNOSTICS", "DETTAGLI IN DIAGNOSTICA") \
 	X(ViewLarge, "VIEW: LARGE / TAP DETAILS", "GRANDE / TOCCA: DETTAGLI") \
 	X(ViewDetails, "VIEW: DETAILS / TAP LARGE", "DETTAGLI / TOCCA: GRANDE") \
 	X(LookTab, "LOOK", "OCCHI") \

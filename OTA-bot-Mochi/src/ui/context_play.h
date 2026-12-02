@@ -9,6 +9,7 @@
 #include "../settings/settings.h"
 #include "ui_theme.h"
 #include "i18n.h"
+#include "game_colors.h"
 #include <string.h>
 
 /** @brief Access the desk session, independent of the eye demo. @return Game. */
@@ -35,7 +36,8 @@ inline void desk_pong_draw(Arduino_GFX *gfx, uint32_t now) {
 	game.tick(now, false);
 	ui_label(gfx, String(game.player) + " : " + String(game.opponent),
 		ui_s(90), ui_s(56), ui_s(90), 2, UI_ACCENT);
-	mini_pong_draw(gfx, game, ui_s(12), ui_s(82), ui_s(216), ui_s(128), UI_TEXT);
+	mini_pong_draw(gfx, game, ui_s(12), ui_s(82), ui_s(216), ui_s(128), UI_MUTED,
+		game_colors::color(game_colors::SKY), game_colors::color(game_colors::PINK), game_colors::color(game_colors::AMBER));
 	ui_label(gfx, tr(Text::PongHint), ui_s(16), ui_s(216), ui_s(212), 1, UI_MUTED);
 	ui_button(gfx, ui_s(6), ui_s(236), ui_s(228), ui_s(22), tr(Text::Reset));
 }

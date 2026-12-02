@@ -9,20 +9,35 @@
 
 enum class UiPage : uint8_t {
 	Eyes, Clock, Music, Navigation, Notification, Weather, Drive, Settings,
-	Desk, BigClock, Overview, Timer, Device, Pong, AnalogClock, Tris, Phone, Games, Dice, FlappyBird, Tally, Score,
-	DriveHub, DriveLean, DriveG, DriveGraph, DriveTrip, DriveObd, Count
+	Desk, BigClock, Overview, Timer, Device, Pong, AnalogClock, Tris, Phone, Games, Dice, FlappyBird, Tally, Score, Bubbles,
+	DriveHub, DriveLean, DriveG, DriveGraph, DriveTrip, DriveObd,
+	MusicHistory, RouteTrip, AlertStats, AlertMuted, Count
 };
 
 /** @brief Drive page or one of its contextual tools. @param page Page. @return Drive family. */
 inline bool screens_drive(UiPage page) {
 	return page == UiPage::Drive || (uint8_t(page) >= uint8_t(UiPage::DriveHub) && uint8_t(page) <= uint8_t(UiPage::DriveObd));
 }
+/** @brief Page under Music, Route or Alerts. @param page Page. @return Feed layer. */
+inline bool screens_feed(UiPage page) { return uint8_t(page) >= uint8_t(UiPage::MusicHistory) && page != UiPage::Count; }
 /** @brief Number of horizontally swiped main pages; contextual tools follow them. */
 constexpr uint8_t SCREENS_PRIMARY = uint8_t(UiPage::Desk);
 /** @brief Find the primary carousel parent. @param page Page. @return One of the main pages. */
 inline UiPage screens_parent(UiPage page) {
 	if (screens_drive(page)) { return UiPage::Drive; }
+	if (page == UiPage::MusicHistory) { return UiPage::Music; }
+	if (page == UiPage::RouteTrip) { return UiPage::Navigation; }
+	if (page == UiPage::AlertStats || page == UiPage::AlertMuted) { return UiPage::Notification; }
 	return uint8_t(page) >= uint8_t(UiPage::Desk) ? UiPage::Clock : page;
+}
+/** @brief A swipe down opens another layer (desk tools, games, drive tools). @param page Page. @return Layer below. */
+inline bool screens_has_below(UiPage page) {
+	return page == UiPage::Clock || page == UiPage::Desk || page == UiPage::Drive || page == UiPage::Music ||
+		page == UiPage::Navigation || page == UiPage::Notification || page == UiPage::AlertStats;
+}
+/** @brief A swipe up returns to a parent layer. @param page Page. @return Layer above. */
+inline bool screens_has_above(UiPage page) {
+	return screens_drive(page) ? page != UiPage::Drive : uint8_t(page) >= uint8_t(UiPage::Desk);
 }
 /** @brief Swipe the main carousel, not all contextual tools. @param page Page. @param step Direction. @return Page. */
 inline UiPage screens_swipe(UiPage page, int8_t step) {
