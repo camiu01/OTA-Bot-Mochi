@@ -8,11 +8,16 @@ Release notes on GitHub hold the full detail for each version.
 
 ## [Unreleased]
 
+## [1.10.1] - 2026-12-09
+
+See the [release notes](https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.10.1).
+
 ### Fixed
 
 - iPhone Music no longer stays on "waiting" while notifications work: AMS discovery
   no longer asks iOS to secure an already encrypted link, which could time out after
-  30 s on every retry.
+  30 s on every retry. Thanks to [@dotSynergy](https://github.com/dotSynergy) for the
+  fix ([#18](https://github.com/camiu01/OTA-Bot-Mochi/pull/18)).
 
 ## [1.10.0] - 2026-12-02
 
@@ -161,7 +166,8 @@ See the [release notes](https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v.
 
 See the [release notes](https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.0).
 
-[Unreleased]: https://github.com/camiu01/OTA-Bot-Mochi/compare/v1.10.0...HEAD
+[Unreleased]: https://github.com/camiu01/OTA-Bot-Mochi/compare/v1.10.1...HEAD
+[1.10.1]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.10.1
 [1.10.0]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.10.0
 [1.9.0]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.9.0
 [1.8.0]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.8.0
