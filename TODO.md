@@ -1,6 +1,6 @@
 # TODO
 
-> Last reviewed: 2026-11-23
+> Last reviewed: 2026-12-09
 
 On 2026-11-16 the user reported that the pending physical display, touch, audio,
 power-button, charging-indicator and phone-tool checks had been carried out; the
@@ -246,6 +246,7 @@ while the long test remained audible. Bounded cues now use the PCM worker's samp
 and DMA drain. The latest general user confirmation supersedes the remaining functional
 complaint; the agent did not listen to or test physical audio.
 
+- [ ] **iPhone music after the AMS security fix** — Needs hardware: user report 2026-12-05: Music stayed on "waiting" with Spotify on iPhone while ANCS alerts worked. ANCS/AMS discovery no longer sends a second Security Request on an encrypted link. On LCD OLD and AMOLED V2, check that title/artist, play state and controls appear within seconds with Spotify and Apple Music, and after reconnects and service-change events. The cause (iOS ignoring the repeated request) is inferred from the NimBLE 2.5.2 source, not observed.
 - [ ] **SD audio measurements** — Needs hardware: measure SD read latency, speaker level, card removal/reinsertion and radio/display coexistence.
 - [x] Implement the ES8311/I2S speaker backend with bounded, non-blocking PCM.
 - [x] Confirm audible ES8311 bench tones at level 10 on 2026-10-19.

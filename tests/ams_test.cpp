@@ -27,6 +27,11 @@ int main() {
 	assert(!ams.discover(&client, nullptr, nullptr)); update.subscribe_ok = true;
 	assert(ams.discover(&client, nullptr, nullptr));
 	assert(update.writes == std::vector<std::vector<uint8_t>>({{0, 1, 2}, {2, 0, 2}}));
+	// An encrypted link (ANCS already secured it) must not send iOS a second Security Request.
+	ams.reset(); update.writes.clear();
+	client.encrypted = true; client.secure = false; client.secure_calls = 0;
+	assert(ams.discover(&client, nullptr, nullptr) && client.secure_calls == 0);
+	client.encrypted = false; client.secure = true;
 	assert(ui_snapshot().music.available && !ui_music_request(MusicAction::Next));
 	const uint8_t supported[] = {2, 3, 4, 5, 6}; ams.receive(supported, sizeof(supported), true);
 	const uint8_t short_title[] = {2, 2, 1, 'S'};
