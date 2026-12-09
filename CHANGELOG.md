@@ -8,6 +8,12 @@ Release notes on GitHub hold the full detail for each version.
 
 ## [Unreleased]
 
+### Fixed
+
+- iPhone Music no longer stays on "waiting" while notifications work: AMS discovery
+  no longer asks iOS to secure an already encrypted link, which could time out after
+  30 s on every retry.
+
 ## [1.10.0] - 2026-12-02
 
 See the [release notes](https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.10.0).

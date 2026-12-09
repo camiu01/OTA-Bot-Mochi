@@ -39,15 +39,26 @@ public:
 	}
 };
 
+/** @brief Fake link security state. */
+class NimBLEConnInfo {
+public:
+	bool encrypted = false;
+	/** @brief Read encryption state. @return Encrypted. */
+	bool isEncrypted() const { return encrypted; }
+};
+
 /** @brief Fake paired connection exposing an optional service. */
 class NimBLEClient {
 public:
-	bool connected = true, secure = true;
+	bool connected = true, secure = true, encrypted = false;
+	mutable int secure_calls = 0;	/**< Security Requests the peripheral would send. */
 	NimBLERemoteService *service = nullptr;
 	/** @brief Read connection status. @return Connected. */
 	bool isConnected() const { return connected; }
-	/** @brief Model encryption failure. @return Secure. */
-	bool secureConnection() const { return secure; }
+	/** @brief Model a Security Request and its outcome. @return Secure. */
+	bool secureConnection() const { ++secure_calls; return secure; }
+	/** @brief Report the current link state. @return Connection info. */
+	NimBLEConnInfo getConnInfo() const { NimBLEConnInfo info; info.encrypted = encrypted; return info; }
 	/** @brief Return the configured AMS service. @param uuid Identifier. @return Service. */
 	NimBLERemoteService *getService(const char *uuid) { (void)uuid; return service; }
 };

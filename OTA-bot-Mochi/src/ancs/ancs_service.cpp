@@ -6,6 +6,7 @@
 #include "ancs_service.h"
 #include "ancs_parser.h"
 #include "ams_service.h"
+#include "ble_link.h"
 #include "../ui/ui_state.h"
 #include <NimBLEDevice.h>
 #include <freertos/FreeRTOS.h>
@@ -118,7 +119,7 @@ bool app_fragment(const uint8_t *data, size_t length) {
 
 /** @brief Discover only after bonding, on a dedicated low-priority task. */
 NimBLERemoteCharacteristic *discover(NimBLEClient *client) {
-	if (!client || !client->isConnected() || !client->secureConnection()) { return nullptr; }
+	if (!ble_link_secure(client)) { return nullptr; }
 	auto *service = client->getService(SERVICE);
 	if (!service) { return nullptr; }
 	auto *source = service->getCharacteristic(SOURCE);

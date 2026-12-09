@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #include "ams_service.h"
+#include "ble_link.h"
 #include <esp_log.h>
 #include <vector>
 
@@ -15,7 +16,7 @@ constexpr char ATTRIBUTE[] = "C6B2F38C-23AB-46D8-A6AB-A3A870BBD5D7";
 }
 
 bool AmsService::discover(NimBLEClient *client, NimBLERemoteCharacteristic::notify_callback entity, NimBLERemoteCharacteristic::notify_callback commands) {
-	if (!client || !client->isConnected() || !client->secureConnection()) { return false; }
+	if (!ble_link_secure(client)) { return false; }
 	auto *service = client->getService(SERVICE);
 	if (!service) { return false; }
 	auto *remote = service->getCharacteristic(REMOTE);
