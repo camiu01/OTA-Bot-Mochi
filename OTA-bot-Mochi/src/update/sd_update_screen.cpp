@@ -3,6 +3,7 @@
  * @brief Existing settings primitives for a manually confirmed SD firmware install.
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
+#include "../ui/dirty_rows.h"
 #include "sd_update_screen.h"
 #include "sd_update.h"
 #include "../../pin_config.h"
@@ -54,6 +55,7 @@ void draw(uint32_t now) {
 		ui_button(canvas, ui_s(122), ui_s(232), ui_s(116), ui_s(42), tr(Text::Start), true);
 	}
 	canvas->flush();
+	dirty_rows::stale() = true;	// The main loop's row copy no longer matches the panel.
 }
 }
 

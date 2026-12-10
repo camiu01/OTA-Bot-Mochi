@@ -10,6 +10,8 @@
 #include "../power/battery.h"
 #include "../power/charging.h"
 #include "../sound/sound.h"
+#include "../settings/settings.h"
+#include "../eyes/eyes_api.h"
 
 namespace local_alerts {
 namespace {
@@ -28,7 +30,14 @@ void post(Text title, Text hint, uint32_t now) {
 void poll(uint32_t now, bool clock_ok, uint8_t hour, uint8_t minute, int16_t day, bool activity) {
 	State &value = state();
 	if (value.battery.update(battery_percent(), charging_active())) { post(Text::LowBatteryTitle, Text::LowBatteryHint, now); }
-	backlight_cap(value.battery.saver ? SAVER_BRIGHTNESS : 100);
+	static uint32_t link_checked = 0;
+	static bool linked = false;
+	if (uint32_t(now - link_checked) >= 1000) { link_checked = now; linked = ui_snapshot().connected; }
+	if (value.doze.update(now, activity || linked)) {	// Sleepy face while dozing, the chosen mood on waking.
+		eyes_set_expression(value.doze.asleep ? SLEEPY : static_cast<Expression>(settings_get().mood));
+	}
+	const uint8_t cap = value.battery.saver ? SAVER_BRIGHTNESS : 100;
+	backlight_cap(value.doze.asleep && Doze::BRIGHTNESS < cap ? Doze::BRIGHTNESS : cap);
 	if (value.release.update(release_check::state())) { post(Text::UpdateTitle, Text::UpdateHint, now); }
 	if (value.alarm.save_due(now)) { alarm_set(value.alarm.minute); }
 	if (value.alarm.update(clock_ok, hour, minute, day)) { post(Text::AlarmTitle, Text::AlarmHint, now); }

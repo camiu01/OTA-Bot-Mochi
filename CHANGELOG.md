@@ -8,6 +8,54 @@ Release notes on GitHub hold the full detail for each version.
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-10
+
+### Added
+
+- Weather **DETAILS** page under Weather (swipe down): high, low, UV index and
+  pressure; forecasts show min/max range bars.
+- Music gestures: hold to play/pause, double tap the title to skip; the phone
+  volume shows as a bar.
+- Clock shows the weekday, two-tone digits with a pulsing colon and a seconds bar.
+- Settings rows show icons; the Eyes row previews the selected style.
+- Drive warnings over the page title: engine hot (≥105 °C), car battery below 12 V
+  with the engine off, and a reminder after two hours of driving. The OBD page
+  shows an estimated L/100 km. Car mode turns on when the OBD link comes up.
+- LEAN AXIS setting (DRIVE tab, `set lean-axis side|front`) for mounts where the
+  screen's left/right is the vehicle's front/back. It is stored in bit 7 of v15 byte 24.
+- Doze: after 30 minutes without phone link or touch Mochi looks sleepy and dims to 5 %.
+- The Clock status chip cycles through link state, alarm and today's low/high.
+- KAWAII eye style: big rounded eyes with large pupils and a double sparkle.
+- UI COLOR setting (LOOK tab, web page, `set ui-color`): the interface accent can
+  follow the eyes or use its own preset. Profile v15 (26 bytes) stores it; older
+  profiles still load and migrate on the next SAVE, but older firmware cannot read v15.
+- Hold a DISPLAY or DRIVE settings row to step back to the previous value.
+- UNDO in the Settings footer restores the saved profile while changes are unsaved.
+- Gesture hints on Music and Weather; the temperature shows a degree sign.
+- `MOCHI_TESTS` selects host test suites by name in both runners.
+- Car mode: hold DRIVE TOOLS to limit swipes to Eyes, Music, Route and Drive and
+  stop alerts from switching the page (RAM-only).
+
+### Changed
+
+- AMOLED frames send only the band of rows that changed since the last frame,
+  compared against a PSRAM copy: idle Eyes went from about 14 to about 20 frames per
+  second on the bench, and identical frames are not sent at all.
+- Modern theme: tonal cards without outlines, pill buttons, a status capsule in
+  the header, round play button and toggle switches on the LCD menu.
+- The Settings SAVE button lights up only with unsaved changes.
+- Settings labels use full-contrast text; rows that open a screen show only a chevron.
+- The settings menu is split into private row and value-cycling headers to stay
+  under the 400-line file limit.
+- The header hides an unknown battery level, and the unread badge no longer touches
+  the status capsule.
+
+### Fixed
+
+- PlatformIO AMOLED builds now allocate PSRAM buffers through the heap capabilities.
+  Arduino's `ps_malloc()` returned null without `BOARD_HAS_PSRAM`, which silently
+  disabled the page slide and the notification glow in those builds.
+
 ## [1.10.1] - 2026-12-09
 
 See the [release notes](https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.10.1).

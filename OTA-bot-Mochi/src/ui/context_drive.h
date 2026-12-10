@@ -13,6 +13,7 @@
 #include "tile_icons.h"
 #include "../play/drive_meter.h"
 #include "../vehicle/obd_state.h"
+#include "drive_alerts.h"
 #include "../settings/settings.h"
 #include "../eyes/eyes_api.h"
 #include "../clock/clock_ui.h"
@@ -52,6 +53,7 @@ inline bool drive_ready(Arduino_GFX *gfx, const DriveMeter &m) {
 
 /** @brief Clock-style primary page: lean replaces the time; swipe down for tools. @param gfx Canvas. @param now Time. */
 inline void drive_home_draw(Arduino_GFX *gfx, uint32_t now) {
+	drive_alerts::draw(gfx, UiPage::Drive, now);
 	const DriveMeter &m = drive_meter();
 	char text[32], pitch[20];
 	ui_card(gfx, 62, 152);
@@ -229,6 +231,7 @@ inline bool drive_has_zero(UiPage page) {
 }
 /** @brief Render one DRIVE TOOLS page. @param gfx Canvas. @param watch Clock. @param data Snapshot. @param page Tool. @param now Time. */
 inline void drive_tool_draw(Arduino_GFX *gfx, ChronosESP32 &watch, const UiSnapshot &data, UiPage page, uint32_t now) {
+	drive_alerts::draw(gfx, page, now);
 	const DriveMeter &m = drive_meter();
 	if (page == UiPage::DriveLean) { drive_big_lean(gfx, m); }
 	else if (page == UiPage::DriveG) { drive_g_meter(gfx, m); }

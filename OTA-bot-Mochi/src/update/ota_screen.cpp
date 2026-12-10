@@ -3,6 +3,7 @@
  * @brief Scaled OTA instructions and write progress without persisting credentials.
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
+#include "../ui/dirty_rows.h"
 #include "ota_screen.h"
 #include "ota_update.h"
 #include "ota_qr.h"
@@ -78,6 +79,7 @@ void draw() {
 		}
 	}
 	canvas->flush();
+	dirty_rows::stale() = true;	// The main loop's row copy no longer matches the panel.
 }
 }
 

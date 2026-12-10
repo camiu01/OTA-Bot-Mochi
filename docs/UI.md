@@ -143,22 +143,33 @@ actions. Calm disables them; dashboard/night reduce their intensity.
   Scrivania (desk tools), then **down** again for **Games / Giochi** (D&D dice,
   Pong and Tris). Swipe **up** from a game to Games, from Games or a desk tool
   to Scrivania, and from Scrivania to Clock. Swipe **down** on Weather requests a
-  phone sync and a configured Internet weather refresh. Downward swipes on Games
+  phone sync and a configured Internet weather refresh, and opens **DETAILS**. Downward swipes on Games
   and Dice stay there; other utility pages retain the quick return to Eyes.
-- Music, Route and Alerts have pages underneath (swipe **down**, swipe **up** to
+- Music, Route, Alerts and Weather have pages underneath (swipe **down**, swipe **up** to
   return):
   - Music → **RECENT TRACKS**: the last six titles with artist and minutes ago.
+  - Weather → **DETAILS**: today's high and low, UV index (amber from 6) and
+    pressure, plus the update time; values the phone does not send show `--`.
   - Route → **TRIP**: minutes on the road, arrival time, distance left, turns
     passed and a bar toward the next turn. Tap the Route page to switch between
     the large turn and the details card (hold restores the saved layout).
   - Alerts → **ALERT STATS**: alerts today per app as colored bars, plus
     **CLEAR ALL**; swipe down again for **MUTED APPS**, where a tap unmutes.
+- **Car mode** (RAM-only, off after restart): hold the DRIVE TOOLS menu to
+  toggle it; its footer shows the state. Horizontal swipes then cycle only Eyes,
+  Music, Route and Drive, and new alerts no longer switch the page (the unread
+  badge still counts them; calls still show). Settings stays reachable by holding
+  Eyes.
 - Hold an alert to mute its app: it is still listed (marked MUTED) but no longer
   opens Alerts, lights the edge glow or raises the unread badge. Muted apps,
   counts and track history are RAM-only and reset at restart; counts reset when
   the phone date changes.
 - The header shows an accent badge with unread alerts on every utility page
   except Alerts, which clears it.
+- On Music, hold anywhere to play or pause and double tap the title area to
+  skip to the next track; the phone volume shows as a percentage and bar. For
+  the first three visits after boot the status line alternates with a
+  HOLD: PLAY/PAUSE hint; Weather shows SWIPE DOWN: DETAILS at the bottom.
 - Music shows five bouncing color bars while playing; a new title shows a 3 s
   banner over the header on any page except Music.
 - Route shows a bar under the turn that fills as the next turn approaches (when

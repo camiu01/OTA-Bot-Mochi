@@ -84,6 +84,22 @@ struct SitReminder {
 	}
 };
 
+/** @brief Mochi dozes after half an hour without phone link and without touch; any touch or link wakes it. */
+struct Doze {
+	static constexpr uint32_t AFTER_MS = 1800000;
+	static constexpr uint8_t BRIGHTNESS = 5;	/**< Brightness cap while dozing, percent. */
+	bool asleep = false;
+	uint32_t quiet_since = 0;
+	/** @brief Fold one sample. @param now Milliseconds. @param awake Touch or phone link this sample. @return Changed state. */
+	bool update(uint32_t now, bool awake) {
+		if (awake) { quiet_since = now; }
+		const bool next = !awake && uint32_t(now - quiet_since) >= AFTER_MS;
+		if (next == asleep) { return false; }
+		asleep = next;
+		return true;
+	}
+};
+
 /** @brief Counters for the current day; reset when the day of year changes. */
 struct DailyStats {
 	int16_t day = -1;
@@ -114,6 +130,7 @@ struct State {
 	ReleaseNotice release;
 	Alarm alarm;
 	SitReminder sit;
+	Doze doze;
 	DailyStats stats;
 };
 

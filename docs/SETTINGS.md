@@ -13,10 +13,18 @@ Swipe to Settings, or hold a stationary finger on the eyes screen for 1.2 second
 Release before tapping a row. Short taps cycle a choice; swipes do not also activate
 rows. Changes are live in RAM and do not write flash while browsing.
 
+- Hold a DISPLAY or DRIVE row to step back to the previous value instead of
+  cycling all the way round.
+- SAVE lights up only with unsaved changes. While there are unsaved changes and a
+  saved profile exists, the right footer button reads UNDO and restores the saved
+  values; otherwise it returns to Eyes.
+- Rows that only open another screen show a chevron without a value.
+
 | Tab | Row | Choices |
 | --- | --- | --- |
-| LOOK | Eyes | normal, mochi, bloub, trapez, anime, kitsune, headlight DRL, pixel, round, visor |
+| LOOK | Eyes | normal, mochi, bloub, trapez, anime, kitsune, headlight DRL, pixel, round, visor, kawaii; the row shows a small preview of the style in the eye color |
 | LOOK | Color | white, mint, cyan, amber, pink, blue |
+| LOOK | UI color | as eyes (default), white, mint, cyan, amber, pink, blue; accent of buttons, bars and highlights |
 | LOOK | Mood | opens a 2-column grid of all expressions/animated moods, three rows visible at a time; tap a cell, swipe to scroll |
 | DISPLAY | Day level | 5, 10, 20, 30, 50, 70, 90% |
 | DISPLAY | Manual night | off / on; ON overrides the automatic schedule |
@@ -188,6 +196,7 @@ stats
 export
 set style mochi
 set color mint
+set ui-color eyes
 set mood happy
 set brightness 30
 set night-brightness 5

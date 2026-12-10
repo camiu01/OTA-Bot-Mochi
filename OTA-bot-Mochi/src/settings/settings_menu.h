@@ -19,3 +19,5 @@ bool settings_menu_grid_open();
 uint32_t settings_menu_save_elapsed(uint32_t now, bool visible);
 /** @brief Advance the row slide and request a fresh frame, including at its end. */
 bool settings_menu_animate(uint32_t now, bool visible);
+/** @brief Hold on a Light or Drive row: step back to the previous value. @param x X. @param y Y. @return Changed. */
+bool settings_menu_hold(int16_t x, int16_t y);

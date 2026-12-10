@@ -245,6 +245,13 @@ void eye_pupils(Arduino_GFX *gfx, const EyeConfig &cfg, const EyeState &st, cons
 	} else if (cfg.style == ANIME || cfg.style == KITSUNE) {
 		signature_pupil(gfx, cfg, b, x, y);
 	} else {
+		if (cfg.style == KAWAII) {	// Large pupil with a big and a small sparkle.
+			const int16_t big = eye_limit((b.w < b.h ? b.w : b.h) / 3, 3, 22);
+			gfx->fillCircle(x, y, big, cfg.pupilColor);
+			gfx->fillCircle(x - big / 3, y - big / 3, big / 3 + 1, cfg.highlightColor);
+			gfx->fillCircle(x + big / 3, y + big / 3, big / 6 + 1, cfg.highlightColor);
+			return;
+		}
 		gfx->fillCircle(x, y, radius, cfg.pupilColor);
 		if (cfg.style == BLOUB) {
 			gfx->fillCircle(x - radius / 3, y - radius / 3, radius / 3, cfg.highlightColor);

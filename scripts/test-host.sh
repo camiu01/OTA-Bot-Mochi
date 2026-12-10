@@ -35,6 +35,8 @@ runtime=(
 build_test() {
 	local name="$1"
 	shift
+	# MOCHI_TESTS="ui ui-panel" runs only the named suites.
+	if [[ -n "${MOCHI_TESTS:-}" && " $MOCHI_TESTS " != *" $name "* ]]; then return 0; fi
 	local board=()
 	local network=()
 	local companion=()
@@ -97,6 +99,8 @@ build_test bubbles "$root/tests/bubbles_test.cpp"
 build_test feed_log "$root/tests/feed_log_test.cpp"
 build_test drive-meter "$root/tests/drive_meter_test.cpp"
 build_test elm327 "$root/tests/elm327_test.cpp"
+build_test drive-assist "$root/tests/drive_assist_test.cpp"
+build_test dirty-rows "$root/tests/dirty_rows_test.cpp"
 # Device-only BLE OBD client: parse against declaration-only NimBLE/FreeRTOS stubs.
 g++ -std=c++17 -Wall -Wextra -Werror -I "$root/tests/stubs/obd" -I "$root/tests/stubs" -DMOCHI_BOARD_LCD_169 -fsyntax-only "$root/OTA-bot-Mochi/src/vehicle/obd_ble.cpp"
 ota=("${runtime[@]}" "$root/tests/ota_test.cpp" "$root/OTA-bot-Mochi/src/update/ota_update.cpp" "$root/OTA-bot-Mochi/src/update/ntp_sync.cpp" "$root/tests/stubs/imu_noop.cpp")

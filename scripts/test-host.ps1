@@ -5,6 +5,8 @@ $output = Join-Path ([System.IO.Path]::GetTempPath()) ("mochi-tests-" + [guid]::
 New-Item -ItemType Directory -Path $output | Out-Null
 # Build one native executable and stop on the first failure.
 function Invoke-HostTest([string] $Name, [string[]] $Sources, [string[]] $Flags = @()) {
+	# $env:MOCHI_TESTS = "ui ui-panel" runs only the named suites.
+	if ($env:MOCHI_TESTS -and -not (" $env:MOCHI_TESTS " -like "* $Name *")) { return }
 	if ($Sources -contains "$root\OTA-bot-Mochi\src\update\ota_update.cpp") { $Sources += $network }
 	if ($Sources -contains "$root\OTA-bot-Mochi\src\ui\screens.cpp") { $Sources += $companion }
 	if ($Sources -contains "$root\OTA-bot-Mochi\src\companion\companion_service.cpp") { $Sources += "$root\tests\stubs\backlight_activity.cpp" }
@@ -102,6 +104,8 @@ try {
 	Invoke-HostTest 'feed_log' @("$root\tests\feed_log_test.cpp")
 	Invoke-HostTest 'drive-meter' @("$root\tests\drive_meter_test.cpp")
 	Invoke-HostTest 'elm327' @("$root\tests\elm327_test.cpp")
+	Invoke-HostTest 'drive-assist' @("$root\tests\drive_assist_test.cpp")
+	Invoke-HostTest 'dirty-rows' @("$root\tests\dirty_rows_test.cpp")
 	# Device-only BLE OBD client: parse against declaration-only NimBLE/FreeRTOS stubs.
 	& g++ -std=c++17 -Wall -Wextra -Werror -I "$root\tests\stubs\obd" -I "$root\tests\stubs" -DMOCHI_BOARD_LCD_169 -fsyntax-only "$root\OTA-bot-Mochi\src\vehicle\obd_ble.cpp"
 	if ($LASTEXITCODE -ne 0) { throw 'OBD BLE syntax check failed' }

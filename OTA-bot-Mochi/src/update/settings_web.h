@@ -21,6 +21,7 @@ struct Field {
 static const Field fields[] = {
 	{"style", Text::EyesLabel, 0, 0, EYE_STYLE_COUNT - 1, 0, &CompanionSettings::style, nullptr},
 	{"color", Text::ColorLabel, 0, 0, 5, 1, &CompanionSettings::color, nullptr},
+	{"ui_color", Text::UiColorLabel, 0, 0, 6, 8, &CompanionSettings::ui_color, nullptr},
 	{"mood", Text::MoodLabel, 0, 0, EXPRESSION_COUNT - 1, 2, &CompanionSettings::mood, nullptr},
 	{"brightness", Text::DayLevel, 1, 5, 90, -1, &CompanionSettings::brightness, nullptr},
 	{"night", Text::NightManual, 1, 0, 1, -1, nullptr, &CompanionSettings::night},

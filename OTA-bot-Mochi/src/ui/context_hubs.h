@@ -47,6 +47,10 @@ inline void context_hub_draw(Arduino_GFX *gfx, UiPage page) {
 			ui_label(gfx, lines.line[l], x + ui_s(27), top + l * ui_s(16), ui_s(80), 1, UI_TEXT);
 		}
 	}
+	if (page == UiPage::DriveHub) {	// Car mode state and how to toggle it.
+		ui_label(gfx, tr(screens_car_mode ? Text::CarModeOn : Text::CarModeOff), ui_s(12), ui_s(222), ui_s(216), 1,
+			screens_car_mode ? UI_ACCENT : UI_MUTED);
+	}
 	ui_label(gfx, tr(page == UiPage::DriveHub ? Text::DriveBack2 : (page == UiPage::Games ? Text::BackDesk : Text::GamesHint)), ui_s(12), ui_s(238), ui_s(216), 1, UI_MUTED);
 }
 /** @brief Ignore card gaps, hidden entries and the footer hint. @param page Hub page. @param x Pixel X. @param y Pixel Y. @return Selected page or hub. */

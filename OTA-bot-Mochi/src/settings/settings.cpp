@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #include "settings.h"
+#include "../play/drive_meter.h"
 #include "../diagnostics/error_log.h"
 #include "night_policy.h"
 #include "../eyes/eyes_api.h"
@@ -54,10 +55,10 @@ bool settings_init() {
 	uint8_t bytes[SETTINGS_BYTES] = {};
 	size_t length = storage_ready ? storage.getBytesLength("profile") : 0;
 	if ((length == 8 || length == SETTINGS_V4_BYTES || length == SETTINGS_LEGACY_BYTES ||
-		length == SETTINGS_V9_BYTES || length == SETTINGS_V10_BYTES || length == sizeof(bytes)) &&
+		length == SETTINGS_V9_BYTES || length == SETTINGS_V10_BYTES || length == SETTINGS_V12_BYTES || length == sizeof(bytes)) &&
 		storage.getBytes("profile", bytes, length) == length &&
 		settings_decode(bytes, length, profile)) {
-		memcpy(saved, bytes, sizeof(saved));
+		memcpy(saved, bytes, sizeof(saved));	// Older layouts stay unsaved until SAVE migrates them.
 		has_saved = true;
 	}
 	first_boot = !has_saved;
@@ -72,7 +73,8 @@ const CompanionSettings &settings_get() { return profile; }
 
 /** @brief Apply preset eye colors on black and the selected backlight profile. */
 void settings_apply() {
-	ui_theme_color(settings_color_rgb(profile.color));
+	ui_theme_color(settings_ui_rgb(profile.color, profile.ui_color));
+	if (drive_meter().swap != profile.lean_swap) { drive_meter().swap = profile.lean_swap; drive_meter().zero(); }
 	ui_font::select(profile.font);
 	eyes_set_style(static_cast<EyeStyle>(profile.style));
 	if (!profile.shake || !face_filter().allows(DIZZY)) { eyes_state().dizzyUntilMs = 0; }
@@ -93,6 +95,15 @@ bool settings_update(const CompanionSettings &value) {
 	++revision;
 	settings_apply();
 	return true;
+}
+
+bool settings_revertible() { return has_saved && settings_dirty(); }
+
+void settings_revert() {
+	CompanionSettings value = profile;
+	if (has_saved && settings_decode(saved, sizeof(saved), value)) { settings_update(value); }
+	if (settings_faces_dirty()) { settings_faces_update(saved_faces); }
+	if (settings_favorites_dirty()) { settings_favorites_update(saved_favorites); }
 }
 
 /** @brief Determine whether a save is needed. @return Active profile differs from saved profile. */

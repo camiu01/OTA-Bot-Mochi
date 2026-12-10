@@ -49,6 +49,11 @@
 	X(BubblesTap, "POP THE BUBBLES", "SCOPPIA LE BOLLE") \
 	X(Now, "NOW", "ORA") \
 	X(RecentTracks, "RECENT TRACKS", "BRANI RECENTI") \
+	X(WeatherDetails, "DETAILS", "DETTAGLI") \
+	X(WeatherHigh, "HIGH", "MASSIMA") \
+	X(WeatherLow, "LOW", "MINIMA") \
+	X(WeatherUv, "UV INDEX", "INDICE UV") \
+	X(WeatherPressure, "PRESSURE", "PRESSIONE") \
 	X(NoTracks, "NO TRACKS YET", "NESSUN BRANO ANCORA") \
 	X(RouteTrip, "TRIP", "VIAGGIO") \
 	X(RouteDriving, "ON THE ROAD", "IN VIAGGIO DA") \
@@ -74,6 +79,11 @@
 	X(DriveGraphTitle, "LEAN GRAPH", "GRAFICO PIEGA") \
 	X(DriveMore, "SWIPE DOWN: DRIVE TOOLS", "IN BASSO: STRUMENTI GUIDA") \
 	X(DriveBack2, "SWIPE UP: DRIVE", "SCORRI SU: CRUSCOTTO") \
+	X(EngineHot, "ENGINE HOT", "MOTORE CALDO") \
+	X(CarBatteryLow, "CAR BATTERY", "BATTERIA AUTO") \
+	X(DriveBreak, "2H DRIVING: TAKE A BREAK", "2 ORE DI GUIDA: FAI PAUSA") \
+	X(CarModeOn, "CAR MODE ON - HOLD TO EXIT", "MODO AUTO ON - TIENI: ESCI") \
+	X(CarModeOff, "HOLD: CAR MODE", "TIENI: MODO AUTO") \
 	X(DriveForward, "FWD", "AVANTI") \
 	X(DriveBack, "BACK", "INDIETRO") \
 	X(DriveObd, "OBD", "OBD") \
@@ -203,6 +213,11 @@
 	X(AudioTab, "AUDIO", "AUDIO") \
 	X(EyesLabel, "EYES", "OCCHI") \
 	X(ColorLabel, "COLOR", "COLORE") \
+	X(UiColorLabel, "UI COLOR", "COLORE GRAFICA") \
+	X(LeanAxis, "LEAN AXIS", "ASSE PIEGA") \
+	X(LeanLeftRight, "LEFT/RIGHT", "SX/DX") \
+	X(LeanFrontBack, "FRONT/BACK", "AVANTI/DIETRO") \
+	X(SameAsEyes, "AS EYES", "COME OCCHI") \
 	X(MoodLabel, "MOOD", "ESPRESSIONE") \
 	X(RouteDefault, "ROUTE DEFAULT", "NAV PREDEF.") \
 	X(Large, "LARGE", "GRANDE") \
@@ -258,6 +273,9 @@
 	X(Font, "Font", "Font") \
 	X(Failed, "FAILED", "ERRORE") \
 	X(EyesButton, "EYES", "OCCHI") \
+	X(Undo, "UNDO", "ANNULLA") \
+	X(MusicHint, "HOLD: PLAY/PAUSE", "TIENI: PLAY/PAUSA") \
+	X(WeatherMore, "SWIPE DOWN: DETAILS", "SCORRI GIU: DETTAGLI") \
 	X(Back, "BACK", "INDIETRO") \
 	X(Normal, "NORMAL", "NORMALE") \
 	X(Flipped, "FLIPPED", "GIRATO") \
@@ -270,6 +288,7 @@
 	X(Pixel, "PIXEL", "PIXEL") \
 	X(Round, "ROUND", "TONDI") \
 	X(Visor, "VISOR", "VISIERA") \
+	X(Kawaii, "KAWAII", "KAWAII") \
 	X(White, "WHITE", "BIANCO") \
 	X(Mint, "MINT", "MENTA") \
 	X(Cyan, "CYAN", "CIANO") \

@@ -7,7 +7,6 @@
 #include "alert_layout.h"
 #include "fonts/classic_bitmap.h"
 #include "music_view.h"
-#include "ui_theme.h"
 #include "save_glow.h"
 #include "settings_effects.h"
 #include "text_layout.h"
@@ -23,7 +22,6 @@
 #include "feed_views.h"
 #include "page_chrome.h"
 #include "../play/dice_input.h"
-#include "../play/drive_meter.h"
 #include "../clock/clock_ui.h"
 #include "../../pin_config.h"
 #include "../settings/settings.h"
@@ -240,7 +238,7 @@ void weather_screen(Arduino_GFX *gfx, uint32_t now) {
 	const Weather &w = cached.weather[0];
 	ui_card(gfx, 62, 110);
 	ui_label(gfx, cached.city.length() ? cached.city : tr(Text::Weather), ui_s(28), ui_s(76), ui_s(184), 1, UI_ACCENT);
-	ui_label(gfx, String(w.temp) + "C", ui_s(28), ui_s(105), ui_s(132), 4, feed_views::temp_color(w.temp));
+	feed_views::temperature(gfx, w.temp, ui_s(28), ui_s(105));
 	ui_weather_icon(gfx, w.icon, ui_s(184), ui_s(124));
 	bool stale = weather_stale(now, cached.weather_received);
 	ui_label(gfx, stale ? tr(cached.weather_internet ? Text::WeatherStaleWifi : Text::Stale) :
@@ -254,10 +252,10 @@ void weather_screen(Arduino_GFX *gfx, uint32_t now) {
 	for (uint8_t i = 0; i < cached.weather_count; ++i) {
 		const Weather &day = cached.weather[i];
 		int16_t x = ui_s(int16_t(26 + i * 66));
-		gfx->drawRoundRect(x - ui_s(6), ui_s(181), ui_s(62), ui_s(41), ui_s(8), feed_views::temp_color(day.high));
-		ui_label(gfx, weekday(day.day), x, ui_s(186), ui_s(60), 1, i ? UI_MUTED : UI_ACCENT);
-		ui_label(gfx, String(day.high), x, ui_s(206), ui_s(24), 1, UI_TEXT);
-		ui_label(gfx, String(day.low), x + ui_s(26), ui_s(206), ui_s(30), 1, UI_MUTED);
+		ui_label(gfx, weekday(day.day), x, ui_s(182), ui_s(60), 1, i ? UI_MUTED : UI_ACCENT);
+		ui_label(gfx, String(day.high), x, ui_s(198), ui_s(24), 1, UI_TEXT);
+		ui_label(gfx, String(day.low), x + ui_s(26), ui_s(198), ui_s(30), 1, UI_MUTED);
+		feed_views::forecast_range(gfx, x, day, cached.weather, cached.weather_count);
 	}
 }
 
@@ -268,6 +266,7 @@ void content(Arduino_GFX *gfx, ChronosESP32 &watch, UiPage page, uint32_t now) {
 	if (overlay_active) { call_screen(gfx); }
 	else if (page == UiPage::Notification) { notification_screen(gfx, now); }
 	else if (page == UiPage::Navigation) { navigation_screen(gfx, now); }
+	else if (page == UiPage::WeatherDetail) { feed_views::weather_detail(gfx, cached); }
 	else if (page == UiPage::MusicHistory) { feed_views::music_history(gfx, cached, now); }
 	else if (page == UiPage::RouteTrip) { feed_views::route_trip(gfx, trip, cached, now); }
 	else if (page == UiPage::AlertStats) { feed_views::alert_stats(gfx, cached); }
@@ -347,7 +346,7 @@ bool screens_draw(Arduino_GFX *gfx, ChronosESP32 &watch, UiPage page, uint32_t n
 	drive_meter().active = drive && !overlay_active;
 	const CompanionSettings &prefs = settings_get();
 	obd_want(drive && prefs.obd_scan, (uint32_t(1) << prefs.obd_slot1) | (uint32_t(1) << prefs.obd_slot2) |
-		(uint32_t(1) << prefs.obd_slot3) | (uint32_t(1) << prefs.obd_slot4));
+		(uint32_t(1) << prefs.obd_slot3) | (uint32_t(1) << prefs.obd_slot4) | DRIVE_ASSIST_VALUES);
 	bool transition = page != previous_page || overlay_active != previous_call;
 	const bool settings_visible = page == UiPage::Settings && !overlay_active;
 	const bool slide_frame = settings_menu_animate(now, settings_visible);
@@ -378,7 +377,9 @@ bool screens_draw(Arduino_GFX *gfx, ChronosESP32 &watch, UiPage page, uint32_t n
 			cached.connected, uint8_t(screens_parent(page)), settings_visible);
 		if (!overlay_active && !settings_visible) { layer_arrows(gfx, page); }
 		if (!overlay_active && page != UiPage::Notification) { feed_views::unread_badge(gfx, cached.alert_log.unread); }
-		if (page == UiPage::Clock && !overlay_active) { ui_label(gfx, tr(Text::ClockMore), ui_s(12), ui_s(240), ui_s(216), 1, UI_MUTED); }
+		if ((page == UiPage::Clock || page == UiPage::Weather) && !overlay_active) {
+			ui_label(gfx, tr(page == UiPage::Clock ? Text::ClockMore : Text::WeatherMore), ui_s(12), ui_s(240), ui_s(216), 1, UI_MUTED);
+		}
 		clock_invalidate();
 	}
 	if (page == UiPage::Clock && !overlay_active) {

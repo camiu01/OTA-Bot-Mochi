@@ -30,7 +30,7 @@ struct AutoPagePolicy {
 		notifications = events.notifications;
 		route_starts = events.route_starts;
 		if (route_start) { returning = false; return UiPage::Navigation; }
-		if (notification) {
+		if (notification && !screens_car_mode) {	// Car mode keeps the driver's page; the badge still counts.
 			if (current != UiPage::Notification) { return_page = current; returning = true; }
 			notification_started = now;
 			return UiPage::Notification;

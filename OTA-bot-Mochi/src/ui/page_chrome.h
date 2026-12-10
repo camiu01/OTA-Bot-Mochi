@@ -14,7 +14,7 @@ inline Text page_title(UiPage page) {
 		Text::Desk, Text::BigClock, Text::Overview, Text::Timer, Text::Device, Text::Pong, Text::AnalogClock, Text::Tris, Text::CompanionTitle,
 		Text::Games, Text::Dice, Text::FlappyBird, Text::Tally, Text::Score, Text::Bubbles,
 		Text::DriveHubTitle, Text::DriveBigLean, Text::DriveGMeter, Text::DriveGraphTitle, Text::DriveTrip, Text::DriveObd,
-		Text::RecentTracks, Text::RouteTrip, Text::AlertStatsTitle, Text::MutedApps};
+		Text::RecentTracks, Text::RouteTrip, Text::AlertStatsTitle, Text::MutedApps, Text::WeatherDetails};
 	static_assert(sizeof(titles) / sizeof(titles[0]) == uint8_t(UiPage::Count), "Every page needs a title");
 	return titles[uint8_t(page)];
 }

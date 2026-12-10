@@ -136,3 +136,28 @@ version in a caption. Use synthetic phone data and hide personal information.
    update appearing on the device.
 5. **55–60 s:** caption the board/version and state that this is a functional
    demo, not endurance, consumption or battery-runtime evidence.
+
+### AMOLED V2 diagnostic run, 2026-12-10
+
+Unreleased build with UI color, KAWAII, drive warnings and doze. `MOCHI_RUNTIME_DIAGNOSTICS=1`
+via `PLATFORMIO_BUILD_FLAGS`, three minutes after boot, mostly idle, phone not linked.
+
+| Minute | internal_free / min | psram_free / min | samples | draw max | flush max | draw+flush max | over 33 ms |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 96,636 / 38,496 | 8,043,216 / 8,027,228 | 884 | 43.5 ms | 52.8 ms | 89.4 ms | 884 |
+| 2 | 96,636 / 38,496 | 8,043,216 / 8,027,228 | 815 | 30.8 ms | 47.6 ms | 76.4 ms | 815 |
+| 3 | 96,636 / 38,496 | 8,043,544 / 8,027,228 | 808 | 71.0 ms | 47.3 ms | 116.5 ms | 808 |
+
+Heap is flat across the run: no leak trend in three minutes. Every timed frame exceeds
+33 ms, about 13–15 frames per second. The full-canvas `flush()` alone takes about
+47 ms, so the panel transfer, not drawing, limits frame rate. Too short for H10.
+
+After the changed-row present (same board, same idle conditions):
+
+| Minute | samples | flush max | draw+flush max | over 33 ms | rows sent (avg of 448) |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 1,338 | 48.0 ms | 76.9 ms | 716 | 118–146 |
+| 2 | 1,088 | 55.9 ms | 84.7 ms | 918 | 148–231 |
+
+The row copy takes 330 KB of PSRAM (`psram_free` 8,043,216 → 7,707,332). Full-screen
+changes still cost about 48 ms; the gain comes from frames where only the eyes move.

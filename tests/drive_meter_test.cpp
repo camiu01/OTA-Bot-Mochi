@@ -88,7 +88,20 @@ static void graph_checks() {
 		fresh.trace(DriveMeter::HISTORY - 1, true) >= 24 && fresh.trace(DriveMeter::HISTORY - 1, false) < 0);
 }
 
+/** @brief Swapped axes lean along screen Y and survive ZERO. */
+static void swap_checks() {
+	DriveMeter m; m.swap = true;
+	const float flat[3] = {0, 0, 1}, still[3] = {0, 0, 0};
+	assert(m.sample(flat, still, 0) && m.right[1] > 0.99f);
+	const float side[3] = {0, 0.5f, 0.87f};	// Tilt toward screen Y: lateral now, not longitudinal.
+	for (uint32_t t = 10; t < 400; t += 10) { m.sample(side, still, t); }
+	assert(fabsf(m.lateral) > 0.3f && fabsf(m.longitudinal) < 0.05f);
+	m.zero();
+	assert(m.swap && !m.tared);
+}
+
 int main() {
+	swap_checks();
 	accelerometer_checks();
 	gyro_checks();
 	graph_checks();

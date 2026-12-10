@@ -39,6 +39,54 @@ inline uint16_t temp_color(int celsius) {
 	return game_colors::color(game_colors::CORAL);
 }
 
+/**
+ * @brief Draw where one day's min..max sits within the whole forecast spread.
+ * @param gfx Canvas. @param x Left edge. @param day Day. @param days Forecast. @param count Days.
+ */
+inline void forecast_range(Arduino_GFX *gfx, int16_t x, const Weather &day, const Weather *days, uint8_t count) {
+	int lowest = days[0].low, highest = days[0].high;
+	for (uint8_t i = 1; i < count; ++i) {
+		if (days[i].low < lowest) { lowest = days[i].low; }
+		if (days[i].high > highest) { highest = days[i].high; }
+	}
+	const int span = highest > lowest ? highest - lowest : 1;
+	const int16_t track = ui_s(50), h = ui_s(3) < 2 ? 2 : ui_s(3), y = ui_s(216);
+	gfx->fillRoundRect(x, y, track, h, h / 2, UI_LINE);
+	const int16_t from = int16_t(track * (day.low - lowest) / span), to = int16_t(track * (day.high - lowest) / span);
+	gfx->fillRoundRect(x + from, y, to - from > h ? to - from : h, h, h / 2, temp_color(day.high));
+}
+
+/** @brief Large temperature with a drawn degree ring (the fonts are ASCII-only). @param gfx Canvas. @param celsius Value. @param x Left. @param y Top. */
+inline void temperature(Arduino_GFX *gfx, int celsius, int16_t x, int16_t y) {
+	const String digits = String(celsius);
+	const int16_t width = ui_font::width(digits, 4), ring = ui_s(5) < 3 ? 3 : ui_s(5);
+	const uint16_t ink = temp_color(celsius);
+	ui_label(gfx, digits, x, y, width + 1, 4, ink);
+	gfx->drawCircle(x + width + ring + ui_s(3), y + ring + 1, ring, ink);
+	gfx->drawCircle(x + width + ring + ui_s(3), y + ring + 1, ring - 1, ink);
+	ui_label(gfx, "C", x + width + 2 * ring + ui_s(8), y, ui_s(40), 4, ink);
+}
+
+/** @brief One label/value row of the weather detail card. */
+inline void weather_row(Arduino_GFX *gfx, uint8_t index, Text label, const String &value, uint16_t color) {
+	const int16_t y = ui_s(int16_t(60 + index * 38)), h = ui_s(34);
+	gfx->fillRoundRect(ui_s(12), y, LCD_WIDTH - ui_s(24), h, ui_s(14), UI_CARD);
+	const int16_t mid = y + (h - ui_font::height(1)) / 2, width = ui_font::width(ui_ascii(value), 1);
+	ui_label(gfx, tr(label), ui_s(24), mid, ui_s(120), 1, UI_MUTED);
+	ui_label(gfx, value, LCD_WIDTH - ui_s(24) - width, mid, width + 1, 1, color);
+}
+
+/** @brief Today's extremes, UV and pressure under Weather; unknown values show as --. @param gfx Canvas. @param data Snapshot. */
+inline void weather_detail(Arduino_GFX *gfx, const UiSnapshot &data) {
+	if (!data.has_weather) { ui_empty(gfx, tr(Text::WeatherMissing), tr(Text::WeatherHint), EmptyIcon::Cloud); return; }
+	const Weather &w = data.weather[0];
+	weather_row(gfx, 0, Text::WeatherHigh, String(w.high) + "C", temp_color(w.high));
+	weather_row(gfx, 1, Text::WeatherLow, String(w.low) + "C", temp_color(w.low));
+	weather_row(gfx, 2, Text::WeatherUv, w.uv > 0 ? String(w.uv) : String("--"), w.uv >= 6 ? UI_WARM : UI_TEXT);
+	weather_row(gfx, 3, Text::WeatherPressure, w.pressure > 0 ? String(w.pressure) + " hPa" : String("--"), UI_TEXT);
+	weather_row(gfx, 4, Text::Updated, data.weather_time.length() ? data.weather_time : String("--"), UI_MUTED);
+}
+
 /** @brief Six-color strip along the bottom of a card. @param gfx Canvas. @param y Design Y. */
 inline void color_strip(Arduino_GFX *gfx, int16_t y) {
 	for (uint8_t i = 0; i < game_colors::COUNT; ++i) {
@@ -167,7 +215,7 @@ inline bool alert_muted_tap(const UiSnapshot &data, int16_t y) {
 inline void unread_badge(Arduino_GFX *gfx, uint16_t unread) {
 	if (!unread) { return; }
 	const String text = unread > 9 ? String("9+") : String(unread);
-	gfx->fillRoundRect(ui_s(118), ui_s(9), ui_s(24), ui_s(15), ui_s(7), UI_ACCENT);
-	ui_label(gfx, text, ui_s(text.length() > 1 ? 123 : 127), ui_s(13), ui_s(18), 1, UI_BG);
+	gfx->fillRoundRect(ui_s(112), ui_s(9), ui_s(24), ui_s(15), ui_s(7), UI_ACCENT);
+	ui_label(gfx, text, ui_s(text.length() > 1 ? 117 : 121), ui_s(13), ui_s(18), 1, UI_BG);
 }
 }

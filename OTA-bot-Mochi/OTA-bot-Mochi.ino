@@ -63,6 +63,7 @@
 #include "src/ui/setup_wizard.h"
 #include "src/ui/touch_ripple.h"
 #include "src/ui/track_banner.h"
+#include "src/ui/dirty_rows.h"
 
 ChronosESP32 watch("OTA bot");
 bool ios_mode_boot = false;
@@ -80,7 +81,13 @@ Arduino_CO5300 *display = new Arduino_CO5300(bus, LCD_RST, 0,
 #endif
 Arduino_Canvas *gfx = new Arduino_Canvas(LCD_WIDTH, LCD_HEIGHT, display);
 UiPage current_screen = UiPage::Eyes;
-PageSlide page_slide(ps_malloc);
+/**
+ * @brief Allocate from PSRAM through the heap capabilities. Arduino's ps_malloc() returns null
+ * unless the build defines BOARD_HAS_PSRAM, which the PlatformIO profile does not.
+ * @param size Bytes. @return Block or nullptr (always nullptr without PSRAM).
+ */
+void *psram_alloc(size_t size) { return heap_caps_malloc(size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT); }
+PageSlide page_slide(psram_alloc);
 notification_glow::Pulse notification_pulse;
 AutoPagePolicy auto_page;
 bool screen_ready = false;
@@ -202,6 +209,40 @@ void apply_display_brightness(uint8_t percent) {
 }
 #endif
 
+/**
+ * @brief Send the canvas to the panel. On the AMOLED only the band of rows that differs from
+ * the last presented frame is sent, using a PSRAM copy; without that copy the whole canvas goes.
+ */
+void present_frame() {
+#if MOCHI_DISPLAY_CO5300
+	static uint16_t *shown = nullptr;
+	static bool primed = false;
+	uint16_t *pixels = gfx->getFramebuffer();
+	if (!shown && pixels) {
+		shown = static_cast<uint16_t *>(psram_alloc(size_t(LCD_WIDTH) * LCD_HEIGHT * sizeof(uint16_t)));
+#if MOCHI_RUNTIME_DIAGNOSTICS
+		Serial.printf("diag present_copy=%s\n", shown ? "psram" : "none");
+#endif
+	}
+	if (shown && pixels) {
+		dirty_rows::Band band;
+		if (primed && !dirty_rows::stale()) { band = dirty_rows::find(pixels, shown, LCD_WIDTH, LCD_HEIGHT); } else { band.bottom = LCD_HEIGHT; }
+		if (band.empty()) { return; }
+		display->draw16bitRGBBitmap(0, band.top, pixels + int32_t(band.top) * LCD_WIDTH, LCD_WIDTH, band.bottom - band.top);
+		dirty_rows::keep(pixels, shown, LCD_WIDTH, band);
+#if MOCHI_RUNTIME_DIAGNOSTICS
+		static uint32_t frames = 0, rows = 0;
+		rows += uint32_t(band.bottom - band.top);
+		if (++frames == 300) { Serial.printf("diag present_rows_avg=%lu of %d\n", (unsigned long)(rows / frames), LCD_HEIGHT); frames = rows = 0; }
+#endif
+		primed = true;
+		dirty_rows::stale() = false;
+		return;
+	}
+#endif
+	gfx->flush();
+}
+
 /** @brief Initialize the buffered canvas; never draw after an allocation failure. */
 void init_screen() {
 #if MOCHI_PANEL_EXPANDER
@@ -221,7 +262,7 @@ void init_screen() {
 	ui_font::bind(gfx, gfx->getFramebuffer(), applied_flip);
 	touch_set_flipped(applied_flip);
 	gfx->fillScreen(UI_BG);
-	gfx->flush();
+	present_frame();
 	backlight_init(millis());
 }
 
@@ -333,6 +374,11 @@ void handle_touch(uint32_t now) {
 		switch_screen(UiPage::Settings, now);
 		return;
 	}
+	if (hold && current_screen == UiPage::Settings && !screens_calling()) {
+		int16_t hold_x = 0, hold_y = 0;
+		if (touch_position(hold_x, hold_y) && settings_menu_hold(hold_x, hold_y)) { screens_invalidate(); }
+		return;
+	}
 	if (hold && current_screen != UiPage::Settings && !screens_calling() && screens_hold(current_screen, now)) {
 		screens_invalidate();
 		return;
@@ -349,6 +395,8 @@ void handle_touch(uint32_t now) {
 		if (current_screen == UiPage::Eyes) {
 			if (dbl) { eyes_faces_double(now, x, y); }
 			else { eyes_faces_tap(now, x, y); }
+		} else if (dbl && current_screen == UiPage::Music && y < ui_s(156)) {
+			ui_music_request(MusicAction::Next);	// Double tap on the track info skips ahead.
 		} else {
 			UiPage target = screens_tap(current_screen, x, y, now);
 			if (target != current_screen) { switch_screen(target, now); }
@@ -453,15 +501,15 @@ void update_backlight(uint32_t now) {
 void flush_ui(uint16_t *pixels, const notification_glow::Frame &alert) {
 	static uint16_t *backup = nullptr;
 	if (alert.opacity && pixels) {
-		if (!backup) { backup = static_cast<uint16_t *>(ps_malloc(notification_glow::BackupPixels * sizeof(uint16_t))); }
+		if (!backup) { backup = static_cast<uint16_t *>(psram_alloc(notification_glow::BackupPixels * sizeof(uint16_t))); }
 		if (backup) {
 			notification_glow::draw(pixels, applied_flip, alert.elapsed, alert.opacity, backup);
-			gfx->flush();
+			present_frame();
 			notification_glow::restore(pixels, applied_flip, backup);
 			return;
 		}
 	}
-	gfx->flush();
+	present_frame();
 }
 
 /** @brief Service BLE, battery telemetry and touch, observe OTA boot health, and render complete changed frames. */
@@ -539,18 +587,18 @@ void loop() {
 	last_frame_ms = now;
 	if (shutting_down) {
 		if (!shutdown_animation.draw(gfx, now, UI_TEXT)) { gfx->fillScreen(UI_BG); }
-		gfx->flush();
+		present_frame();
 		return;
 	}
 	if (starting) {
-		if (startup.draw(gfx, now, UI_TEXT)) { gfx->flush(); return; }
+		if (startup.draw(gfx, now, UI_TEXT)) { present_frame(); return; }
 		starting = false;
 		eyes_faces_greet(now);
 		sound_request(SoundCue::Startup, now);
 		switch_screen(UiPage::Eyes, now);
 	}
 	if (setup_wizard::state().active) {
-		if (wizard_dirty) { setup_wizard::draw(gfx); gfx->flush(); wizard_dirty = false; }
+		if (wizard_dirty) { setup_wizard::draw(gfx); present_frame(); wizard_dirty = false; }
 		return;
 	}
 #if MOCHI_RUNTIME_DIAGNOSTICS

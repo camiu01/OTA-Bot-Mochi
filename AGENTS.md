@@ -83,11 +83,12 @@ native tests and attaches binaries to releases, without OTA deployment.
   restore the selected ink. The geometry source is authoritative;
   `src/eyes/README.md` has legacy geometry.
 - **Settings.** Changes update RAM and bump a renderer revision; only explicit
-  SAVE writes NVS. Profile v12 is 25 bytes: v11 layout plus byte 16 max RPM in
-  hundreds (30–120), bytes 17–20 OBD slots (ObdValue 0–16), 21 alert seconds, 22
-  back-to-Eyes seconds (0 = never), 23 gauge style (0–3), 24 checksum. Keep
-  decoding v10/v11 (17 bytes; byte 15 bit 1 = OBD scan), v9 (16), v5–v8 (13), v4
-  (12) and v1–v3 (8). Route overrides, timers, counters and games are RAM-only.
+  SAVE writes NVS. Profile v15 is 26 bytes: v12 layout plus byte 24 UI color
+  (0 = as eyes, 1–6 = preset), 25 checksum. v12/v14 (25 bytes) have byte 16 max
+  RPM in hundreds (30–120), bytes 17–20 OBD slots (ObdValue 0–16), 21 alert
+  seconds, 22 back-to-Eyes seconds (0 = never), 23 gauge style (0–3), 24
+  checksum. Keep decoding v12/v14, v10/v11 (17 bytes; byte 15 bit 1 = OBD scan),
+  v9 (16), v5–v8 (13), v4 (12) and v1–v3 (8); older firmware cannot read v15. Route overrides, timers, counters and games are RAM-only.
 - **UI.** `ui_theme.*` owns the minimal dark palette and primitives (`ui_card`,
   `ui_box`, `ui_button`, `ui_bar`, `ui_center`, `ui_status`); the accent is the
   eye color. `i18n.*` owns EN/IT labels; on-device labels are uppercase, USB

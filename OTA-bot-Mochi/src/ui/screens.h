@@ -11,7 +11,7 @@ enum class UiPage : uint8_t {
 	Eyes, Clock, Music, Navigation, Notification, Weather, Drive, Settings,
 	Desk, BigClock, Overview, Timer, Device, Pong, AnalogClock, Tris, Phone, Games, Dice, FlappyBird, Tally, Score, Bubbles,
 	DriveHub, DriveLean, DriveG, DriveGraph, DriveTrip, DriveObd,
-	MusicHistory, RouteTrip, AlertStats, AlertMuted, Count
+	MusicHistory, RouteTrip, AlertStats, AlertMuted, WeatherDetail, Count
 };
 
 /** @brief Drive page or one of its contextual tools. @param page Page. @return Drive family. */
@@ -27,22 +27,34 @@ inline UiPage screens_parent(UiPage page) {
 	if (screens_drive(page)) { return UiPage::Drive; }
 	if (page == UiPage::MusicHistory) { return UiPage::Music; }
 	if (page == UiPage::RouteTrip) { return UiPage::Navigation; }
+	if (page == UiPage::WeatherDetail) { return UiPage::Weather; }
 	if (page == UiPage::AlertStats || page == UiPage::AlertMuted) { return UiPage::Notification; }
 	return uint8_t(page) >= uint8_t(UiPage::Desk) ? UiPage::Clock : page;
 }
 /** @brief A swipe down opens another layer (desk tools, games, drive tools). @param page Page. @return Layer below. */
 inline bool screens_has_below(UiPage page) {
 	return page == UiPage::Clock || page == UiPage::Desk || page == UiPage::Drive || page == UiPage::Music ||
-		page == UiPage::Navigation || page == UiPage::Notification || page == UiPage::AlertStats;
+		page == UiPage::Navigation || page == UiPage::Notification || page == UiPage::AlertStats || page == UiPage::Weather;
 }
 /** @brief A swipe up returns to a parent layer. @param page Page. @return Layer above. */
 inline bool screens_has_above(UiPage page) {
 	return screens_drive(page) ? page != UiPage::Drive : uint8_t(page) >= uint8_t(UiPage::Desk);
 }
-/** @brief Swipe the main carousel, not all contextual tools. @param page Page. @param step Direction. @return Page. */
+/** @brief Simplified car mode (RAM-only): a short carousel and no automatic alert page. Toggled by a hold on DRIVE TOOLS. */
+inline bool screens_car_mode = false;
+/** @brief Main pages kept in car mode. @param page Primary page. @return Reachable by swipe. */
+inline bool screens_car_page(UiPage page) {
+	return page == UiPage::Eyes || page == UiPage::Music || page == UiPage::Navigation || page == UiPage::Drive;
+}
+/** @brief Swipe the main carousel, not all contextual tools; car mode skips the other pages. @param page Page. @param step Direction. @return Page. */
 inline UiPage screens_swipe(UiPage page, int8_t step) {
 	if (!step) { return page; }
-	return static_cast<UiPage>((int(screens_parent(page)) + (step > 0 ? 1 : -1) + SCREENS_PRIMARY) % SCREENS_PRIMARY);
+	int next = int(screens_parent(page));
+	for (uint8_t i = 0; i < SCREENS_PRIMARY; ++i) {
+		next = (next + (step > 0 ? 1 : -1) + SCREENS_PRIMARY) % SCREENS_PRIMARY;
+		if (!screens_car_mode || screens_car_page(static_cast<UiPage>(next))) { break; }
+	}
+	return static_cast<UiPage>(next);
 }
 /** @brief Dispatch short parked-use utility taps. @param page Page. @param x X. @param y Y. @param now Time. @return Target. */
 UiPage screens_tap(UiPage page, int16_t x, int16_t y, uint32_t now);

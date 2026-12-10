@@ -104,7 +104,7 @@ static void migration_tests() {
 	test_profile.assign(bytes, bytes + 8);
 	assert(settings_init() && settings_get().color == 3);
 	assert(decoded.route_large);
-	assert(settings_dirty() && settings_save() && test_profile[0] == 12 && test_profile.size() == SETTINGS_BYTES);
+	assert(settings_dirty() && settings_save() && test_profile[0] == 15 && test_profile.size() == SETTINGS_BYTES);
 	bytes[0] = 2; bytes[6] = 0x32; bytes[7] = 0xA5;
 	for (uint8_t i = 0; i < 7; ++i) { bytes[7] ^= bytes[i]; }
 	assert(settings_decode(bytes, sizeof(bytes), decoded) && decoded.random_faces && decoded.imu_faces && decoded.route_large);
@@ -119,7 +119,7 @@ static void migration_tests() {
 	assert(from_v4.style == 2 && from_v4.color == 3 && from_v4.mood == LOVE && !from_v4.flipped);
 	test_profile.assign(v4, v4 + SETTINGS_V4_BYTES);
 	assert(settings_init() && settings_get().style == 2 && !settings_get().flipped);
-	assert(settings_dirty() && settings_save() && test_profile[0] == 12 && test_profile.size() == SETTINGS_BYTES);
+	assert(settings_dirty() && settings_save() && test_profile[0] == 15 && test_profile.size() == SETTINGS_BYTES);
 	uint8_t v5[SETTINGS_BYTES];
 	CompanionSettings old; old.flipped = true;
 	settings_encode(old, v5);
@@ -153,7 +153,7 @@ static void mood_range_tests() {
 	CompanionSettings legacy; legacy.mood = LOVE;
 	uint8_t legacy_bytes[SETTINGS_BYTES];
 	settings_encode(legacy, legacy_bytes);
-	assert(legacy_bytes[0] == 12);
+	assert(legacy_bytes[0] == 15);
 	CompanionSettings decoded;
 	// Versions ten and eleven share seventeen bytes; ten reserves the OBD bit and scans by default.
 	CompanionSettings no_obd; no_obd.obd_scan = false;
@@ -170,8 +170,22 @@ static void mood_range_tests() {
 	v10[15] = 3; v10[16] ^= 2;
 	assert(!settings_decode(v10, sizeof(v10), decoded));
 	no_obd.font = UiFont::DmSans;
-	uint8_t v14[SETTINGS_BYTES]; settings_encode(no_obd, v14);
-	assert(v14[0] == 14 && settings_decode(v14, sizeof(v14), decoded));
+	uint8_t v15[SETTINGS_BYTES]; settings_encode(no_obd, v15);
+	assert(v15[0] == 15 && settings_decode(v15, sizeof(v15), decoded) && decoded.ui_color == 0);
+	// Retired 25-byte v14 (custom font) still decodes, with the UI color following the eyes.
+	uint8_t v14[SETTINGS_V12_BYTES]; memcpy(v14, v15, 24);
+	v14[0] = 14; v14[24] = 0xA5;
+	for (uint8_t i = 0; i < 24; ++i) { v14[24] ^= v14[i]; }
+	assert(settings_decode(v14, sizeof(v14), decoded) && decoded.ui_color == 0);
+	// v15 keeps a separate interface color and rejects values past the six presets.
+	CompanionSettings themed; themed.color = 2; themed.ui_color = 4;
+	uint8_t v15_ui[SETTINGS_BYTES]; settings_encode(themed, v15_ui);
+	CompanionSettings check;
+	assert(settings_decode(v15_ui, sizeof(v15_ui), check) && check.color == 2 && check.ui_color == 4);
+	assert(settings_ui_rgb(2, 4) == settings_color_rgb(3) && settings_ui_rgb(2, 0) == settings_color_rgb(2));
+	themed.lean_swap = true; settings_encode(themed, v15_ui);
+	assert(settings_decode(v15_ui, sizeof(v15_ui), check) && check.lean_swap && check.ui_color == 4);
+	themed.ui_color = 7; assert(!settings_valid(themed));
 	assert(decoded.font == UiFont::DmSans && !decoded.obd_scan && decoded.sound_charging);
 	uint8_t v12[SETTINGS_V10_BYTES]; memcpy(v12, v14, sizeof(v12));
 	v12[0] = 13; v12[15] = 9; v12[16] = 0xA5;
@@ -356,6 +370,8 @@ static void menu_tests() {
 	settings_menu_draw(&gfx);
 	assert(std::find(gfx.text.begin(), gfx.text.end(), "FAILED") != gfx.text.end());
 	test_save_fails = false;
+	// With unsaved changes the right footer button undoes them; then it exits.
+	assert(settings_revertible() && settings_menu_tap(160, 240) == MenuAction::Changed && !settings_dirty());
 	assert(settings_menu_tap(160, 240) == MenuAction::Exit);
 	settings_menu_tap(210, 65);
 	settings_menu_tap(20, 100);
@@ -391,11 +407,15 @@ static void menu_tests() {
 	assert(settings_menu_tap(20, 100) == MenuAction::Changed && !settings_get().obd_scan);
 	settings_menu_tap(20, 100);
 	assert(settings_get().obd_scan);
-	for (uint8_t i = 0; i < 4; ++i) { assert(settings_menu_scroll(1)); }
+	for (uint8_t i = 0; i < 5; ++i) { assert(settings_menu_scroll(1)); }
 	assert(!settings_menu_scroll(1));
 	settings_menu_draw(&gfx);
-	assert(settings_menu_tap(20, 202) == MenuAction::Changed && settings_get().obd_slot4 == 5);
+	assert(settings_menu_tap(20, 158) == MenuAction::Changed && settings_get().obd_slot4 == 5);
+	settings_menu_tap(20, 158);
+	// LEAN AXIS is the last CAR row.
+	assert(settings_menu_tap(20, 202) == MenuAction::Changed && settings_get().lean_swap);
 	settings_menu_tap(20, 202);
+	assert(!settings_get().lean_swap);
 	settings_menu_draw(&gfx);
 	settings_menu_tap(30, 65);
 	settings_menu_tap(20, 100);
@@ -419,6 +439,7 @@ static void menu_tests() {
 	assert(settings_menu_tap(20, 200) == MenuAction::Changed);
 	assert(test_flash_writes == writes);
 	assert(settings_menu_scroll(-1) && settings_menu_scroll(-1));
+	if (settings_revertible()) { settings_menu_tap(20, 240); }	// Save first: with changes the right button is UNDO.
 	assert(settings_menu_tap(160, 240) == MenuAction::Exit);
 	settings_menu_tap(239, 52);
 	settings_menu_tap(239, 52);
@@ -463,6 +484,7 @@ static void menu_tests() {
 	assert(!settings_menu_grid_open());
 	assert(settings_menu_tap(20, 222) == MenuAction::None);
 	assert(settings_menu_tap(20, 224) == MenuAction::Changed);
+	if (settings_revertible()) { settings_menu_tap(20, 240); }	// Save first: with changes the right button is UNDO.
 	assert(settings_menu_tap(239, 257) == MenuAction::Exit);
 	assert(settings_menu_tap(239, 258) == MenuAction::Exit);
 	assert(settings_menu_tap(120, 279) == MenuAction::Exit);
@@ -474,8 +496,9 @@ static void menu_tests() {
 	assert(settings_menu_tap(167, 89) == MenuAction::Changed && settings_menu_tap(20, 230) == MenuAction::Changed);
 	assert(settings_menu_tap(71, 52) == MenuAction::Changed);
 	assert(settings_menu_tap(168, 89) == MenuAction::Changed);
-	assert(!settings_menu_scroll(1));
-	assert(!settings_menu_scroll(-1));
+	// LOOK has four rows (with UI COLOR): one scroll step, then it stops.
+	assert(settings_menu_scroll(1) && !settings_menu_scroll(1));
+	assert(settings_menu_scroll(-1) && !settings_menu_scroll(-1));
 	settings_defaults();
 	settings_apply();
 	assert(UI_TEXT == 0xEF5D && UI_ACCENT == 0xFFFF);

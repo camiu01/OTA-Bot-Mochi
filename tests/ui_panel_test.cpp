@@ -176,6 +176,7 @@ static void menu_checks() {
 	assert(settings_get().color != before.color);
 	assert(settings_menu_tap(ui_s(60), ui_s(250)) == MenuAction::Changed);
 	assert(!settings_dirty());
+	if (settings_revertible()) { settings_menu_tap(ui_s(20), ui_s(250)); }	// Save first: with changes the right button is UNDO.
 	assert(settings_menu_tap(ui_s(180), ui_s(250)) == MenuAction::Exit);
 }
 
@@ -197,7 +198,8 @@ static void grid_checks() {
 	assert(settings_get().mood == 3);
 	assert(settings_menu_tap(ui_s(180), ui_s(250)) == MenuAction::Changed);
 	assert(!settings_menu_grid_open());
-	assert(!settings_menu_scroll(1) && !settings_menu_scroll(-1));
+	// LOOK's fourth row (UI COLOR) is one scroll step away.
+	assert(settings_menu_scroll(1) && !settings_menu_scroll(1) && settings_menu_scroll(-1) && !settings_menu_scroll(-1));
 }
 
 /** @brief Every playback mode is reachable in both languages on the current panel. */
@@ -397,14 +399,15 @@ static void save_glow_checks(Arduino_GFX &gfx, ChronosESP32 &watch) {
 	assert(render(Start) && pixel(39, LCD_HEIGHT - 9) != start_background);
 	assert(pixel(LCD_WIDTH / 2, 8) == top_background);
 	assert(render(Start + save_glow::SweepMs));
-	assert(label(tr(Text::ChangesSaved)) && label(tr(Text::Save)) && !label(tr(Text::Saved)));
+	// After a successful save the button dims to SAVED until the next change.
+	assert(label(tr(Text::ChangesSaved)) && label(tr(Text::Saved)));
 	assert(pixel(LCD_WIDTH / 2, ui_s(96)) == ui_mix(undimmed_card, UI_BG, 104));
 	const auto lit_top = pixel(LCD_WIDTH / 2, 8);
 	assert(lit_top != top_background && pixel(0, 0) == UI_BG);
 	assert(render(Start + save_glow::SweepMs + save_glow::HoldMs + save_glow::FadeMs / 2));
 	assert(pixel(LCD_WIDTH / 2, 8) != lit_top && pixel(LCD_WIDTH / 2, 8) != top_background);
 	assert(render(Start + save_glow::Duration));
-	assert(label(tr(Text::Save)) && !label(tr(Text::ChangesSaved)));
+	assert(label(tr(Text::Saved)) && !label(tr(Text::ChangesSaved)));
 	assert(pixel(footer_gap, ui_s(267)) == UI_BG && pixel(LCD_WIDTH / 2, ui_s(96)) == undimmed_card);
 	const auto restored = gfx.pixels;
 	gfx.fillScreen(UI_BG);
@@ -485,7 +488,7 @@ static void settings_font_checks(Arduino_GFX &gfx, ChronosESP32 &watch) {
 	if (!ui_font::Supported) { return; }
 	const auto original = settings_get();
 	const auto legacy = test_profile;
-	assert(legacy.size() == SETTINGS_BYTES && legacy[0] == 12 && original.font == UiFont::Default);
+	assert(legacy.size() == SETTINGS_BYTES && legacy[0] == 15 && original.font == UiFont::Default);
 	assert(screens_draw(&gfx, watch, UiPage::Clock, 4000));
 	assert(!gfx.text.empty());
 	const auto default_clock = gfx.pixels;
@@ -501,7 +504,7 @@ static void settings_font_checks(Arduino_GFX &gfx, ChronosESP32 &watch) {
 	settings_menu_draw(&gfx);
 	assert(gfx.pixels != old_pixels);
 	assert(settings_menu_tap(ui_s(60), ui_s(240)) == MenuAction::Changed);
-	assert(test_profile[0] == 14 && settings_init() && settings_get().font == UiFont::Inter);
+	assert(test_profile[0] == 15 && settings_init() && settings_get().font == UiFont::Inter);
 	assert(!settings_dirty());
 	ui_font::bind(&gfx, gfx.pixels.data());
 	const UiPage pages[] = {UiPage::Music, UiPage::Clock, UiPage::Weather, UiPage::Drive, UiPage::Desk, UiPage::Games};
@@ -515,7 +518,7 @@ static void settings_font_checks(Arduino_GFX &gfx, ChronosESP32 &watch) {
 	assert(settings_menu_tap(ui_s(120), ui_s(155)) == MenuAction::Changed);
 	assert(ui_font::active() && settings_get().font == UiFont::DmSans && settings_dirty());
 	assert(settings_menu_tap(ui_s(60), ui_s(240)) == MenuAction::Changed);
-	assert(test_profile[0] == 14 && settings_init() && settings_get().font == UiFont::DmSans && !settings_dirty());
+	assert(test_profile[0] == 15 && settings_init() && settings_get().font == UiFont::DmSans && !settings_dirty());
 	gfx.text.clear();
 	assert(screens_draw(&gfx, watch, UiPage::Clock, 5500) && gfx.text.empty());
 	assert(gfx.pixels != inter_clock && gfx.pixels != default_clock);

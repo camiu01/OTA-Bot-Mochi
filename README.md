@@ -26,21 +26,23 @@ The firmware is an Arduino C++ sketch for two Waveshare boards: **ESP32-S3-Touch
 
 | Area | Features |
 | --- | --- |
-| Eyes | Ten styles (`mochi`, `bloub`, `normal`, `trapez`, `anime`, `kitsune`, `drl`, `pixel`, `round`, `visor`), 254 moods, blinking and idle gaze, touch/petting/tilt/shake reactions, 26 [colored performances](docs/ANIMATIONS.md) |
-| Clock | Digital, big and analog clocks synced by Chronos or NTP over saved Wi-Fi; keeps time while disconnected |
+| Eyes | Eleven styles (`mochi`, `bloub`, `normal`, `trapez`, `anime`, `kitsune`, `drl`, `pixel`, `round`, `visor`, `kawaii`), 254 moods, blinking and idle gaze, touch/petting/tilt/shake reactions, 26 [colored performances](docs/ANIMATIONS.md) |
+| Clock | Weekday, two-tone digits with a pulsing colon and a seconds bar, plus big and analog clocks; synced by Chronos or NTP over saved Wi-Fi and kept while disconnected |
 | Desk tools | Overview, timer (5 / 15 min, Pomodoro 25/5, tea, pasta, break reminder, custom 1-180 min, stopwatch), tally counter, two-player scoreboard, device status, [Android phone tools](docs/CHRONOS.md) |
 | Games | Polyhedral D&D dice, Pong, Tic-tac-toe, Flappy Bird |
 | Drive | Lean and G-meter from the gyro-fused IMU, 10 s graph, trip peaks, phone next turn, and BLE ELM327 OBD-II data ([details](docs/DESK.md#drive-dashboard)) |
 | OBD-II | Speed, RPM with a configurable full scale and four gauge styles, plus four of sixteen values (temperatures, throttle, fuel, battery/ECU voltage, load, MAP, MAF, timing, fuel trims, O2, barometer, run time) and the check-engine lamp |
-| Phone | Notifications (eight kept), incoming calls, navigation, music controls; Android via Chronos, iPhone via ANCS/AMS |
-| Weather | Phone weather or Open-Meteo over saved Wi-Fi, with three forecasts |
+| Phone | Notifications (eight kept), incoming calls, navigation, music controls with a volume bar (hold to play/pause, double tap the title to skip); Android via Chronos, iPhone via ANCS/AMS |
+| Weather | Phone weather or Open-Meteo over saved Wi-Fi, three forecasts with min/max range bars, and a DETAILS page (high, low, UV, pressure) |
 | Sound | Optional generated cues and, on AMOLED, short SD WAV effects; off by default |
-| Settings | Touch menu, USB console and a local browser page; English or Italian |
+| Settings | Touch menu with row icons and switches, USB console and a local browser page; English or Italian |
 | Updates | Browser OTA over LAN or a temporary access point; microSD update on AMOLED |
 
 Without a phone you still get the eyes, clocks after NTP sync, desk tools, games, Drive and OBD.
 
-![Emulator views of the desk tools menu, timer, device status and settings](docs/images/desk-tools.png)
+![Emulator views of the Clock, Music, Weather, Weather details and Settings pages](docs/images/ui-pages.png)
+
+![Emulator views of the desk tools menu, timer, device status and games](docs/images/desk-tools.png)
 
 The GIFs at the top are phone recordings of a real board on a car dashboard. The other images are emulator
 screenshots with synthetic data.
@@ -190,7 +192,7 @@ Paths are relative to `OTA-bot-Mochi/`.
 | `src/eyes/` | Expressions, gaze, geometry, dirty-region rasterization, scenes, IMU |
 | `src/ui/` | Pages, desk/drive tools, BLE snapshots, theme and EN/IT text |
 | `src/vehicle/` | BLE ELM327 client: worker task, framing and PID decoding |
-| `src/settings/` | Validated profile (v12), NVS save, touch menu, USB parser |
+| `src/settings/` | Validated profile (v15), NVS save, touch menu, USB parser |
 | `src/network/`, `src/update/` | Wi-Fi, NTP, weather worker, browser settings and OTA |
 | `src/ancs/`, `src/touch/`, `src/sound/`, `src/power/`, `src/play/`, `src/bus/` | iPhone, touch, audio, power, games, shared I2C |
 

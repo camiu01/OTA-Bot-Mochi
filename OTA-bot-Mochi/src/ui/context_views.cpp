@@ -178,7 +178,7 @@ void context_draw(Arduino_GFX *gfx, ChronosESP32 &watch, UiPage page, const UiSn
 /** @brief Vertical moves among Music, Route, Alerts and the pages under them. @param page Page. @param scroll +1 up, -1 down. @return Target. */
 UiPage feed_scroll(UiPage page, int8_t scroll) {
 	static const UiPage below[][2] = {{UiPage::Music, UiPage::MusicHistory}, {UiPage::Navigation, UiPage::RouteTrip},
-		{UiPage::Notification, UiPage::AlertStats}, {UiPage::AlertStats, UiPage::AlertMuted}};
+		{UiPage::Notification, UiPage::AlertStats}, {UiPage::AlertStats, UiPage::AlertMuted}, {UiPage::Weather, UiPage::WeatherDetail}};
 	for (const auto &pair : below) {
 		if (scroll < 0 && page == pair[0]) { return pair[1]; }
 		if (scroll > 0 && page == pair[1]) { return pair[0]; }
@@ -242,6 +242,8 @@ UiPage screens_tap(UiPage page, int16_t x, int16_t y, uint32_t now) {
 
 bool screens_hold(UiPage page, uint32_t now) {
 	if (page == UiPage::Navigation) { view_route_temporary(-1); return true; }
+	if (page == UiPage::Music) { return ui_music_request(MusicAction::Toggle); }	// Hold anywhere: play/pause.
+	if (page == UiPage::DriveHub) { screens_car_mode = !screens_car_mode; return true; }
 	if (page == UiPage::Notification) { ui_alert_mute_toggle(); screens_invalidate(); return true; }
 	if (page == UiPage::Timer) { view_timer().reset(now); return true; }
 	if (page == UiPage::Tally || page == UiPage::Score) { desk_counters().reset(page); return true; }
@@ -271,6 +273,6 @@ UiPage screens_scroll(UiPage page, int8_t scroll) {
 	if (page == UiPage::Clock) { return UiPage::Desk; }
 	if (page == UiPage::Desk) { return UiPage::Games; }
 	if (page == UiPage::Games || page == UiPage::Dice) { return page; }
-	if (page == UiPage::Weather) { weather_request(); screens_invalidate(); return page; }
+	if (page == UiPage::Weather) { weather_request(); return UiPage::WeatherDetail; }	// Refresh and show details.
 	return UiPage::Eyes;
 }

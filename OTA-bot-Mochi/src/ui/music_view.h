@@ -50,8 +50,12 @@ inline void music_volume(Arduino_GFX *gfx, const UiMusic &music) {
 		gfx->fillRect(ui_s(x + 24), ui_s(180), ui_s(20), ui_s(3), ink);
 		if (i) { gfx->fillRect(ui_s(x + 33), ui_s(172), ui_s(3), ui_s(20), ink); }
 	}
-	String label = music.volume <= 100 ? String("VOL ") + String(music.volume) + "%" : tr(Text::MusicVolume);
-	ui_label(gfx, label, ui_s(86), ui_s(177), ui_s(68), 1, UI_MUTED);
+	if (music.volume > 100) { ui_label(gfx, tr(Text::MusicVolume), ui_s(86), ui_s(177), ui_s(68), 1, UI_MUTED); return; }
+	// Known phone volume: percentage above a slim level bar between the buttons.
+	const String label = String(music.volume) + "%";
+	const int16_t width = ui_font::width(label, 1);
+	ui_label(gfx, label, ui_s(120) - width / 2, ui_s(168), width + 1, 1, UI_TEXT);
+	ui_bar(gfx, ui_s(88), ui_s(188), ui_s(64), ui_s(4) < 3 ? 3 : ui_s(4), int32_t(music.volume) * 10, UI_ACCENT);
 }
 
 /** @brief Render media content without modifying the user's eye configuration. @param gfx Canvas. @param data Snapshot. @param now Time. */
@@ -60,7 +64,13 @@ inline void music_draw(Arduino_GFX *gfx, const UiSnapshot &data, uint32_t now) {
 	const UiMusic &music = data.music;
 	if (!music.available) { ui_empty(gfx, tr(Text::MusicWaiting), tr(Text::MusicOpen), EmptyIcon::Note); return; }
 	ui_card(gfx, 62, 92);
-	ui_status(gfx, 76, music.playing, tr(music.playing ? Text::MusicPlaying : Text::Pause));
+	// The first three visits after boot alternate the state with the hold gesture hint.
+	static uint32_t last_draw = 0, opened = 0;
+	static uint8_t visits = 0;
+	if (now - last_draw > 5000) { opened = now; if (visits < 4) { ++visits; } }
+	last_draw = now;
+	const bool hint = visits <= 3 && now - opened < 8000 && (now - opened) / 2000 % 2;
+	ui_status(gfx, 76, music.playing, tr(hint ? Text::MusicHint : (music.playing ? Text::MusicPlaying : Text::Pause)));
 	if (music.playing) { feed_views::equalizer(gfx, now); }
 	feed_views::color_strip(gfx, 148);
 	if (music.title.length()) { music_line(gfx, music.title, 98, 2, now); }
@@ -70,7 +80,11 @@ inline void music_draw(Arduino_GFX *gfx, const UiSnapshot &data, uint32_t now) {
 	const MusicAction actions[] = {MusicAction::Previous, MusicAction::Toggle, MusicAction::Next};
 	for (uint8_t i = 0; i < 3; ++i) {
 		bool enabled = music.commands & (1U << uint8_t(actions[i]));
-		ui_box(gfx, ui_s(12 + i * 74), ui_s(206), ui_s(68), ui_s(48), i == 1 && enabled ? UI_ACCENT : UI_CARD, !(i == 1 && enabled));
+		if (i == 1) {	// Round primary play button; the touch area stays the full column.
+			gfx->fillCircle(ui_s(120), ui_s(230), ui_s(26), enabled ? UI_ACCENT : UI_CARD);
+		} else {
+			ui_box(gfx, ui_s(12 + i * 74), ui_s(210), ui_s(68), ui_s(40), UI_CARD, false);
+		}
 		music_symbol(gfx, i, music.playing, !enabled ? UI_MUTED : (i == 1 ? UI_BG : UI_TEXT));
 	}
 }

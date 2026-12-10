@@ -20,6 +20,10 @@ bool settings_update(const CompanionSettings &value);
 bool settings_save();
 /** @brief Check pending changes. @return Unsaved profile. */
 bool settings_dirty();
+/** @brief Drop unsaved changes: restore the saved profile, face filter and favorites in RAM. */
+void settings_revert();
+/** @brief Unsaved changes exist and a saved profile can restore them. @return UNDO is meaningful. */
+bool settings_revertible();
 /** @brief No saved profile existed when settings_init() ran. @return First boot. */
 bool settings_first_boot();
 /** @brief Read a UI revision. @return Current settings revision. */

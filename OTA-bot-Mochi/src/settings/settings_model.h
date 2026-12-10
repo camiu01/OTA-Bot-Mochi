@@ -13,7 +13,8 @@ constexpr uint8_t SETTINGS_V4_BYTES = 12;	/**< Stored size of the retired versio
 constexpr uint8_t SETTINGS_LEGACY_BYTES = 13; /**< Stored size of version-five through version-eight profiles. */
 constexpr uint8_t SETTINGS_V9_BYTES = 16;	/**< Stored size of the retired version-nine profile. */
 constexpr uint8_t SETTINGS_V10_BYTES = 17;	/**< Stored size of the legacy 17-byte profiles. */
-constexpr uint8_t SETTINGS_BYTES = 25;		/**< Stored size of the 25-byte profiles. */
+constexpr uint8_t SETTINGS_V12_BYTES = 25;	/**< Stored size of the 25-byte v12/v14 profiles. */
+constexpr uint8_t SETTINGS_BYTES = 26;		/**< Stored size of the current v15 profile (adds the UI color). */
 constexpr uint8_t OBD_SLOTS = 4;			/**< Configurable small values on the OBD page. */
 constexpr uint8_t OBD_GAUGES = 4;			/**< Tachometer styles: bar, shift light, dial, number only. */
 constexpr uint8_t OBD_SLOT_CHOICES = 17;		/**< Hidden plus the sixteen ObdValue readings (vehicle/obd_state.h). */
@@ -21,6 +22,8 @@ constexpr uint8_t OBD_SLOT_CHOICES = 17;		/**< Hidden plus the sixteen ObdValue 
 struct CompanionSettings {
 	uint8_t style = 1;
 	uint8_t color = 0;
+	uint8_t ui_color = 0;	/**< Interface accent: 0 follows the eye color, 1-6 pick a preset. */
+	bool lean_swap = false;	/**< Drive lean uses the screen's other axis (stored in bit 7 of v15 byte 24). */
 	uint8_t mood = 0;
 	uint8_t brightness = 30;
 	uint8_t night_brightness = 5;
@@ -55,7 +58,7 @@ struct CompanionSettings {
 
 /** @brief Name an eye shape. @param index Choice index. @return Stable USB/menu name. */
 inline const char *settings_style_name(uint8_t index) {
-	static const char *names[] = {"normal", "mochi", "bloub", "trapez", "anime", "kitsune", "drl", "pixel", "round", "visor"};
+	static const char *names[] = {"normal", "mochi", "bloub", "trapez", "anime", "kitsune", "drl", "pixel", "round", "visor", "kawaii"};
 	return index < EYE_STYLE_COUNT ? names[index] : "unknown";
 }
 
@@ -70,6 +73,12 @@ inline uint16_t settings_color_rgb(uint8_t index) {
 	static const uint16_t colors[] = {0xFFFF, 0x6FBA, 0x07FF, 0xFD6C, 0xF9D6, 0x4D7F};
 	return index < 6 ? colors[index] : colors[0];
 }
+
+/** @brief Name an interface color: "eyes" follows the eye color. @param index 0-6. @return Stable USB name. */
+inline const char *settings_ui_color_name(uint8_t index) { return index == 0 ? "eyes" : settings_color_name(uint8_t(index - 1)); }
+
+/** @brief RGB565 accent of the interface. @param value Settings. @return Eye color or the chosen preset. */
+inline uint16_t settings_ui_rgb(uint8_t color, uint8_t ui_color) { return settings_color_rgb(ui_color ? uint8_t(ui_color - 1) : color); }
 
 /** @brief Name the selected expression. @param index Choice index. @return Stable USB/menu name. */
 inline const char *settings_mood_name(uint8_t index) {
@@ -91,7 +100,7 @@ inline const char *settings_face_flow_name(uint8_t index) {
 
 /** @brief Validate persisted or incoming values. @param value Settings. @return All fields valid. */
 inline bool settings_valid(const CompanionSettings &value) {
-	return value.style < EYE_STYLE_COUNT && value.color < 6 && value.mood < EXPRESSION_COUNT &&
+	return value.style < EYE_STYLE_COUNT && value.color < 6 && value.ui_color <= 6 && value.mood < EXPRESSION_COUNT &&
 		value.brightness >= 5 && value.brightness <= 90 &&
 		value.night_brightness >= 1 && value.night_brightness <= 20 &&
 		value.sound_level >= 1 && value.sound_level <= 30 && value.animation < 3 && value.language < 2 &&
@@ -106,10 +115,10 @@ inline bool settings_valid(const CompanionSettings &value) {
 /**
  * @brief Encode a versioned profile without relying on struct padding.
  * @param value Valid settings.
- * @param bytes Output twenty-five-byte v12 (Default) or v14 (custom font) profile.
+ * @param bytes Output twenty-six-byte v15 profile.
  */
 inline void settings_encode(const CompanionSettings &value, uint8_t bytes[SETTINGS_BYTES]) {
-	bytes[0] = value.font == UiFont::Default ? 12 : 14;
+	bytes[0] = 15;
 	bytes[1] = value.style; bytes[2] = value.color; bytes[3] = value.mood;
 	bytes[4] = value.brightness; bytes[5] = value.night_brightness;
 	bytes[6] = value.night | (value.dashboard << 1) | (value.shake << 2) | (value.dim << 3);
@@ -125,26 +134,29 @@ inline void settings_encode(const CompanionSettings &value, uint8_t bytes[SETTIN
 	bytes[17] = value.obd_slot1; bytes[18] = value.obd_slot2; bytes[19] = value.obd_slot3; bytes[20] = value.obd_slot4;
 	bytes[21] = value.alert_seconds; bytes[22] = value.home_seconds;
 	bytes[23] = value.obd_gauge;
-	bytes[24] = 0xA5;
-	for (uint8_t i = 0; i < 24; ++i) { bytes[24] ^= bytes[i]; }
+	bytes[24] = uint8_t(value.ui_color | (value.lean_swap << 7));
+	bytes[25] = 0xA5;
+	for (uint8_t i = 0; i < 25; ++i) { bytes[25] ^= bytes[i]; }
 }
 
 /**
  * @brief Validate and decode a stored profile, leaving output untouched on failure.
  * @param bytes Input profile.
- * @param length Actual buffer length: eight for v1-v3, twelve for v4, thirteen for v5-v8, sixteen for v9, seventeen for v10-v13, twenty-five for v12 or v14.
+ * @param length Actual buffer length: eight for v1-v3, twelve for v4, thirteen for v5-v8, sixteen for v9, seventeen for v10-v13, twenty-five for v12 or v14, twenty-six for v15.
  * @param value Output settings.
  * @return Valid version, checksum, flags, and fields.
  */
 inline bool settings_decode(const uint8_t *bytes, size_t length, CompanionSettings &value) {
 	if (!bytes || (length != 8 && length != SETTINGS_V4_BYTES && length != SETTINGS_LEGACY_BYTES &&
-		length != SETTINGS_V9_BYTES && length != SETTINGS_V10_BYTES && length != SETTINGS_BYTES)) { return false; }
+		length != SETTINGS_V9_BYTES && length != SETTINGS_V10_BYTES && length != SETTINGS_V12_BYTES &&
+		length != SETTINGS_BYTES)) { return false; }
 	if ((length == 8 && (bytes[0] < 1 || bytes[0] > 3)) ||
 		(length == SETTINGS_V4_BYTES && bytes[0] != 4) ||
 		(length == SETTINGS_LEGACY_BYTES && (bytes[0] < 5 || bytes[0] > 8)) ||
 		(length == SETTINGS_V9_BYTES && bytes[0] != 9) ||
 		(length == SETTINGS_V10_BYTES && (bytes[0] < 10 || bytes[0] > 13)) ||
-		(length == SETTINGS_BYTES && bytes[0] != 12 && bytes[0] != 14)) { return false; }
+		(length == SETTINGS_V12_BYTES && bytes[0] != 12 && bytes[0] != 14) ||
+		(length == SETTINGS_BYTES && bytes[0] != 15)) { return false; }
 	uint8_t checksum = 0xA5;
 	for (size_t i = 0; i + 1 < length; ++i) { checksum ^= bytes[i]; }
 	if (bytes[length - 1] != checksum) { return false; }
@@ -188,12 +200,13 @@ inline bool settings_decode(const uint8_t *bytes, size_t length, CompanionSettin
 			next.font = UiFont(font);
 		}
 	}
-	if (length == SETTINGS_BYTES) {
+	if (length >= SETTINGS_V12_BYTES) {
 		next.obd_rpm_max = bytes[16];
 		next.obd_slot1 = bytes[17]; next.obd_slot2 = bytes[18]; next.obd_slot3 = bytes[19]; next.obd_slot4 = bytes[20];
 		next.alert_seconds = bytes[21]; next.home_seconds = bytes[22];
 		next.obd_gauge = bytes[23];
 	}
+	if (length == SETTINGS_BYTES) { next.ui_color = bytes[24] & 0x7F; next.lean_swap = bytes[24] & 0x80; }
 	if (!settings_valid(next)) { return false; }
 	value = next;
 	return true;

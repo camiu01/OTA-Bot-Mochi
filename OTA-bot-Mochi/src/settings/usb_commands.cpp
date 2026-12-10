@@ -53,6 +53,11 @@ bool assign_choice(const char *field, const char *value, CompanionSettings &prof
 	} else if (strcmp(field, "color") == 0) {
 		index = choice(value, 6, settings_color_name);
 		if (index >= 0) { profile.color = index; return true; }
+	} else if (strcmp(field, "ui-color") == 0) {
+		index = choice(value, 7, settings_ui_color_name);
+		if (index >= 0) { profile.ui_color = index; return true; }
+	} else if (strcmp(field, "lean-axis") == 0) {
+		if (strcmp(value, "side") == 0 || strcmp(value, "front") == 0) { profile.lean_swap = value[0] == 'f'; return true; }
 	} else if (strcmp(field, "mood") == 0) {
 		index = choice(value, EXPRESSION_COUNT, settings_mood_name);
 		if (index >= 0 && face_filter().allows(Expression(index))) { profile.mood = index; return true; }
@@ -124,7 +129,7 @@ void show() {
 		p.dim ? "on" : "off", settings_dirty() ? "yes" : "no");
 	Serial.printf("random=%s imu-face=%s flip=%s\n", p.random_faces ? "on" : "off",
 		p.imu_faces ? "on" : "off", p.flipped ? "on" : "off");
-	Serial.printf("face-flow=%s\n", settings_face_flow_name(p.face_flow));
+	Serial.printf("face-flow=%s ui-color=%s\n", settings_face_flow_name(p.face_flow), settings_ui_color_name(p.ui_color));
 	Serial.printf("phone=%s (restart after save) obd-scan=%s\n", p.phone_ios ? "iphone" : "android", p.obd_scan ? "on" : "off");
 	Serial.printf("route-default=%s route-current=%s\n", p.route_large ? "large" : "details",
 		view_route_large(p.route_large) ? "large" : "details");

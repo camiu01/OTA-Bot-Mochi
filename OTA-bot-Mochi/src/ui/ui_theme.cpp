@@ -39,19 +39,21 @@ void ui_theme_color(uint16_t color) {
 	UI_TEXT = 0xEF5D;	// RGB565 greys keep green at exactly twice red/blue: no green cast.
 	UI_MUTED = 0x8C51;
 	UI_WARM = color == 0xFD6C ? 0xF9D6 : 0xFD20;	// Amber eyes warn in pink.
-	UI_CARD = 0x1082;	// Neutral surfaces: no accent tint, so no hue cast on large areas.
-	UI_LINE = 0x2945;
+	// Tonal surfaces: a faint accent tint lifts cards off the black without a visible hue cast.
+	UI_CARD = ui_mix(0x18E3, color, 18);
+	UI_LINE = ui_mix(0x31A6, color, 36);
 }
 
 void ui_box(Arduino_GFX *gfx, int16_t x, int16_t y, int16_t w, int16_t h, uint16_t fill, bool outline) {
-	int16_t r = ui_s(12) < h / 2 ? ui_s(12) : h / 2;
+	// Flat, borderless surfaces with generous corners; outline is kept for API compatibility.
+	(void)outline;
+	int16_t r = ui_s(16) < h / 2 ? ui_s(16) : h / 2;
 	gfx->fillRoundRect(x, y, w, h, r, fill);
-	if (outline) { gfx->drawRoundRect(x, y, w, h, r, UI_LINE); }
 }
 
 void ui_button(Arduino_GFX *gfx, int16_t x, int16_t y, int16_t w, int16_t h, const String &label, bool primary, bool enabled) {
-	const uint16_t fill = primary && enabled ? UI_ACCENT : UI_CARD;
-	ui_box(gfx, x, y, w, h, fill, !primary || !enabled);
+	const uint16_t fill = primary && enabled ? UI_ACCENT : UI_LINE;
+	gfx->fillRoundRect(x, y, w, h, h / 2, fill);	// Pill buttons.
 	const int16_t room = w - ui_s(12);
 	const String text = ui_font::fit(ui_ascii(label), room, 1);
 	const int16_t width = ui_font::width(text, 1);
@@ -207,16 +209,17 @@ static void ui_battery_badge(Arduino_GFX *gfx, int16_t x, int16_t y, uint8_t per
  */
 void ui_chrome(Arduino_GFX *gfx, const char *title, bool connected, uint8_t page, bool settings_page) {
 	gfx->fillRect(0, 0, LCD_WIDTH, ui_s(52), UI_BG);
+	// Status capsule groups sound, battery and link at the top right.
+	gfx->fillRoundRect(ui_s(142), ui_s(6), ui_s(92), ui_s(22), ui_s(11), UI_CARD);
 	uint8_t charge = battery_percent();
 	bool charging = charging_active();
 	char battery[8];
 	header_battery::label(battery, charge, charging, battery_history().minutes_left(), millis());
-	ui_label(gfx, battery, ui_s(174), ui_s(12), ui_s(32), 1,
+	if (battery[0] != '-') ui_label(gfx, battery, ui_s(174), ui_s(12), ui_s(32), 1,
 		charging ? UI_ACCENT : (header_battery::low(charge, charging) ? UI_WARM : UI_MUTED));
 	ui_battery_badge(gfx, ui_s(208), ui_s(11), charge, charging);
 	gfx->fillCircle(ui_s(226), ui_s(16), 3, connected ? UI_ACCENT : UI_MUTED);
 	ui_sound_badge(gfx, ui_s(150), ui_s(11));
-	gfx->fillRoundRect(ui_s(6), ui_s(30), ui_s(4), ui_s(16), ui_s(2), UI_ACCENT);
 	ui_label(gfx, title, ui_s(16), ui_s(30), ui_s(208), 2, UI_TEXT);
 	gfx->fillRect(0, ui_s(258), LCD_WIDTH, ui_s(22), UI_BG);
 	if (settings_page && ui_font::Supported) { return; }

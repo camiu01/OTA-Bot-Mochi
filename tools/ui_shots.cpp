@@ -34,7 +34,7 @@ ChronosESP32 watch;
 const char *const names[] = {"eyes", "clock", "music", "route", "alerts", "weather", "drive", "settings",
 	"desk", "bigclock", "overview", "timer", "device", "pong", "analogclock", "tris", "phone", "games", "dice",
 	"flappy", "tally", "score", "bubbles", "drivehub", "drivelean", "driveg", "drivegraph", "drivetrip", "driveobd",
-	"musichistory", "routetrip", "alertstats", "alertmuted"};
+	"musichistory", "routetrip", "alertstats", "alertmuted", "weatherdetail"};
 static_assert(sizeof(names) / sizeof(names[0]) == size_t(UiPage::Count), "One name per page");
 
 /** @brief Same demo content as the SDL emulator, plus one alert. */

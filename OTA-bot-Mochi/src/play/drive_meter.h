@@ -19,6 +19,7 @@ struct DriveMeter {
 	static constexpr uint8_t HISTORY = 96;	/**< Graph samples, two IMU polls each. */
 	static constexpr float DEG = 57.29578f;
 	bool active = false, tared = false;
+	bool swap = false;	/**< Lean along screen Y: for mounts where screen left/right is the vehicle's front/back. */
 	float up[3] = {}, right[3] = {}, ahead[3] = {}, bias[3] = {};
 	float lateral = 0, longitudinal = 0, roll = 0, pitch = 0;	/**< g, g, deg (+right down), deg (+nose up). */
 	float peak_g = 0, max_left = 0, max_right = 0, max_accel = 0, max_brake = 0;
@@ -27,7 +28,7 @@ struct DriveMeter {
 	uint32_t revision = 0, started = 0, last = 0;
 
 	/** @brief Forget the reference, peaks, trip time and graph; the next stable sample re-zeroes. */
-	void zero() { bool visible = active; uint32_t next = revision + 1; *this = DriveMeter{}; active = visible; revision = next; }
+	void zero() { bool visible = active, axes = swap; uint32_t next = revision + 1; *this = DriveMeter{}; active = visible; swap = axes; revision = next; }
 
 	/**
 	 * @brief Feed one flip-corrected sample.
@@ -83,9 +84,10 @@ private:
 		if (energy < 0.64f || energy > 1.44f || dot(w, w) > 0.01f) { return false; }
 		float n = sqrtf(energy);
 		for (uint8_t i = 0; i < 3; ++i) { up[i] = a[i] / n; bias[i] = w[i]; }
-		// Screen X is "right" unless the panel is on its side; then fall back to screen Y.
-		float axis[3] = {1, 0, 0};
-		if (fabsf(up[0]) > 0.9f) { axis[0] = 0; axis[1] = 1; }
+		// Screen X (Y when swapped) is "right" unless that axis points up; then fall back to the other one.
+		const uint8_t side = swap ? 1 : 0;
+		float axis[3] = {0, 0, 0};
+		axis[fabsf(up[side]) > 0.9f ? 1 - side : side] = 1;
 		float k = dot(axis, up);
 		for (uint8_t i = 0; i < 3; ++i) { right[i] = axis[i] - k * up[i]; }
 		float length = sqrtf(dot(right, right));

@@ -63,14 +63,15 @@ static void clock_tests(Arduino_GFX &gfx, ChronosESP32 &watch) {
 	clock_time_synced();
 	ui_config(watch, CF_TIME, 1, 0);
 	assert(screens_draw(&gfx, watch, UiPage::Clock, 132));
-	assert(std::find(gfx.text.begin(), gfx.text.end(), "13:45") != gfx.text.end());
+	assert(std::find(gfx.text.begin(), gfx.text.end(), "13") != gfx.text.end());
+	assert(std::find(gfx.text.begin(), gfx.text.end(), "45") != gfx.text.end());
 	assert(!screens_draw(&gfx, watch, UiPage::Clock, 165));
 	watch.seconds = ":31";
 	assert(screens_draw(&gfx, watch, UiPage::Clock, 198));
 	watch.hour24 = false;
 	ui_config(watch, CF_HR24, 0, 0);
 	screens_draw(&gfx, watch, UiPage::Clock, 200);
-	assert(std::find(gfx.text.begin(), gfx.text.end(), "01:45") != gfx.text.end());
+	assert(std::find(gfx.text.begin(), gfx.text.end(), "01") != gfx.text.end());
 	ui_connection(false);
 	screens_draw(&gfx, watch, UiPage::Clock, 231);
 	assert(std::find(gfx.text.begin(), gfx.text.end(), "PHONE OFFLINE") != gfx.text.end());
@@ -281,7 +282,14 @@ static void context_tests(Arduino_GFX &gfx, ChronosESP32 &watch) {
 	assert(!view_route_large(settings_get().route_large));
 	view_reset();
 	assert(view_route_large(settings_get().route_large));
-	assert(screens_scroll(UiPage::Weather, -1) == UiPage::Weather);
+	// Car mode: only Eyes, Music, Route and Drive are swiped; leaving it restores the full carousel.
+	screens_car_mode = true;
+	assert(screens_swipe(UiPage::Eyes, 1) == UiPage::Music && screens_swipe(UiPage::Music, 1) == UiPage::Navigation);
+	assert(screens_swipe(UiPage::Navigation, 1) == UiPage::Drive && screens_swipe(UiPage::Drive, 1) == UiPage::Eyes);
+	assert(screens_swipe(UiPage::Eyes, -1) == UiPage::Drive && screens_swipe(UiPage::DriveObd, -1) == UiPage::Navigation);
+	screens_car_mode = false;
+	assert(screens_swipe(UiPage::Eyes, 1) == UiPage::Clock);
+	assert(screens_scroll(UiPage::Weather, -1) == UiPage::WeatherDetail && screens_scroll(UiPage::WeatherDetail, 1) == UiPage::Weather);
 	assert(screens_scroll(UiPage::AlertMuted, -1) == UiPage::AlertMuted);
 	assert(screens_scroll(UiPage::Clock, -1) == UiPage::Desk);
 	assert(screens_scroll(UiPage::Clock, 1) == UiPage::Clock);

@@ -96,6 +96,12 @@ static void alerts() {
 	uint32_t later = local_alerts::SitReminder::SESSION_MS + local_alerts::SitReminder::PAUSE_MS + 1;
 	assert(!sit.update(later, false) && !sit.active && !sit.update(later + 1, true));
 
+	// Doze: thirty quiet minutes fall asleep once; a touch or link wakes at once.
+	local_alerts::Doze doze;
+	assert(!doze.update(0, true) && !doze.update(local_alerts::Doze::AFTER_MS - 1, false) && !doze.asleep);
+	assert(doze.update(local_alerts::Doze::AFTER_MS, false) && doze.asleep && !doze.update(local_alerts::Doze::AFTER_MS + 5, false));
+	assert(doze.update(local_alerts::Doze::AFTER_MS + 10, true) && !doze.asleep);
+
 	local_alerts::DailyStats stats;
 	stats.update(0, 5, 3, true);
 	stats.update(60000, 5, 5, false);
