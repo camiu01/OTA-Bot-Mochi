@@ -8,6 +8,30 @@ Release notes on GitHub hold the full detail for each version.
 
 ## [Unreleased]
 
+### Added
+
+- Header: the phone-link dot is now a Bluetooth icon; while charging the battery
+  shows a bolt and an accent-filled cell.
+- Quick panel on Eyes: drag down from the top edge for a frosted (blurred) panel
+  of eight shortcut tiles (brightness, night, idle dim, sound and pages). Hold a
+  tile to swap it; the layout is saved separately from the profile.
+- Pomodoro focus (5–90 min) and break reminder interval (10–120 min) are
+  adjustable while paused; the Pomodoro rest is a fifth of the focus and the
+  label counts completed focus phases.
+- A due break reminder keeps the eyes sleepy until Mochi is lifted, shaken or
+  the timer is tapped, which also restarts the interval.
+- Idle dimming delay: off, 30 s, 1, 2 or 5 min (Settings, USB `dim-delay`,
+  web settings). Profile v16 keeps the delay in spare bits of byte 23.
+
+### Changed
+
+- Settings DISPLAY order puts brightness, idle dimming and the night schedule
+  first; several EN/IT labels are clearer (for example DIM WHEN IDLE /
+  ATTENUA SE INATTIVO, UPSIDE DOWN / SCHERMO CAPOVOLTO).
+- Battery: an idle-dimmed screen draws 10 frames per second, and Wi-Fi retries
+  to an unreachable network back off from 1 to 15 minutes.
+- The Clock page redraws its text 10 times per second instead of every frame.
+
 ## [1.11.0] - 2026-12-10
 
 ### Added

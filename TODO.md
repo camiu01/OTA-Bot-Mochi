@@ -207,6 +207,9 @@ longer an open device issue.
   limits and safety settings are untouched. Read-only charge-start audio
   detection is implemented, with hardware checks pending.
 - [ ] **Power consumption and runtime** — Needs hardware: measure power consumption and battery runtime.
+- [ ] **Idle and Wi-Fi savings** — Needs hardware: measure the current saved by 10 fps while idle-dimmed and by the Wi-Fi reconnect backoff away from home; only native policy tests exist.
+- [ ] **Lower CPU clock** — Needs hardware: try 160 MHz (or 80 MHz while dimmed) for frame time, BLE stability and current; the firmware still runs at 240 MHz.
+- [ ] **LCD partial flush** — the LCD OLD sends the whole 240x280 frame every Eyes frame; without PSRAM there is no room for the AMOLED's previous-frame copy, so a cheaper dirty-band tracker would be needed.
 - [ ] **Low-battery alert and power saver** — Needs hardware: on AMOLED V2, confirm the alert at 15 %, the 20 % brightness cap and 20 fps, and that charging ends the saver.
 - [ ] **First-boot guide on hardware** — Needs hardware: erase the saved profile and check the guide on LCD OLD and AMOLED V2: button geometry, Italian label widths, the color swatch taps and the restart after choosing iPhone.
 - [ ] **BIG CLOCK alarm row and header estimate** — Needs hardware: check the alarm row fits above the page dots on both panels, the 3-second delayed save, and legibility of the alternating `~3H2` header label.
@@ -268,6 +271,10 @@ complaint; the agent did not listen to or test physical audio.
 - [x] Verify automatic night at configured local-hour edges, missing time, NTP/phone corrections and manual override on both physical panels.
 
 ## Touch, IMU and settings
+
+- [ ] **Quick panel on hardware** — Needs hardware: on LCD OLD and AMOLED V2, check that a top-edge drag opens it without triggering petting, tile taps and holds, shaded eyes legibility, frame time while open and the 15 s close.
+- [ ] **Break confirmation by pickup/shake** — Needs hardware: confirm lifting or shaking Mochi acknowledges a due break, and that the sleepy face yields to it.
+- [ ] **Settings labels on device** — Needs hardware: check the longer EN/IT labels (for example REAGISCI AI MOVIMENTI) fit beside their values on both panels.
 
 - [x] Physically verify larger Settings face-picker/count controls and Dice ROLL/DETAILS lower-strip taps on LCD OLD and AMOLED V2, including edges, finger drift, swipes, and return navigation. Native hit-boundary fixtures do not establish real touch comfort.
 - [x] Physically check dice shake/cooldown with face shake disabled and Flappy Bird tap/collision/page-call pause behavior on LCD OLD and AMOLED V2. Host fixtures do not establish touch response, real shake sensitivity or display cadence.

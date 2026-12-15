@@ -14,7 +14,8 @@ constexpr uint8_t SETTINGS_LEGACY_BYTES = 13; /**< Stored size of version-five t
 constexpr uint8_t SETTINGS_V9_BYTES = 16;	/**< Stored size of the retired version-nine profile. */
 constexpr uint8_t SETTINGS_V10_BYTES = 17;	/**< Stored size of the legacy 17-byte profiles. */
 constexpr uint8_t SETTINGS_V12_BYTES = 25;	/**< Stored size of the 25-byte v12/v14 profiles. */
-constexpr uint8_t SETTINGS_BYTES = 26;		/**< Stored size of the current v15 profile (adds the UI color). */
+constexpr uint8_t SETTINGS_BYTES = 26;		/**< Stored size of the v15/v16 profiles (v15 adds the UI color, v16 the idle-dim delay). */
+constexpr uint8_t DIM_DELAYS = 4;			/**< Idle-dim delays: 30 s, 1 min, 2 min, 5 min. */
 constexpr uint8_t OBD_SLOTS = 4;			/**< Configurable small values on the OBD page. */
 constexpr uint8_t OBD_GAUGES = 4;			/**< Tachometer styles: bar, shift light, dial, number only. */
 constexpr uint8_t OBD_SLOT_CHOICES = 17;		/**< Hidden plus the sixteen ObdValue readings (vehicle/obd_state.h). */
@@ -33,6 +34,7 @@ struct CompanionSettings {
 	bool dashboard = true;
 	bool shake = false;
 	bool dim = false;
+	uint8_t dim_delay = 1;	/**< Idle-dim delay index (DIM_DELAYS); v16 byte 23 bits 2-3, older profiles mean 1 min. */
 	bool random_faces = false;
 	uint8_t face_flow = FACE_RETURN;
 	bool imu_faces = false;
@@ -98,6 +100,12 @@ inline const char *settings_face_flow_name(uint8_t index) {
 	return index < FACE_FLOW_COUNT ? names[index] : "unknown";
 }
 
+/** @brief Idle-dim delay. @param index Choice. @return Seconds, one minute when out of range. */
+inline uint16_t settings_dim_seconds(uint8_t index) {
+	static const uint16_t seconds[DIM_DELAYS] = {30, 60, 120, 300};
+	return index < DIM_DELAYS ? seconds[index] : 60;
+}
+
 /** @brief Validate persisted or incoming values. @param value Settings. @return All fields valid. */
 inline bool settings_valid(const CompanionSettings &value) {
 	return value.style < EYE_STYLE_COUNT && value.color < 6 && value.ui_color <= 6 && value.mood < EXPRESSION_COUNT &&
@@ -109,16 +117,16 @@ inline bool settings_valid(const CompanionSettings &value) {
 		value.night_start != value.night_end && value.obd_rpm_max >= 30 && value.obd_rpm_max <= 120 &&
 		value.obd_slot1 < OBD_SLOT_CHOICES && value.obd_slot2 < OBD_SLOT_CHOICES &&
 		value.obd_slot3 < OBD_SLOT_CHOICES && value.obd_slot4 < OBD_SLOT_CHOICES &&
-		value.obd_gauge < OBD_GAUGES && value.alert_seconds >= 5 && value.alert_seconds <= 120 && value.home_seconds <= 240;
+		value.obd_gauge < OBD_GAUGES && value.dim_delay < DIM_DELAYS && value.alert_seconds >= 5 && value.alert_seconds <= 120 && value.home_seconds <= 240;
 }
 
 /**
  * @brief Encode a versioned profile without relying on struct padding.
  * @param value Valid settings.
- * @param bytes Output twenty-six-byte v15 profile.
+ * @param bytes Output twenty-six-byte v16 profile.
  */
 inline void settings_encode(const CompanionSettings &value, uint8_t bytes[SETTINGS_BYTES]) {
-	bytes[0] = 15;
+	bytes[0] = 16;
 	bytes[1] = value.style; bytes[2] = value.color; bytes[3] = value.mood;
 	bytes[4] = value.brightness; bytes[5] = value.night_brightness;
 	bytes[6] = value.night | (value.dashboard << 1) | (value.shake << 2) | (value.dim << 3);
@@ -133,7 +141,7 @@ inline void settings_encode(const CompanionSettings &value, uint8_t bytes[SETTIN
 	bytes[16] = value.obd_rpm_max;
 	bytes[17] = value.obd_slot1; bytes[18] = value.obd_slot2; bytes[19] = value.obd_slot3; bytes[20] = value.obd_slot4;
 	bytes[21] = value.alert_seconds; bytes[22] = value.home_seconds;
-	bytes[23] = value.obd_gauge;
+	bytes[23] = uint8_t(value.obd_gauge | (value.dim_delay << 2));
 	bytes[24] = uint8_t(value.ui_color | (value.lean_swap << 7));
 	bytes[25] = 0xA5;
 	for (uint8_t i = 0; i < 25; ++i) { bytes[25] ^= bytes[i]; }
@@ -142,7 +150,7 @@ inline void settings_encode(const CompanionSettings &value, uint8_t bytes[SETTIN
 /**
  * @brief Validate and decode a stored profile, leaving output untouched on failure.
  * @param bytes Input profile.
- * @param length Actual buffer length: eight for v1-v3, twelve for v4, thirteen for v5-v8, sixteen for v9, seventeen for v10-v13, twenty-five for v12 or v14, twenty-six for v15.
+ * @param length Actual buffer length: eight for v1-v3, twelve for v4, thirteen for v5-v8, sixteen for v9, seventeen for v10-v13, twenty-five for v12 or v14, twenty-six for v15 or v16.
  * @param value Output settings.
  * @return Valid version, checksum, flags, and fields.
  */
@@ -156,7 +164,7 @@ inline bool settings_decode(const uint8_t *bytes, size_t length, CompanionSettin
 		(length == SETTINGS_V9_BYTES && bytes[0] != 9) ||
 		(length == SETTINGS_V10_BYTES && (bytes[0] < 10 || bytes[0] > 13)) ||
 		(length == SETTINGS_V12_BYTES && bytes[0] != 12 && bytes[0] != 14) ||
-		(length == SETTINGS_BYTES && bytes[0] != 15)) { return false; }
+		(length == SETTINGS_BYTES && bytes[0] != 15 && bytes[0] != 16)) { return false; }
 	uint8_t checksum = 0xA5;
 	for (size_t i = 0; i + 1 < length; ++i) { checksum ^= bytes[i]; }
 	if (bytes[length - 1] != checksum) { return false; }
@@ -205,6 +213,7 @@ inline bool settings_decode(const uint8_t *bytes, size_t length, CompanionSettin
 		next.obd_slot1 = bytes[17]; next.obd_slot2 = bytes[18]; next.obd_slot3 = bytes[19]; next.obd_slot4 = bytes[20];
 		next.alert_seconds = bytes[21]; next.home_seconds = bytes[22];
 		next.obd_gauge = bytes[23];
+		if (bytes[0] >= 16) { next.obd_gauge = bytes[23] & 3; next.dim_delay = bytes[23] >> 2; }
 	}
 	if (length == SETTINGS_BYTES) { next.ui_color = bytes[24] & 0x7F; next.lean_swap = bytes[24] & 0x80; }
 	if (!settings_valid(next)) { return false; }

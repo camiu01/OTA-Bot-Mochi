@@ -97,6 +97,11 @@ uint8_t row_count() {
 #include "settings_change.h"
 
 namespace {
+/** @brief Idle-dim delay label. @param index Choice. @return 30 S, 1 MIN... */
+String dim_text(uint8_t index) {
+	const uint16_t s = settings_dim_seconds(index);
+	return s < 60 ? String(s) + " S" : String(s / 60) + " MIN";
+}
 /** @brief Localized toggle. @param value Toggle. @return Label. */
 const char *on_off(bool value) { return tr(value ? Text::On : Text::Off); }
 /** @brief Draw appearance and comfort rows. @param gfx Canvas. @param p Profile. */
@@ -107,15 +112,16 @@ void basic_rows(Arduino_GFX *gfx, const CompanionSettings &p) {
 		row(gfx, 2, tr(Text::MoodLabel), tr_choice(2, p.mood));
 		row(gfx, 3, tr(Text::UiColorLabel), tr_choice(8, p.ui_color));
 	} else if (tab == 1) {
+		// Most used first: brightness and power, then the night schedule, then page timings.
 		row(gfx, 0, tr(Text::DayLevel), String(p.brightness) + "%");
-		row(gfx, 1, tr(Text::NightManual), on_off(p.night));
-		row(gfx, 2, tr(Text::NightLevel), String(p.night_brightness) + "%");
-		row(gfx, 3, tr(Text::IdleDim), on_off(p.dim));
-		row(gfx, 4, tr(Text::NightAuto), on_off(p.night_auto));
-		row(gfx, 5, tr(Text::NightStart), schedule_hour(p.night_start));
-		row(gfx, 6, tr(Text::NightEnd), schedule_hour(p.night_end));
-		row(gfx, 7, tr(Text::AlertSeconds), String(p.alert_seconds) + "S");
-		row(gfx, 8, tr(Text::HomeSeconds), p.home_seconds ? String(p.home_seconds) + "S" : String(tr(Text::Off)));
+		row(gfx, 1, tr(Text::IdleDim), p.dim ? dim_text(p.dim_delay) : String(tr(Text::Off)));
+		row(gfx, 2, tr(Text::NightAuto), on_off(p.night_auto));
+		row(gfx, 3, tr(Text::NightStart), schedule_hour(p.night_start));
+		row(gfx, 4, tr(Text::NightEnd), schedule_hour(p.night_end));
+		row(gfx, 5, tr(Text::NightLevel), String(p.night_brightness) + "%");
+		row(gfx, 6, tr(Text::NightManual), on_off(p.night));
+		row(gfx, 7, tr(Text::AlertSeconds), String(p.alert_seconds) + " S");
+		row(gfx, 8, tr(Text::HomeSeconds), p.home_seconds ? String(p.home_seconds) + " S" : String(tr(Text::Off)));
 	} else {
 		row(gfx, 0, tr(Text::Animation), tr_choice(3, p.animation));
 		row(gfx, 1, tr(Text::RandomMood), on_off(p.random_faces));

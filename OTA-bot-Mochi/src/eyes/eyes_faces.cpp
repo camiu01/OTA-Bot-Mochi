@@ -104,6 +104,9 @@ void eyes_faces_pet(uint32_t now, int16_t x, int16_t y) {
 	state.heartUntilMs = now + 900;
 }
 
+namespace { bool s_tired = false; }
+void eyes_faces_tired(bool tired) { s_tired = tired; }
+
 /** @brief Select a temporary expression, leaving DIZZY in the foreground. @param now Timestamp. */
 void eyes_faces_step(uint32_t now) {
 	const CompanionSettings &p = settings_get();
@@ -112,6 +115,7 @@ void eyes_faces_step(uint32_t now) {
 		(eyes_config().expression == NEUTRAL || FacePolicy::cycle_complete(eyes_config().expression, elapsed));
 	Expression face = policy.update(now, p.random_faces, p.imu_faces, uint32_t(random(1000000L)),
 		ready, p.face_flow, elapsed);
+	if (s_tired) { face = SLEEPY_EYES; }	// A due break outranks automatic moods.
 	EyeState &state = eyes_state();
 	if (state.dizzyUntilMs != 0) { state.savedExpr = face; }
 	else {

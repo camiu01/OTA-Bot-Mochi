@@ -130,6 +130,9 @@ void eyes_imu_init() {
 /** @brief Report verified sensor initialization. @return Detected and configured successfully. */
 bool eyes_imu_ready() { return s_imuOk; }
 
+namespace { uint16_t s_handled = 0; }
+uint16_t eyes_imu_handled() { return s_handled; }
+
 /** @brief Start a bounded stable calibration without blocking the main loop. @return IMU available. */
 bool eyes_imu_calibrate() {
 	if (!s_imuOk) { return false; }
@@ -224,9 +227,10 @@ void eyes_imu_poll(uint32_t nowMs) {
 	MotionSample sample = s_motion.update(fx, fy, fz, nowMs,
 		dice_input().active || (settings_get().shake && eyes_faces_automatic_ready(nowMs)));
 	eyes_imu_set_tilt(sample.x, sample.y);
-	if (s_pickup.update(fx, fy, fz, nowMs, settings_get().imu_faces)) { eyes_wake(nowMs); }
+	if (s_pickup.update(fx, fy, fz, nowMs, settings_get().imu_faces)) { eyes_wake(nowMs); ++s_handled; }
 	eyes_faces_motion(sample.delta_x, sample.delta_y, sample.delta_z, nowMs);
 	if (sample.shake) {
+		++s_handled;
 		if (dice_input().active) { dice_input().pending = true; }
 		else { eyes_imu_trigger_shake(nowMs); }
 	}

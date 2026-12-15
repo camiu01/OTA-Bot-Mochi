@@ -188,15 +188,33 @@ void ui_charge_badge(Arduino_GFX *gfx, int16_t x, int16_t y) {
 	gfx->fillTriangle(x + 3, y + 11, x + 6, y + 7, x + 4, y + 7, color);
 }
 
-/** @brief Battery glyph filled to the level: bolt while charging, warm when low, outline when unknown. @param gfx Canvas. @param x Left. @param y Top. @param percent 0..100 or unavailable. @param charging Charging. */
+/** @brief Bluetooth rune for the phone link: accent when linked, muted when not. @param gfx Canvas. @param x Centre X. @param y Top. @param linked Phone connected. */
+static void ui_bluetooth_badge(Arduino_GFX *gfx, int16_t x, int16_t y, bool linked) {
+	const uint16_t c = linked ? UI_ACCENT : UI_MUTED;
+	const int16_t h = ui_s(12), w = ui_s(4), q = h / 4;
+	for (int16_t o = 0; o < (ui_s(2) > 1 ? 2 : 1); ++o) {	// Double stroke on larger panels.
+		gfx->drawFastVLine(x + o, y, h + 1, c);
+		gfx->drawLine(x + o, y, x + w + o, y + q, c); gfx->drawLine(x + w + o, y + q, x - w + o, y + h - q, c);
+		gfx->drawLine(x + o, y + h, x + w + o, y + h - q, c); gfx->drawLine(x + w + o, y + h - q, x - w + o, y + q, c);
+	}
+}
+
+/** @brief Battery glyph filled to the level: bolt inside while charging, warm when low, outline when unknown. @param gfx Canvas. @param x Left. @param y Top. @param percent 0..100 or unavailable. @param charging Charging. */
 static void ui_battery_badge(Arduino_GFX *gfx, int16_t x, int16_t y, uint8_t percent, bool charging) {
-	if (charging) { ui_charge_badge(gfx, x, y); return; }
-	const uint16_t color = percent > 100 ? UI_MUTED : (header_battery::low(percent, false) ? UI_WARM : UI_TEXT);
-	gfx->fillRect(x + 2, y, 4, 2, color);
-	gfx->drawRect(x, y + 2, 8, 11, color);
+	const int16_t w = ui_s(8), h = ui_s(12), cap = ui_s(2);
+	const uint16_t color = charging ? UI_ACCENT : (percent > 100 ? UI_MUTED : (header_battery::low(percent, false) ? UI_WARM : UI_TEXT));
+	gfx->fillRect(x + w / 4, y, w / 2, cap, color);
+	gfx->drawRect(x, y + cap, w, h - cap + 1, color);
+	if (w > 8) { gfx->drawRect(x + 1, y + cap + 1, w - 2, h - cap - 1, color); }	// Thicker outline when scaled up.
 	if (percent > 100) { return; }
-	const int16_t fill = int16_t((percent * 9 + 50) / 100);
-	if (fill > 0) { gfx->fillRect(x + 1, y + 12 - fill, 6, fill, color); }
+	const int16_t inner = h - cap - 3, fill = int16_t((percent * inner + 50) / 100);
+	if (fill > 0) { gfx->fillRect(x + 2, y + h - 1 - fill, w - 4, fill, color); }
+	if (!charging) { return; }
+	// Charging: a full accent cell with a bolt cut out of it, inside the glyph.
+	const int16_t top = y + cap + 2, bottom = y + h - 2, m = (top + bottom) / 2, l = x + 2, r = x + w - 3;
+	gfx->fillRect(l, top, r - l + 1, bottom - top + 1, UI_ACCENT);
+	gfx->fillTriangle(r, top, l, m + 1, (l + r) / 2, m + 1, UI_CARD);
+	gfx->fillTriangle(l, bottom, r, m - 1, (l + r) / 2, m - 1, UI_CARD);
 }
 
 /**
@@ -218,7 +236,7 @@ void ui_chrome(Arduino_GFX *gfx, const char *title, bool connected, uint8_t page
 	if (battery[0] != '-') ui_label(gfx, battery, ui_s(174), ui_s(12), ui_s(32), 1,
 		charging ? UI_ACCENT : (header_battery::low(charge, charging) ? UI_WARM : UI_MUTED));
 	ui_battery_badge(gfx, ui_s(208), ui_s(11), charge, charging);
-	gfx->fillCircle(ui_s(226), ui_s(16), 3, connected ? UI_ACCENT : UI_MUTED);
+	ui_bluetooth_badge(gfx, ui_s(226), ui_s(10), connected);
 	ui_sound_badge(gfx, ui_s(150), ui_s(11));
 	ui_label(gfx, title, ui_s(16), ui_s(30), ui_s(208), 2, UI_TEXT);
 	gfx->fillRect(0, ui_s(258), LCD_WIDTH, ui_s(22), UI_BG);

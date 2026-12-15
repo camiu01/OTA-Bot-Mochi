@@ -41,6 +41,7 @@
 #include "src/power/charging.h"
 #include "src/power/power_button_shutdown.h"
 #include "src/settings/settings.h"
+#include "src/ui/quick_panel.h"
 #include "src/settings/settings_menu.h"
 #include "src/settings/usb_commands.h"
 #include "src/update/ota_screen.h"
@@ -278,6 +279,7 @@ void switch_screen(UiPage page, uint32_t now, int8_t direction) {
 		page_slide.request(gfx->getFramebuffer(), direction);
 	} else { page_slide.reset(); }
 	current_screen = page;
+	if (page != UiPage::Eyes) { quick_panel::state().open = false; }
 	gfx->fillScreen(UI_BG);
 	screens_invalidate();
 	eyes_state().dirtyInit = false;
@@ -322,6 +324,13 @@ track_banner::Banner banner;	/**< New-track banner over the header. */
 bool banner_shown = false;
 bool wizard_dirty = true;	/**< The first-boot guide needs a redraw. */
 
+/** @brief Hide the quick panel and repaint the eyes unshaded. */
+void quick_close() {
+	if (!quick_panel::state().open) { return; }
+	quick_panel::state().open = false;
+	gfx->fillScreen(UI_BG); eyes_state().dirtyInit = false;
+}
+
 /** @brief Route taps to the first-boot guide; a changed phone type restarts like the menu setting. @param tap Tap. @param x X. @param y Y. @param now Timestamp. */
 void wizard_touch(bool tap, int16_t x, int16_t y, uint32_t now) {
 	if (!tap) { return; }
@@ -331,6 +340,27 @@ void wizard_touch(bool tap, int16_t x, int16_t y, uint32_t now) {
 	if (result != setup_wizard::Result::Finished) { return; }
 	if (settings_get().phone_ios != ios_mode_boot) { Serial.println("Phone type changed; restarting"); Serial.flush(); ESP.restart(); }
 	screens_invalidate(); switch_screen(UiPage::Eyes, now);
+}
+
+/** @brief Open, close and use the quick panel over Eyes. @return Gesture consumed. */
+bool quick_touch(int8_t scroll, int8_t step, bool tap, bool hold, int16_t x, int16_t y, uint32_t now) {
+	auto &quick = quick_panel::state();
+	if (!quick.open) {
+		// Only a drag that starts at the top edge opens it, so petting strokes keep working.
+		if (scroll >= 0 || touch_start_y() >= ui_s(quick_panel::EDGE)) { return false; }
+		quick.open = true; quick.frosted = false; eyes_state().dirtyInit = false; return true;
+	}
+	if (scroll > 0 || step) { quick_close(); return step == 0; }	// A horizontal swipe also changes page.
+	if (hold) {
+		int16_t hx = 0, hy = 0;
+		if (touch_position(hx, hy) && quick_panel::hold(hx, hy)) { screens_invalidate(); }
+		return true;
+	}
+	if (tap) {
+		UiPage target = quick_panel::tap(x, y);
+		if (target != UiPage::Eyes) { switch_screen(target, now); }
+	}
+	return scroll != 0 || tap;
 }
 
 void handle_touch(uint32_t now) {
@@ -361,13 +391,15 @@ void handle_touch(uint32_t now) {
 		toggle_quick_sound(now);
 		return;
 	}
+	if (current_screen == UiPage::Eyes && !screens_calling() && quick_touch(scroll, step, tap, hold, x, y, now)) { return; }
 	if (scroll && current_screen != UiPage::Eyes && !screens_calling()) {
 		if (current_screen == UiPage::Settings) {
 			if (settings_menu_scroll(scroll)) { screens_invalidate(); }
 			return;
 		}
 		UiPage target = screens_scroll(current_screen, scroll);
-		if (target != current_screen) { switch_screen(target, now); }
+		// Vertical layers (Clock -> Desk -> Games...) must not borrow the horizontal carousel slide.
+		if (target != current_screen) { switch_screen(target, now); page_slide.reset(); }
 		return;
 	}
 	if (hold && current_screen == UiPage::Eyes && !screens_calling()) {
@@ -423,6 +455,16 @@ void break_reminder(uint32_t now) {
 	item.app = "MOCHI"; item.title = tr(Text::BreakTitle); item.message = tr(Text::BreakHint); item.time = "";
 	ui_notification(item); backlight_activity(now);
 	sound_request(SoundCue::Notification, now);
+}
+
+/** @brief Confirm a due break when Mochi is lifted or shaken, and keep the eyes tired until then. @param now Timestamp. */
+void break_ack(uint32_t now) {
+	static uint16_t seen = eyes_imu_handled();
+	if (eyes_imu_handled() != seen) {
+		seen = eyes_imu_handled();
+		if (view_timer().acknowledge(now)) { screens_invalidate(); }
+	}
+	eyes_faces_tired(view_timer().due);
 }
 
 /** @brief Follow new Chronos events without changing screens from BLE callbacks, and return idle pages to Eyes. @param now Timestamp. */
@@ -567,6 +609,7 @@ void loop() {
 		apply_display_flip(flip, now);
 	}
 	handle_auto_page(now);
+	if (quick_panel::state().open && uint32_t(now - last_input) >= quick_panel::IDLE_CLOSE_MS) { quick_close(); }
 	if (!ios_mode_boot && weather_sync_due(now, watch.isConnected(), watch.isSubscribed())) { watch.syncRequest(); }
 	battery_sample(now);
 	error_log::poll(now);
@@ -578,12 +621,14 @@ void loop() {
 	if (!ios_mode_boot) { battery_chronos_poll(watch); }
 	view_timer().tick(now);
 	break_reminder(now);
+	break_ack(now);
 	const auto events = ui_page_events();
 	sound_poll(now, events, current_screen == UiPage::Eyes && !screens_calling(),
 		view_timer().resting, view_timer().finished);
 	update_backlight(now);
-	// The power saver slows frames to 20 fps.
-	if ((uint32_t)(now - last_frame_ms) < (local_alerts::state().battery.saver ? 50u : FRAME_INTERVAL_MS)) { return; }
+	// The power saver slows frames to 20 fps; an idle-dimmed screen needs only 10 fps.
+	const uint32_t interval = backlight_dimmed(now) ? 100u : (local_alerts::state().battery.saver ? 50u : FRAME_INTERVAL_MS);
+	if ((uint32_t)(now - last_frame_ms) < interval) { return; }
 	last_frame_ms = now;
 	if (shutting_down) {
 		if (!shutdown_animation.draw(gfx, now, UI_TEXT)) { gfx->fillScreen(UI_BG); }
@@ -610,8 +655,11 @@ void loop() {
 	if (!changed) {
 		changed = screens_draw(gfx, watch, current_screen, now, pixels, applied_flip);
 		if (current_screen == UiPage::Eyes && !screens_calling()) {
+			const bool quick = quick_panel::state().open;
 			if (changed) { eyes_state().dirtyInit = false; }
-			eyes_update(now);
+			// While the panel is open the eyes freeze under a blur made once, so the frame cost stays low.
+			if (!quick || !quick_panel::state().frosted) { eyes_update(now); }
+			if (quick) { quick_panel::draw(gfx, pixels); }
 			changed = true;
 		}
 		if (changed) { page_slide.after_draw(pixels, now, applied_flip); }

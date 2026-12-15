@@ -192,7 +192,7 @@ Paths are relative to `OTA-bot-Mochi/`.
 | `src/eyes/` | Expressions, gaze, geometry, dirty-region rasterization, scenes, IMU |
 | `src/ui/` | Pages, desk/drive tools, BLE snapshots, theme and EN/IT text |
 | `src/vehicle/` | BLE ELM327 client: worker task, framing and PID decoding |
-| `src/settings/` | Validated profile (v15), NVS save, touch menu, USB parser |
+| `src/settings/` | Validated profile (v16), NVS save, touch menu, USB parser |
 | `src/network/`, `src/update/` | Wi-Fi, NTP, weather worker, browser settings and OTA |
 | `src/ancs/`, `src/touch/`, `src/sound/`, `src/power/`, `src/play/`, `src/bus/` | iPhone, touch, audio, power, games, shared I2C |
 

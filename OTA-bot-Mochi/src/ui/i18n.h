@@ -21,6 +21,15 @@
 	X(Alerts, "ALERTS", "NOTIFICHE") \
 	X(Weather, "WEATHER", "METEO") \
 	X(Settings, "SETTINGS", "IMPOSTAZIONI") \
+	X(QuickTitle, "QUICK SETTINGS", "IMPOSTAZIONI RAPIDE") \
+	X(QuickHint, "HOLD: CHANGE - UP: CLOSE", "TIENI: CAMBIA - SU: CHIUDI") \
+	X(QuickLight, "BRIGHTNESS", "LUCE") \
+	X(QuickNight, "NIGHT MODE", "NOTTE") \
+	X(QuickDim, "DIM WHEN IDLE", "ATTENUA") \
+	X(QuickSound, "SOUND", "SUONO") \
+	X(QuickTimer, "TIMER", "TIMER") \
+	X(QuickDesk, "DESK", "SCRIVANIA") \
+	X(QuickDevice, "DEVICE", "STATO") \
 	X(FirmwareUpdate, "FIRMWARE UPDATE", "AGGIORNA FIRMWARE") \
 	X(SdFirmware, "FIRMWARE FROM SD", "FIRMWARE DA SD") \
 	X(SdChecking, "CHECKING SD FIRMWARE", "CONTROLLO FIRMWARE SD") \
@@ -106,8 +115,8 @@
 	X(ObdSlot3, "OBD VALUE 3", "VALORE OBD 3") \
 	X(ObdSlot4, "OBD VALUE 4", "VALORE OBD 4") \
 	X(ObdGauge, "RPM GAUGE", "STILE CONTAGIRI") \
-	X(AlertSeconds, "ALERT TIME (S)", "DURATA AVVISI (S)") \
-	X(HomeSeconds, "BACK TO EYES (S, 0=OFF)", "TORNA AGLI OCCHI (S, 0=MAI)") \
+	X(AlertSeconds, "ALERT ON SCREEN", "AVVISO A SCHERMO") \
+	X(HomeSeconds, "BACK TO EYES AFTER", "TORNA AGLI OCCHI DOPO") \
 	X(ObdMil, "CHECK ENGINE ", "SPIA MOTORE ") \
 	X(ObdNoFaults, "NO STORED FAULTS", "NESSUN GUASTO") \
 	X(ObdOff, "OBD SCAN OFF (SETTINGS)", "OBD SPENTO (IMPOSTAZ.)") \
@@ -142,11 +151,11 @@
 	X(Quiet, "ALL QUIET FOR NOW", "NESSUNA NOTIFICA") \
 	X(AlertHint, "ALERTS APPEAR HERE", "LE NOTIFICHE APPAIONO QUI") \
 	X(Dismiss, "CLEAR", "TOGLI") \
-	X(CalibrateImu, "IMU ZERO", "ZERO IMU") \
+	X(CalibrateImu, "LEVEL THE SENSOR", "CALIBRA SENSORE") \
 	X(Calibrating, "KEEP STILL", "FERMO") \
 	X(Calibrate, "CALIBRATE", "CALIBRA") \
 	X(Calibrated, "READY", "PRONTO") \
-	X(AutoRotate, "AUTO ROTATE", "AUTO RUOTA") \
+	X(AutoRotate, "AUTO ROTATE", "ROTAZIONE AUTOMATICA") \
 	X(Phone, "PHONE", "TELEFONO") \
 	X(Incoming, "INCOMING CALL", "CHIAMATA IN ARRIVO") \
 	X(UnknownCaller, "UNKNOWN CALLER", "NUMERO SCONOSCIUTO") \
@@ -176,6 +185,8 @@
 	X(Pause, "PAUSE", "PAUSA") \
 	X(TimerPaused, "PAUSED: TAP START", "IN PAUSA: TOCCA AVVIA") \
 	X(TimerCustomHint, "TAP SIDES: -/+ 1 MIN", "LATI: -/+ 1 MINUTO") \
+	X(TimerStepHint, "TAP SIDES: -/+ 5 MIN", "LATI: -/+ 5 MINUTI") \
+	X(BreakDue, "BREAK! LIFT OR TAP", "PAUSA! SOLLEVA O TOCCA") \
 	X(Start, "START", "AVVIA") \
 	X(Reset, "RESET", "AZZERA") \
 	X(Tally, "TALLY", "CONTATORE") \
@@ -183,10 +194,10 @@
 	X(TallyHint, "TAP TO COUNT", "TOCCA PER CONTARE") \
 	X(Timer5, "5 MIN", "5 MIN") \
 	X(Timer15, "15 MIN", "15 MIN") \
-	X(Pomodoro, "POMODORO 25/5", "POMODORO 25/5") \
+	X(Pomodoro, "POMODORO ", "POMODORO ") \
 	X(TimerTea, "TEA 3 MIN", "TE 3 MIN") \
 	X(TimerPasta, "PASTA 10 MIN", "PASTA 10 MIN") \
-	X(TimerBreak, "BREAK EVERY 30", "PAUSA OGNI 30") \
+	X(TimerBreak, "BREAK EVERY ", "PAUSA OGNI ") \
 	X(TimerCustom, "CUSTOM", "PERSONALIZZATO") \
 	X(BreakTitle, "TIME FOR A BREAK", "FAI UNA PAUSA") \
 	X(BreakHint, "Stand up, stretch, drink some water.", "Alzati, sgranchisciti, bevi un po' d'acqua.") \
@@ -219,29 +230,30 @@
 	X(LeanFrontBack, "FRONT/BACK", "AVANTI/DIETRO") \
 	X(SameAsEyes, "AS EYES", "COME OCCHI") \
 	X(MoodLabel, "MOOD", "ESPRESSIONE") \
-	X(RouteDefault, "ROUTE DEFAULT", "NAV PREDEF.") \
+	X(RouteDefault, "ROUTE VIEW", "VISTA NAVIGATORE") \
 	X(Large, "LARGE", "GRANDE") \
 	X(Details, "DETAILS", "DETTAGLI") \
-	X(DayLevel, "DAY LEVEL", "LUCE GIORNO") \
-	X(NightAuto, "AUTO NIGHT", "NOTTE AUTOMATICA") \
+	X(DayLevel, "DAY BRIGHTNESS", "LUMINOSITA GIORNO") \
+	X(NightAuto, "NIGHT BY SCHEDULE", "NOTTE A ORARIO") \
 	X(NightStart, "NIGHT STARTS", "INIZIO NOTTE") \
 	X(NightEnd, "NIGHT ENDS", "FINE NOTTE") \
-	X(NightManual, "MANUAL NIGHT", "NOTTE MANUALE") \
+	X(NightManual, "NIGHT MODE NOW", "MODALITA NOTTE ORA") \
 	X(Night, "NIGHT", "NOTTE") \
-	X(NightLevel, "NIGHT LEVEL", "LUCE NOTTE") \
-	X(IdleDim, "IDLE DIM", "LUCE INATTIVA") \
-	X(ScreenFlip, "SCREEN FLIP", "RUOTA SCHERMO") \
+	X(NightLevel, "NIGHT BRIGHTNESS", "LUMINOSITA NOTTE") \
+	X(IdleDim, "DIM WHEN IDLE", "ATTENUA SE INATTIVO") \
+	X(DimDelay, "DIM AFTER (0=30S 1=1M 2=2M 3=5M)", "ATTENUA DOPO (0=30S 1=1M 2=2M 3=5M)") \
+	X(ScreenFlip, "UPSIDE DOWN", "SCHERMO CAPOVOLTO") \
 	X(Dashboard, "DASHBOARD", "DASHBOARD") \
-	X(Shake, "SHAKE DIZZY", "SCOSSA") \
+	X(Shake, "SHAKE = DIZZY", "SCUOTI = STORDITO") \
 	X(RandomMood, "RANDOM MOOD", "FACCE CASUALI") \
-	X(ImuMood, "IMU MOOD", "FACCE IMU") \
+	X(ImuMood, "REACT TO MOVEMENT", "REAGISCI AI MOVIMENTI") \
 	X(Animation, "ANIMATION", "ANIMAZIONE") \
 	X(Language, "LANGUAGE", "LINGUA") \
 	X(MotionHint, "DASHBOARD/NIGHT: CALMER", "AUTO/NOTTE: MOVIMENTI RIDOTTI") \
 	X(SoundSd, "SD SOUNDS", "SUONI DA SD") \
 	X(Sound, "SOUND", "SUONI") \
-	X(Level, "LEVEL", "LIVELLO") \
-	X(NightMute, "NIGHT MUTE", "MUTO NOTTE") \
+	X(Level, "VOLUME", "VOLUME") \
+	X(NightMute, "MUTE AT NIGHT", "MUTO DI NOTTE") \
 	X(SoundOptions, "SOUND OPTIONS", "OPZIONI SUONI") \
 	X(TestSound, "TEST SOUND", "PROVA SUONI") \
 	X(Test, "TEST", "PROVA") \
@@ -263,7 +275,7 @@
 	X(WeatherStaleWifi, "STALE / CHECK WI-FI", "DATI VECCHI / WI-FI") \
 	X(TimerLabel, "TIMER", "TIMER") \
 	X(CallsAlerts, "ALERTS / CALLS", "AVVISI / TEL.") \
-	X(Ambient, "AMBIENT", "SPONTANEI") \
+	X(Ambient, "SPONTANEOUS", "SPONTANEI") \
 	X(Charging, "CHARGING", "RICARICA") \
 	X(On, "ON", "SI") \
 	X(Off, "OFF", "NO") \

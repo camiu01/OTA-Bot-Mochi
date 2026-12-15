@@ -81,7 +81,8 @@ void settings_apply() {
 	eyes_set_expression(static_cast<Expression>(profile.mood));
 	eyes_set_eye_colors(0x0000, settings_color_rgb(profile.color), 0x0000, 0xFFFF);
 	eyes_state().dirtyInit = false;
-	backlight_configure(settings_night() ? profile.night_brightness : profile.brightness, profile.dim);
+	backlight_configure(settings_night() ? profile.night_brightness : profile.brightness, profile.dim,
+		uint32_t(settings_dim_seconds(profile.dim_delay)) * 1000);
 }
 
 /** @brief Update a validated profile in RAM. @param value Settings. @return Accepted values. */
@@ -190,7 +191,8 @@ void settings_remote_night(bool active) {
 	bool before = settings_night();
 	remote_night = active;
 	if (before == settings_night()) { return; }
-	backlight_configure(settings_night() ? profile.night_brightness : profile.brightness, profile.dim);
+	backlight_configure(settings_night() ? profile.night_brightness : profile.brightness, profile.dim,
+		uint32_t(settings_dim_seconds(profile.dim_delay)) * 1000);
 	++revision;
 }
 
@@ -199,6 +201,7 @@ void settings_clock(bool valid, uint8_t hour) {
 	bool before = settings_night();
 	night_clock_valid = valid && hour < 24; night_hour = hour;
 	if (before == settings_night()) { return; }
-	backlight_configure(settings_night() ? profile.night_brightness : profile.brightness, profile.dim);
+	backlight_configure(settings_night() ? profile.night_brightness : profile.brightness, profile.dim,
+		uint32_t(settings_dim_seconds(profile.dim_delay)) * 1000);
 	++revision;
 }

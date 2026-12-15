@@ -370,8 +370,9 @@ bool screens_draw(Arduino_GFX *gfx, ChronosESP32 &watch, UiPage page, uint32_t n
 	}
 	bool timer = (uint32_t)(now - last_refresh) >=
 		((page == UiPage::Pong || page == UiPage::Tris || page == UiPage::FlappyBird || page == UiPage::Bubbles) && !overlay_active ? 33U :
-		(drive && !overlay_active ? 100U : (page == UiPage::Music && cached.music.playing ? 100U : 1000U)));
-	if (!invalidated && !changed && !timer && !slide_frame && page != UiPage::Clock) { return false; }
+		(drive && !overlay_active ? 100U : ((page == UiPage::Clock || (page == UiPage::Music && cached.music.playing)) ? 100U : 1000U)));
+	// The clock changes at most once a second: rebuilding its strings every 33 ms frame was wasted work.
+	if (!invalidated && !changed && !timer && !slide_frame) { return false; }
 	if (invalidated || changed || transition) {
 		ui_chrome(gfx, tr(overlay_active ? Text::CallTitle : page_title(page)),
 			cached.connected, uint8_t(screens_parent(page)), settings_visible);
@@ -383,6 +384,7 @@ bool screens_draw(Arduino_GFX *gfx, ChronosESP32 &watch, UiPage page, uint32_t n
 		clock_invalidate();
 	}
 	if (page == UiPage::Clock && !overlay_active) {
+		last_refresh = now;
 		bool painted = clock_draw(gfx, watch, cached.connected);
 		bool frame = invalidated || changed || painted;
 		invalidated = false;

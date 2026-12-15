@@ -30,6 +30,7 @@ static const Field fields[] = {
 	{"night_start", Text::NightStart, 1, 0, 23, -1, &CompanionSettings::night_start, nullptr},
 	{"night_end", Text::NightEnd, 1, 0, 23, -1, &CompanionSettings::night_end, nullptr},
 	{"dim", Text::IdleDim, 1, 0, 1, -1, nullptr, &CompanionSettings::dim},
+	{"dim_delay", Text::DimDelay, 1, 0, DIM_DELAYS - 1, -1, &CompanionSettings::dim_delay, nullptr},
 	{"alert_seconds", Text::AlertSeconds, 1, 5, 120, -1, &CompanionSettings::alert_seconds, nullptr},
 	{"home_seconds", Text::HomeSeconds, 1, 0, 240, -1, &CompanionSettings::home_seconds, nullptr},
 	{"animation", Text::Animation, 2, 0, 2, 3, &CompanionSettings::animation, nullptr},

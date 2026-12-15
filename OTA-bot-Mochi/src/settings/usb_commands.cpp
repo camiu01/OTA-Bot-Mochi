@@ -84,6 +84,12 @@ bool assign_choice(const char *field, const char *value, CompanionSettings &prof
 bool assign(const char *field, const char *value, CompanionSettings &profile) {
 	if (assign_choice(field, value, profile)) { return true; }
 	if (strcmp(field, "night-auto") == 0) { return toggle(value, profile.night_auto); }
+	if (strcmp(field, "dim-delay") == 0) {	// Seconds: 30, 60, 120 or 300.
+		for (uint8_t i = 0; i < DIM_DELAYS; ++i) {
+			if (strtol(value, nullptr, 10) == settings_dim_seconds(i)) { profile.dim_delay = i; return true; }
+		}
+		return false;
+	}
 	if (strcmp(field, "night-start") == 0 || strcmp(field, "night-end") == 0) {
 		char *end = nullptr; long hour = strtol(value, &end, 10);
 		if (!*value || *end || hour < 0 || hour > 23) { return false; }
@@ -124,9 +130,9 @@ void show() {
 	Serial.printf("style=%s color=%s mood=%s brightness=%u night-brightness=%u\n",
 		settings_style_name(p.style), settings_color_name(p.color),
 		settings_mood_name(p.mood), p.brightness, p.night_brightness);
-	Serial.printf("dashboard=%s night=%s shake=%s dim=%s unsaved=%s\n",
+	Serial.printf("dashboard=%s night=%s shake=%s dim=%s dim-delay=%u unsaved=%s\n",
 		p.dashboard ? "on" : "off", p.night ? "on" : "off", p.shake ? "on" : "off",
-		p.dim ? "on" : "off", settings_dirty() ? "yes" : "no");
+		p.dim ? "on" : "off", settings_dim_seconds(p.dim_delay), settings_dirty() ? "yes" : "no");
 	Serial.printf("random=%s imu-face=%s flip=%s\n", p.random_faces ? "on" : "off",
 		p.imu_faces ? "on" : "off", p.flipped ? "on" : "off");
 	Serial.printf("face-flow=%s ui-color=%s\n", settings_face_flow_name(p.face_flow), settings_ui_color_name(p.ui_color));

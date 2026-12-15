@@ -228,19 +228,35 @@ appears beside the row while the AMOLED PMU reports a stable charging state.
 ## Local timer
 
 MODE cycles 5 minutes, 15 minutes, Pomodoro, Tea (3 min), Pasta (10 min),
-Break every 30, Custom and Stopwatch, resetting paused. Break every 30 repeats:
-each interval posts one local MOCHI alert (TIME FOR A BREAK / FAI UNA PAUSA)
-with the notification cue and starts the next one; a running break timer does
-not keep the page from returning to Eyes. Custom starts at 10 minutes: while
-paused, tapping the left or right third of the digits card changes it by one
-minute (1-180, shown as - and +); it is RAM-only and resets at reboot.
+Break reminder, Custom and Stopwatch, resetting paused. While paused, tapping
+the left or right third of the digits card (shown as - and +) changes the
+length of the adjustable modes:
+
+| Mode | Step | Range | Default |
+| --- | --- | --- | --- |
+| Custom | 1 min | 1–180 min | 10 min |
+| Pomodoro focus | 5 min | 5–90 min | 25 min; rest is a fifth of the focus, at least 1 min |
+| Break reminder | 5 min | 10–120 min | 30 min |
+
+The MODE button shows the current lengths, for example POMODORO 50/10 or
+PAUSA OGNI 45. All three are RAM-only and reset at reboot.
+
+Pomodoro enters its rest after the focus phase, then stops at DONE; while it
+runs, the label counts completed focus phases this session (FOCUS x2).
+
+The break reminder repeats: each interval posts one local MOCHI alert (TIME FOR
+A BREAK / FAI UNA PAUSA) with the notification cue, and the eyes stay sleepy
+until the break is confirmed. Lifting or shaking Mochi (IMU pickup or shake) or
+tapping the digits card confirms it and restarts the interval from that moment;
+the label reads BREAK! LIFT OR TAP until then. Pickup needs the IMU faces
+option, like eye wake on pickup. A running break timer does not keep the page
+from returning to Eyes.
+
 Stopwatch counts up (ELAPSED / TRASCORSO), switches to H:MM:SS after an hour
-and stops at 99:59:59 as DONE. START/PAUSE
-controls the countdown; tapping the large time does the same, and a **hold**
-anywhere on the timer resets it paused, like RESET. START/PAUSE is a
-full-width 50-pixel accent button; RESET and MODE are 48-pixel buttons beside
-each other, all with matching touch zones. Pomodoro automatically
-enters a five-minute rest after the focus phase, then stops at DONE.
+and stops at 99:59:59 as DONE. START/PAUSE controls the countdown; tapping the
+large time does the same, and a **hold** anywhere on the timer resets it
+paused, like RESET. START/PAUSE is a full-width 50-pixel accent button; RESET
+and MODE are 48-pixel buttons beside each other, all with matching touch zones.
 
 The timer runs while other pages or call overlays are visible and does not need
 BLE. Completion never changes the selected page and is silent by default.

@@ -27,6 +27,11 @@ NVS is NOT encrypted on this development installation. Forget overwrites the
 active record but is not forensic secure erasure of flash wear-leveling pages.
 No eFuses, partition layout or security-boot settings are changed.
 
+When the saved network is out of reach, each connection attempt lasts up to
+20 seconds. The first retry waits one minute, then the wait doubles after each
+miss (2, 4, 8 minutes) up to 15 minutes, so the radio rests away from home. A
+successful link or a saved change resets the wait.
+
 The saved NTP hostname and UTC/Europe-Rome selection are used at connection and
 every six hours (five-minute retry after failures). The same validated main-task
 clock setter is used by manual and automatic attempts. Plain NTP is not
