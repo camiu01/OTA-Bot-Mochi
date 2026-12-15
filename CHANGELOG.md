@@ -8,6 +8,11 @@ Release notes on GitHub hold the full detail for each version.
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-15
+
+> **Settings profile v16.** Older profiles load and migrate on the next SAVE;
+> after saving, an older firmware cannot read the profile and falls back to defaults.
+
 ### Added
 
 - Header: the phone-link dot is now a Bluetooth icon; while charging the battery
@@ -31,6 +36,11 @@ Release notes on GitHub hold the full detail for each version.
 - Battery: an idle-dimmed screen draws 10 frames per second, and Wi-Fi retries
   to an unreachable network back off from 1 to 15 minutes.
 - The Clock page redraws its text 10 times per second instead of every frame.
+
+### Fixed
+
+- Scrolling vertically between Clock and Desk no longer plays the sideways page
+  slide.
 
 ## [1.11.0] - 2026-12-10
 
@@ -238,7 +248,9 @@ See the [release notes](https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v.
 
 See the [release notes](https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.0).
 
-[Unreleased]: https://github.com/camiu01/OTA-Bot-Mochi/compare/v1.10.1...HEAD
+[Unreleased]: https://github.com/camiu01/OTA-Bot-Mochi/compare/v1.12.0...HEAD
+[1.12.0]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.12.0
+[1.11.0]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.11.0
 [1.10.1]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.10.1
 [1.10.0]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.10.0
 [1.9.0]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.9.0
