@@ -220,4 +220,7 @@ void eyes_imu_set_tilt(int16_t tx, int16_t ty);
  */
 void eyes_imu_trigger_shake(uint32_t nowMs);
 
+/** @brief Count pickups and shakes, for main-loop consumers such as the break reminder. @return Wrapping counter. */
+uint16_t eyes_imu_handled();
+
 #endif

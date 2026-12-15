@@ -40,3 +40,5 @@ bool touch_take_pet();
 bool touch_take_pet(int16_t &x, int16_t &y);
 /** @brief Consume one vertical gesture: +1 up, -1 down. @return Scroll direction. */
 int8_t touch_take_scroll();
+/** @brief Where the current or last contact started, for edge gestures. @return Logical Y. */
+int16_t touch_start_y();

@@ -33,6 +33,30 @@ sample the library's initial value may still be shown. ANCS mode is unaffected.
 
 ## Controls
 
+### Quick panel
+
+On Eyes, a downward drag that starts in the top 60 design pixels opens a
+frosted **QUICK SETTINGS / IMPOSTAZIONI RAPIDE** panel: the eyes freeze behind it,
+blurred once on opening and shaded to a quarter of its brightness for contrast, under eight icon tiles in
+the desk-hub grid.
+Petting strokes that start lower on the face are unchanged.
+
+| Tile | Tap |
+| --- | --- |
+| BRIGHTNESS / LUCE | next day level: 5, 10, 20, 30, 50, 70, 90% |
+| NIGHT MODE / NOTTE | manual night on or off |
+| DIM WHEN IDLE / ATTENUA | off, 30 s, 1, 2, 5 min |
+| SOUND / SUONO | master sound on or off |
+| Timer, Settings, Desk, Weather, Music, Drive, Games, Device | open that page |
+
+Toggles change settings in RAM only, like the menu, so Settings shows them as
+unsaved until SAVE. Default tiles are Brightness, Night, Dim, Sound, Timer,
+Settings, Desk and Weather. A **hold** on a tile replaces it with the next
+shortcut not already shown; the layout is saved at once in NVS namespace
+`mochi-quick`, separate from the profile. A swipe up, a horizontal swipe (which
+also changes page) or 15 s without input closes the panel; opening a page closes
+it too.
+
 Android mode adds **Phone tools** as the sixth contextual desk tile. Find,
 camera, alarms, phone battery, reminders, app schedules, hourly forecasts,
 contacts, QR links and explicit app-language association are described in

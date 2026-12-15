@@ -104,7 +104,7 @@ static void migration_tests() {
 	test_profile.assign(bytes, bytes + 8);
 	assert(settings_init() && settings_get().color == 3);
 	assert(decoded.route_large);
-	assert(settings_dirty() && settings_save() && test_profile[0] == 15 && test_profile.size() == SETTINGS_BYTES);
+	assert(settings_dirty() && settings_save() && test_profile[0] == 16 && test_profile.size() == SETTINGS_BYTES);
 	bytes[0] = 2; bytes[6] = 0x32; bytes[7] = 0xA5;
 	for (uint8_t i = 0; i < 7; ++i) { bytes[7] ^= bytes[i]; }
 	assert(settings_decode(bytes, sizeof(bytes), decoded) && decoded.random_faces && decoded.imu_faces && decoded.route_large);
@@ -119,7 +119,7 @@ static void migration_tests() {
 	assert(from_v4.style == 2 && from_v4.color == 3 && from_v4.mood == LOVE && !from_v4.flipped);
 	test_profile.assign(v4, v4 + SETTINGS_V4_BYTES);
 	assert(settings_init() && settings_get().style == 2 && !settings_get().flipped);
-	assert(settings_dirty() && settings_save() && test_profile[0] == 15 && test_profile.size() == SETTINGS_BYTES);
+	assert(settings_dirty() && settings_save() && test_profile[0] == 16 && test_profile.size() == SETTINGS_BYTES);
 	uint8_t v5[SETTINGS_BYTES];
 	CompanionSettings old; old.flipped = true;
 	settings_encode(old, v5);
@@ -153,7 +153,7 @@ static void mood_range_tests() {
 	CompanionSettings legacy; legacy.mood = LOVE;
 	uint8_t legacy_bytes[SETTINGS_BYTES];
 	settings_encode(legacy, legacy_bytes);
-	assert(legacy_bytes[0] == 15);
+	assert(legacy_bytes[0] == 16);
 	CompanionSettings decoded;
 	// Versions ten and eleven share seventeen bytes; ten reserves the OBD bit and scans by default.
 	CompanionSettings no_obd; no_obd.obd_scan = false;
@@ -171,10 +171,10 @@ static void mood_range_tests() {
 	assert(!settings_decode(v10, sizeof(v10), decoded));
 	no_obd.font = UiFont::DmSans;
 	uint8_t v15[SETTINGS_BYTES]; settings_encode(no_obd, v15);
-	assert(v15[0] == 15 && settings_decode(v15, sizeof(v15), decoded) && decoded.ui_color == 0);
+	assert(v15[0] == 16 && settings_decode(v15, sizeof(v15), decoded) && decoded.ui_color == 0);
 	// Retired 25-byte v14 (custom font) still decodes, with the UI color following the eyes.
 	uint8_t v14[SETTINGS_V12_BYTES]; memcpy(v14, v15, 24);
-	v14[0] = 14; v14[24] = 0xA5;
+	v14[0] = 14; v14[23] &= 3; v14[24] = 0xA5;	// v14 has no idle-dim delay bits.
 	for (uint8_t i = 0; i < 24; ++i) { v14[24] ^= v14[i]; }
 	assert(settings_decode(v14, sizeof(v14), decoded) && decoded.ui_color == 0);
 	// v15 keeps a separate interface color and rejects values past the six presets.
@@ -343,11 +343,21 @@ static void menu_tests() {
 	assert(settings_menu_tap(210, 65) == MenuAction::Changed);
 	settings_menu_draw(&gfx);
 	settings_menu_tap(20, 155);
-	assert(settings_get().night);
+	assert(settings_get().dim && settings_get().dim_delay == 0);	// Second Display row: OFF -> 30 S.
 	// DISPLAY keeps brightness controls together; orientation belongs to SENSORS.
-	assert(settings_menu_scroll(1));
+	for (uint8_t i = 0; i < 4; ++i) { assert(settings_menu_scroll(1)); }
 	assert(settings_menu_tap(20, 200) == MenuAction::Changed);
-	assert(settings_get().dim);
+	assert(settings_get().night);	// Manual night is row 6.
+	{	// v16 keeps the delay beside the gauge; v15 profiles mean one minute.
+		CompanionSettings p = settings_get(); p.dim_delay = 3; p.obd_gauge = 2;
+		uint8_t bytes[SETTINGS_BYTES]; settings_encode(p, bytes);
+		CompanionSettings back;
+		assert(bytes[0] == 16 && settings_decode(bytes, sizeof(bytes), back) && back.dim_delay == 3 && back.obd_gauge == 2);
+		bytes[0] = 15; bytes[23] = 2; bytes[25] = 0xA5;
+		for (uint8_t i = 0; i < 25; ++i) { bytes[25] ^= bytes[i]; }
+		assert(settings_decode(bytes, sizeof(bytes), back) && back.dim_delay == 1 && back.obd_gauge == 2);
+		assert(settings_dim_seconds(0) == 30 && settings_dim_seconds(3) == 300 && settings_dim_seconds(9) == 60);
+	}
 	assert(settings_menu_tap(210, 65) == MenuAction::Changed);
 	settings_menu_draw(&gfx);
 	settings_menu_tap(20, 100);

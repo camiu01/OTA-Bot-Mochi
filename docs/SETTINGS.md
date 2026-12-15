@@ -26,29 +26,29 @@ rows. Changes are live in RAM and do not write flash while browsing.
 | LOOK | Color | white, mint, cyan, amber, pink, blue |
 | LOOK | UI color | as eyes (default), white, mint, cyan, amber, pink, blue; accent of buttons, bars and highlights |
 | LOOK | Mood | opens a 2-column grid of all expressions/animated moods, three rows visible at a time; tap a cell, swipe to scroll |
-| DISPLAY | Day level | 5, 10, 20, 30, 50, 70, 90% |
-| DISPLAY | Manual night | off / on; ON overrides the automatic schedule |
-| DISPLAY | Night level | 1, 3, 5, 8, 12, 20% |
-| DISPLAY | Idle dim | off / on |
-| DISPLAY | Auto night | off / on; requires synchronized local time |
+| DISPLAY | Day brightness | 5, 10, 20, 30, 50, 70, 90% |
+| DISPLAY | Dim when idle | off, 30 s, 1 min, 2 min, 5 min; each tap moves to the next value |
+| DISPLAY | Night by schedule | off / on; requires synchronized local time |
 | DISPLAY | Night starts | 00:00-23:00, one-hour steps; default 22:00 |
 | DISPLAY | Night ends | 00:00-23:00, one-hour steps; default 07:00 |
-| DISPLAY | Alert time | 5, 10, 15, 30, 60, 120 s; default 60 |
-| DISPLAY | Back to Eyes | off, 15, 30, 60, 120, 240 s; default 60 |
+| DISPLAY | Night brightness | 1, 3, 5, 8, 12, 20% |
+| DISPLAY | Night mode now | off / on; ON overrides the schedule |
+| DISPLAY | Alert on screen | 5, 10, 15, 30, 60, 120 s; default 60 |
+| DISPLAY | Back to Eyes after | off, 15, 30, 60, 120, 240 s; default 60 |
 | FACES | Animation | Calm / Normal / Playful (USB values `calm` / `dasai` / `playful`) |
 | FACES | Random mood | off / on |
 | FACES | Face flow | return / group of 5 / sequence / continuous |
 | FACES | Face library | enable/exclude faces globally on display or in a temporary local Wi-Fi browser session; see [Face library](FACE_LIBRARY.md) |
 | FACES | Favorites | compact picker containing starred, enabled faces |
 | FACES | Edit favorites | tap cells to toggle `*` stars; an empty list is allowed |
-| SENSORS | IMU mood | off / on |
-| SENSORS | Shake dizzy | off / on |
-| SENSORS | IMU zero | calibrate / keep still / SAVED / FAILED |
+| SENSORS | React to movement | off / on |
+| SENSORS | Shake = dizzy | off / on |
+| SENSORS | Level the sensor | calibrate / keep still / SAVED / FAILED |
 | SENSORS | Auto rotate | on / off, session-only, requires calibration |
-| SENSORS | Screen flip | normal / flipped |
+| SENSORS | Upside down | normal / flipped |
 | SOUND | Sound | off / on |
-| SOUND | Level | 1–30% by USB: LCD PWM duty / AMOLED PCM amplitude, not measured loudness |
-| SOUND | Night mute | on / off |
+| SOUND | Volume | 1–30% by USB: LCD PWM duty / AMOLED PCM amplitude, not measured loudness |
+| SOUND | Mute at night | on / off |
 | SOUND | SD sounds | on / off (AMOLED V2 only); optional recordings from the SD card |
 | SOUND | Sound options | open separate face/timer/alert/ambient/charging switches |
 | SOUND | Test sound | two short bench tones; reports off/night mute/PWM failure |
@@ -204,6 +204,7 @@ set night on
 set dashboard on
 set shake off
 set dim off
+set dim-delay 60
 set random on
 set face-flow group5
 set imu-face on
@@ -385,8 +386,11 @@ tone band (see [Audio and motion](SOUND.md)).
 A hold still opens Settings and a swipe does not also trigger a random face.
 These reactions remain available in dashboard mode, which only calms idle motion.
 
-The full profile is stored as a validated twenty-five-byte NVS blob with a
-checksum. Version twelve stores the OBD page settings and page timings with the
+The full profile is stored as a validated twenty-six-byte NVS blob with a
+checksum. Version sixteen (current) adds the idle-dim delay to version fifteen,
+which added the interface color; version-fifteen profiles keep a one-minute
+delay, and firmware older than this release cannot read version sixteen.
+Twenty-five-byte profiles remain readable. Version twelve stores the OBD page settings and page timings with the
 default font. Version fourteen also stores Inter or DM Sans. Older seventeen-byte
 fork profiles retain the font from versions twelve and thirteen. An older Inter
 build shared its version-eleven flag with OBD scanning, so those profiles use
@@ -407,7 +411,8 @@ partition can remove preferences.
 
 Night mode selects brightness, reduces animation intensity, and mutes audio when
 Night mute is enabled. It does not apply a blue-light filter or detect ambient
-lighting. Optional dimming reduces idle brightness to at most 3%,
+lighting. Optional dimming reduces brightness to at most 3% after the chosen time without
+touch or wake-up events (30 s to 5 min; profiles older than v16 use 1 min),
 and never raises a 1% or 2% night setting. PWM failure is diagnosed over serial;
 the existing GPIO fallback uses full brightness, so check this on the board before
 using night mode in a car.

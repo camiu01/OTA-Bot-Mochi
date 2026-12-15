@@ -26,8 +26,10 @@ void backlight_activity(uint32_t now);
  * @param keep_awake Active route or call.
  */
 void backlight_update(uint32_t now, bool touching, bool keep_awake);
-/** @brief Apply profile brightness. @param percent Validated 1..90 percent. @param dim Idle dimming. */
-void backlight_configure(uint8_t percent, bool dim);
+/** @brief Apply profile brightness. @param percent Validated 1..90 percent. @param dim Idle dimming. @param dim_ms Inactivity before dimming. */
+void backlight_configure(uint8_t percent, bool dim, uint32_t dim_ms);
+/** @brief Whether idle dimming currently lowers the screen, so the loop can draw fewer frames. @param now Timestamp. @return Dimmed. */
+bool backlight_dimmed(uint32_t now);
 /** @brief Read the selected brightness. @return Percent brightness. */
 uint8_t backlight_brightness();
 /** @brief Limit the output brightness (power saver); 100 removes the limit. @param percent Ceiling. */

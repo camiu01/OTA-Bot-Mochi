@@ -115,6 +115,8 @@ int8_t touch_poll(uint32_t now) {
 	return s_swipe.update(touching, x, y, now);
 }
 
+int16_t touch_start_y() { return s_actions.start_y; }
+
 int8_t touch_take_scroll() {
 	int8_t scroll = s_actions.scroll;
 	s_actions.scroll = 0;

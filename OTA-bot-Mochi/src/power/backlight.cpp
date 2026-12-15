@@ -78,14 +78,16 @@ void backlight_update(uint32_t now, bool touching, bool keep_awake) {
 	apply(policy.output(now));
 }
 
-/** @brief Apply validated comfort settings immediately. @param percent Brightness. @param dim Idle policy. */
-void backlight_configure(uint8_t percent, bool dim) {
+/** @brief Apply validated comfort settings immediately. @param percent Brightness. @param dim Idle policy. @param dim_ms Inactivity before dimming. */
+void backlight_configure(uint8_t percent, bool dim, uint32_t dim_ms) {
 	if (percent < 1 || percent > 90) { return; }
 	policy.brightness = percent;
-	policy.dim = dim;
+	policy.dim = dim; policy.dim_ms = dim_ms;
 	policy.last_activity = millis();
 	apply(percent);
 }
+
+bool backlight_dimmed(uint32_t now) { return policy.dimmed(now); }
 
 /** @brief Report configured brightness. @return Percent, or 100 when PWM failed. */
 uint8_t backlight_brightness() { return pwm_ready ? policy.brightness : 100; }

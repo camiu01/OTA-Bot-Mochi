@@ -17,6 +17,7 @@
 #include "../OTA-bot-Mochi/src/settings/settings.h"
 #include "../OTA-bot-Mochi/src/eyes/eyes_api.h"
 #include "../OTA-bot-Mochi/src/play/drive_meter.h"
+#include "../OTA-bot-Mochi/src/ui/quick_panel.h"
 #include <assert.h>
 #include <algorithm>
 #include <iostream>
@@ -52,6 +53,10 @@ static void brightness_tests() {
 	assert(policy.output(100) == 1);
 	policy.update(100000, false, true);
 	assert(policy.output(100000) == 1);
+	BrightnessPolicy quick; quick.dim = true; quick.dim_ms = 30000;
+	assert(!quick.dimmed(29999) && quick.dimmed(30000) && quick.output(30000) == 3);
+	quick.dim = false;
+	assert(!quick.dimmed(600000));
 }
 
 /** @brief Check clock fields and 12/24-hour modes. @param gfx Canvas. @param watch Source. */
@@ -66,14 +71,15 @@ static void clock_tests(Arduino_GFX &gfx, ChronosESP32 &watch) {
 	assert(std::find(gfx.text.begin(), gfx.text.end(), "13") != gfx.text.end());
 	assert(std::find(gfx.text.begin(), gfx.text.end(), "45") != gfx.text.end());
 	assert(!screens_draw(&gfx, watch, UiPage::Clock, 165));
-	watch.seconds = ":31";
-	assert(screens_draw(&gfx, watch, UiPage::Clock, 198));
+	watch.seconds = ":31";	// Clock text refreshes at most every 100 ms.
+	assert(!screens_draw(&gfx, watch, UiPage::Clock, 198));
+	assert(screens_draw(&gfx, watch, UiPage::Clock, 232));
 	watch.hour24 = false;
 	ui_config(watch, CF_HR24, 0, 0);
-	screens_draw(&gfx, watch, UiPage::Clock, 200);
+	screens_draw(&gfx, watch, UiPage::Clock, 233);
 	assert(std::find(gfx.text.begin(), gfx.text.end(), "01") != gfx.text.end());
 	ui_connection(false);
-	screens_draw(&gfx, watch, UiPage::Clock, 231);
+	screens_draw(&gfx, watch, UiPage::Clock, 234);
 	assert(std::find(gfx.text.begin(), gfx.text.end(), "PHONE OFFLINE") != gfx.text.end());
 }
 
@@ -358,6 +364,20 @@ static void timer_tests() {
 	assert(timer.reminders == 1 && timer.running && !timer.finished && timer.remaining == 1800000);
 	timer.tick(1800000 + 3 * 1800000 + 5);	// A long stall fires once, not three times.
 	assert(timer.reminders == 2 && timer.running && timer.remaining == 1799995);
+	assert(timer.due && timer.acknowledge(1800000 + 3 * 1800000 + 10));
+	assert(!timer.due && timer.remaining == 1800000 && !timer.acknowledge(1800000 + 3 * 1800000 + 20));
+	timer.running = false;
+	assert(timer.adjust(-5, 0) && timer.every == 10 * DeskTimer::MINUTE);	// Clamped at 10 min.
+	assert(timer.adjust(3, 0) && timer.every == 25 * DeskTimer::MINUTE && timer.remaining == 1500000);
+	timer.mode = DeskTimer::POMODORO; timer.reset(0);
+	assert(timer.adjust(5, 0) && timer.focus == 50 * DeskTimer::MINUTE && timer.rest() == 10 * DeskTimer::MINUTE);
+	assert(timer.adjust(-20, 0) && timer.focus == 5 * DeskTimer::MINUTE && timer.rest() == DeskTimer::MINUTE);
+	const uint16_t done = timer.sessions;
+	timer.toggle(0); timer.tick(300000);
+	assert(timer.sessions == done + 1 && timer.resting && timer.remaining == 60000 && !timer.adjust(1, 0));
+	timer.mode = 0; timer.reset(0);
+	assert(!timer.adjust(1, 0));
+	timer.mode = DeskTimer::BREAK; timer.every = 30 * DeskTimer::MINUTE;
 	timer.cycle(2000001);
 	assert(timer.mode == DeskTimer::CUSTOM && timer.remaining == 600000);
 	assert(timer.adjust(-20, 0) && timer.custom == DeskTimer::MINUTE);
@@ -485,6 +505,41 @@ static void usage_tests() {
 }
 
 /** @brief Run native regression checks. @return Zero on success. */
+/** @brief Quick panel toggles stay in RAM, pages close it, holds swap and persist tiles, shading halves pixels. */
+static void quick_panel_tests(Arduino_GFX &gfx) {
+	using namespace quick_panel;
+	test_nvs["mochi-quick/slots"] = {0, 0, 1, 2, 3, 4, 5, 6};	// Duplicate: defaults stay.
+	load();
+	assert(state().slot[0] == Item::Brightness && state().slot[7] == Item::Weather);
+	const CompanionSettings before = settings_get();
+	const unsigned writes = test_flash_writes;
+	state().open = true;
+	int16_t x, y; tile(1, x, y);	// NIGHT toggles in RAM and keeps the panel open.
+	assert(tap(x + 4, y + 4) == UiPage::Eyes && settings_get().night != before.night && state().open);
+	assert(test_flash_writes == writes && settings_dirty());
+	tile(0, x, y); tap(x + 4, y + 4);
+	assert(settings_get().brightness > before.brightness || settings_get().brightness == 5);
+	tile(4, x, y);	// TIMER opens its page and closes the panel.
+	assert(tap(x + 4, y + 4) == UiPage::Timer && !state().open);
+	assert(tap(ui_s(120), ui_s(250)) == UiPage::Eyes && slot_at(ui_s(116), ui_s(60)) == -1);
+	assert(hold(x + 4, y + 4) && state().slot[4] == Item::Music);	// Next shortcut not already shown.
+	assert(test_nvs["mochi-quick/slots"][4] == uint8_t(Item::Music));
+	state().loaded = false; state().slot[4] = Item::Timer; load();
+	assert(state().slot[4] == Item::Music);
+	static uint16_t pixels[LCD_WIDTH * LCD_HEIGHT] = {0xFFFF, 0xF800, 0x07E0, 0x0000};
+	shade(pixels);
+	assert(pixels[0] == 0x39E7 && pixels[1] == 0x3800 && pixels[2] == 0x01E0 && pixels[3] == 0);
+	draw(&gfx, nullptr);
+	uint16_t row[LCD_WIDTH];	// A flat line stays flat; a single bright dot spreads to its neighbours.
+	for (uint16_t &p : row) { p = 0x4208; }
+	blur_line(row, LCD_WIDTH, 1, 3);
+	assert(row[0] == 0x4208 && row[LCD_WIDTH - 1] == 0x4208);
+	for (uint16_t &p : row) { p = 0; }
+	row[100] = 0xFFFF; blur_line(row, LCD_WIDTH, 1, 3);
+	assert(row[100] != 0 && row[97] == row[100] && row[96] == 0 && row[100] < 0xFFFF);
+	settings_update(before);
+}
+
 int main() {
 	text_tests();
 	brightness_tests();
@@ -505,6 +560,7 @@ int main() {
 	notification_return_tests();
 	context_tests(gfx, watch);
 	timer_tests();
+	quick_panel_tests(gfx);
 	route_scale_tests();
 	weather_order_tests(watch);
 	locale_tests(gfx, watch);

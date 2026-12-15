@@ -53,6 +53,20 @@ static void persistence() {
 	value = fixture(); strcpy(value.server, "https://pool.ntp.org"); assert(!network_config_valid(value));
 	test_nvs.erase("mochi-net/config"); assert(!network_config_init());
 }
+/** @brief Each further miss doubles the wait (2, 4, 8, then 15 minutes), sparing the radio away from home. */
+static void reconnect_backoff() {
+	assert(network_config_save(fixture()));
+	network_portal(false, false); WiFi.connection = 0;
+	const uint32_t base = 1000000;
+	network_begin(base); const int begins = WiFi.station_begins;
+	tick(base + 20000);	// Miss 1 -> retry after 60 s.
+	tick(base + 79999); assert(WiFi.station_begins == begins);
+	tick(base + 80000); assert(WiFi.station_begins == begins + 1);
+	tick(base + 100000);	// Miss 2 -> retry after 120 s.
+	tick(base + 219999); assert(WiFi.station_begins == begins + 1);
+	tick(base + 220000); assert(WiFi.station_begins == begins + 2);
+	WiFi.connection = WL_CONNECTED; tick(base + 220001); assert(network_connected());	// A link resets the count.
+}
 static void policy() {
 	network_begin(UINT32_MAX - 1000); assert(!ota_status().active && WiFi.mode_value == WIFI_OFF);
 	assert(WiFi.station_begins == 0);
@@ -149,6 +163,6 @@ static void routes() {
 }
 int main() {
 	assert(ui_state_init() && settings_init()); ntp_sync_bind(clock_set);
-	persistence(); policy(); routes();
+	persistence(); policy(); routes(); reconnect_backoff();
 	std::cout << "Saved network integrity, rollover/reconnect, shared NTP, weather cadence/cache, LAN QR/token/Host and atomic web saves passed\n";
 }

@@ -106,19 +106,19 @@ static void charging_header_checks(Arduino_GFX &gfx, ChronosESP32 &watch) {
 	assert(!charging_poll(11000));
 	assert(screens_draw(&gfx, watch, UiPage::Weather, 11000));
 	assert(!screens_draw(&gfx, watch, UiPage::Weather, 11001));
-	int x = ui_s(208), y = ui_s(11);
+	int x = ui_s(208) + ui_s(4), y = ui_s(11);	// Centre of the battery cap at every scale.
 	// The battery glyph is always drawn; only charging switches it to the accent.
-	assert(gfx.pixels[y * gfx.w + x + 2] != UI_ACCENT && gfx.pixels[y * gfx.w + x + 2] != UI_BG);
+	assert(gfx.pixels[y * gfx.w + x] != UI_ACCENT && gfx.pixels[y * gfx.w + x] != UI_BG);
 	assert(charging_poll(11500));
 	assert(screens_draw(&gfx, watch, UiPage::Weather, 11500));
-	assert(gfx.pixels[y * gfx.w + x + 2] == UI_ACCENT);
+	assert(gfx.pixels[y * gfx.w + x] == UI_ACCENT);
 	registers[0x01] = 0;
 	assert(!charging_poll(12000));
 	assert(screens_draw(&gfx, watch, UiPage::Weather, 12500));
 	assert(!charging_poll(12500) && !charging_active());
 	assert(screens_draw(&gfx, watch, UiPage::Weather, 12501));
 	// The battery glyph is always drawn; only charging switches it to the accent.
-	assert(gfx.pixels[y * gfx.w + x + 2] != UI_ACCENT && gfx.pixels[y * gfx.w + x + 2] != UI_BG);
+	assert(gfx.pixels[y * gfx.w + x] != UI_ACCENT && gfx.pixels[y * gfx.w + x] != UI_BG);
 #else
 	(void)gfx; (void)watch;
 	assert(!charging_active());
@@ -488,7 +488,7 @@ static void settings_font_checks(Arduino_GFX &gfx, ChronosESP32 &watch) {
 	if (!ui_font::Supported) { return; }
 	const auto original = settings_get();
 	const auto legacy = test_profile;
-	assert(legacy.size() == SETTINGS_BYTES && legacy[0] == 15 && original.font == UiFont::Default);
+	assert(legacy.size() == SETTINGS_BYTES && legacy[0] == 16 && original.font == UiFont::Default);
 	assert(screens_draw(&gfx, watch, UiPage::Clock, 4000));
 	assert(!gfx.text.empty());
 	const auto default_clock = gfx.pixels;
@@ -504,7 +504,7 @@ static void settings_font_checks(Arduino_GFX &gfx, ChronosESP32 &watch) {
 	settings_menu_draw(&gfx);
 	assert(gfx.pixels != old_pixels);
 	assert(settings_menu_tap(ui_s(60), ui_s(240)) == MenuAction::Changed);
-	assert(test_profile[0] == 15 && settings_init() && settings_get().font == UiFont::Inter);
+	assert(test_profile[0] == 16 && settings_init() && settings_get().font == UiFont::Inter);
 	assert(!settings_dirty());
 	ui_font::bind(&gfx, gfx.pixels.data());
 	const UiPage pages[] = {UiPage::Music, UiPage::Clock, UiPage::Weather, UiPage::Drive, UiPage::Desk, UiPage::Games};
@@ -518,7 +518,7 @@ static void settings_font_checks(Arduino_GFX &gfx, ChronosESP32 &watch) {
 	assert(settings_menu_tap(ui_s(120), ui_s(155)) == MenuAction::Changed);
 	assert(ui_font::active() && settings_get().font == UiFont::DmSans && settings_dirty());
 	assert(settings_menu_tap(ui_s(60), ui_s(240)) == MenuAction::Changed);
-	assert(test_profile[0] == 15 && settings_init() && settings_get().font == UiFont::DmSans && !settings_dirty());
+	assert(test_profile[0] == 16 && settings_init() && settings_get().font == UiFont::DmSans && !settings_dirty());
 	gfx.text.clear();
 	assert(screens_draw(&gfx, watch, UiPage::Clock, 5500) && gfx.text.empty());
 	assert(gfx.pixels != inter_clock && gfx.pixels != default_clock);

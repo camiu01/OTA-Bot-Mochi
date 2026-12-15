@@ -18,7 +18,14 @@ bool ntp_tried = false, weather_tried = false, release_tried = false, changed = 
 uint32_t seen_revision = 0, changed_at = 0, attempt_at = 0, ntp_at = 0, weather_at = 0, release_at = 0;
 const char *status = "unconfigured", *weather_status = "idle", *search_status = "idle";
 WeatherReply locations;
-constexpr uint32_t CONNECT_MS = 20000, RECONNECT_MS = 60000;
+constexpr uint32_t CONNECT_MS = 20000, RECONNECT_MS = 60000, RECONNECT_MAX_MS = 900000;
+uint8_t misses = 0;	/**< Failed attempts in a row; each one doubles the wait, saving the radio when away from home. */
+/** @brief Wait before the next attempt: 1, 2, 4, 8 then 15 minutes. @return Milliseconds. */
+uint32_t reconnect_ms() {
+	const uint8_t shift = misses > 1 ? (misses - 1 < 4 ? misses - 1 : 4) : 0;
+	const uint32_t ms = RECONNECT_MS << shift;
+	return ms < RECONNECT_MAX_MS ? ms : RECONNECT_MAX_MS;
+}
 /** @brief Start one station attempt, preserving only an explicitly opened maintenance AP. */
 void connect(uint32_t now) {
 	attempt_at = now; associating = false; online = false;
@@ -33,7 +40,7 @@ void configure(uint32_t now) {
 	ntp_sync_stop(); WiFi.disconnect(false, true);
 	ui_network_weather_clear();
 	seen_revision = network_config_revision(); changed = false;
-	online = associating = ntp_tried = weather_tried = false;
+	online = associating = ntp_tried = weather_tried = false; misses = 0;
 	weather_status = search_status = "idle"; locations = WeatherReply{};
 	if (network_config().enabled) { connect(now); }
 	else {
@@ -113,16 +120,17 @@ void network_poll(uint32_t now, bool allow_jobs) {
 	ntp_sync_poll(now);
 	if (!network_config().enabled) { return; }
 	if (WiFi.status() == WL_CONNECTED) {
-		if (!online) { online = true; associating = false; ntp_tried = false; status = "connected"; }
+		if (!online) { online = true; associating = false; ntp_tried = false; misses = 0; status = "connected"; }
 		if (allow_jobs) { automatic(now); }
 		return;
 	}
 	if (online) { online = false; associating = false; attempt_at = now; status = "offline"; ntp_sync_stop(); }
 	if (associating && uint32_t(now - attempt_at) >= CONNECT_MS) {
 		associating = false; attempt_at = now; status = "offline";
+		if (misses < 255) { ++misses; }
 		WiFi.disconnect(false, true);
 	}
-	if (!associating && uint32_t(now - attempt_at) >= RECONNECT_MS) { connect(now); }
+	if (!associating && uint32_t(now - attempt_at) >= reconnect_ms()) { connect(now); }
 }
 void network_portal(bool active, bool access_point) {
 	portal_ap = active && access_point;

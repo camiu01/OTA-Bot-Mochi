@@ -92,13 +92,16 @@ void timer_screen(Arduino_GFX *gfx) {
 	else { snprintf(text, sizeof(text), "%02lu:%02lu", seconds / 60, seconds % 60); }
 	// Paused digits stay white: grey looked like an error. The label says what state the timer is in.
 	Text state = watch ? Text::Elapsed : (timer.resting ? Text::Rest : Text::Focus);
-	if (!timer.running) { state = timer.mode == DeskTimer::CUSTOM ? Text::TimerCustomHint : Text::TimerPaused; }
+	if (!timer.running) { state = timer.mode == DeskTimer::CUSTOM ? Text::TimerCustomHint : (timer.adjustable() ? Text::TimerStepHint : Text::TimerPaused); }
 	if (timer.finished) { state = Text::DoneQuiet; }
-	ui_center(gfx, tr(state), 66, 1, timer.finished ? UI_WARM : (timer.running ? UI_MUTED : UI_ACCENT));
+	if (timer.due) { state = Text::BreakDue; }
+	String title = tr(state);
+	if (timer.mode == DeskTimer::POMODORO && timer.running && timer.sessions) { title += " x" + String(timer.sessions); }
+	ui_center(gfx, title, 66, 1, timer.finished || timer.due ? UI_WARM : (timer.running ? UI_MUTED : UI_ACCENT));
 	ui_center(gfx, text, 84, 4, UI_TEXT);
 	if (!watch) {	// Countdown share left in the current phase.
-		uint32_t total = timer.resting ? 300000 : timer.length();
-		if (timer.mode == DeskTimer::CUSTOM && !timer.running) {	// Paused custom timer: side taps set minutes.
+		uint32_t total = timer.resting ? timer.rest() : timer.length();
+		if (timer.adjustable() && !timer.running) {	// Paused adjustable timer: side taps set minutes.
 			ui_label(gfx, "-", ui_s(24), ui_s(92), ui_s(20), 3, UI_ACCENT);
 			ui_label(gfx, "+", LCD_WIDTH - ui_s(42), ui_s(92), ui_s(20), 3, UI_ACCENT);
 		}
@@ -108,7 +111,10 @@ void timer_screen(Arduino_GFX *gfx) {
 	static const Text modes[DeskTimer::MODES] = {Text::Timer5, Text::Timer15, Text::Pomodoro, Text::TimerTea, Text::TimerPasta, Text::TimerBreak, Text::TimerCustom, Text::Stopwatch};
 	button(gfx, 6, 154, 228, tr(timer.running ? Text::Pause : Text::Start), 50, true);
 	button(gfx, 6, 212, bottom.reset_w, tr(Text::Reset), 48);
-	button(gfx, bottom.mode_x, 212, bottom.mode_w, tr(modes[timer.mode]), 48);
+	String mode = tr(modes[timer.mode]);
+	if (timer.mode == DeskTimer::POMODORO) { mode += String(timer.focus / DeskTimer::MINUTE) + "/" + String(timer.rest() / DeskTimer::MINUTE); }
+	if (timer.mode == DeskTimer::BREAK) { mode += String(timer.every / DeskTimer::MINUTE); }
+	button(gfx, bottom.mode_x, 212, bottom.mode_w, mode.c_str(), 48);
 }
 /** @brief Render non-sensitive device information. @param gfx Canvas. @param data Snapshot. */
 void device(Arduino_GFX *gfx, const UiSnapshot &data) {
@@ -226,9 +232,10 @@ UiPage screens_tap(UiPage page, int16_t x, int16_t y, uint32_t now) {
 	}
 	if (page == UiPage::Timer) {
 		// The digits card and START/PAUSE both toggle, so the large time is a target too.
-		// A paused custom timer uses the digits card's outer thirds for -1 / +1 minute.
+		// A pending break is confirmed first; a paused adjustable timer uses the digits card's outer thirds for -/+.
 		bool side = y >= ui_s(56) && y < ui_s(148) && (x < LCD_WIDTH / 3 || x >= LCD_WIDTH * 2 / 3);
-		if (side && view_timer().adjust(x < LCD_WIDTH / 3 ? -1 : 1, now)) { screens_invalidate(); }
+		if (y >= ui_s(56) && y < ui_s(208) && view_timer().acknowledge(now)) { screens_invalidate(); }
+		else if (side && view_timer().adjust(x < LCD_WIDTH / 3 ? -1 : 1, now)) { screens_invalidate(); }
 		else if (y >= ui_s(56) && y < ui_s(208)) { view_timer().toggle(now); screens_invalidate(); }
 		if (y >= ui_s(208) && y < ui_s(262)) {
 			int16_t split = ui_s(timer_row().split);

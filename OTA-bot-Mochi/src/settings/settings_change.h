@@ -32,12 +32,16 @@ uint8_t next_step(const uint8_t (&steps)[6], uint8_t value) {
 /** @brief Edit display comfort and schedule fields in RAM. @param p Candidate. @param index Row. */
 void change_light(CompanionSettings &p, uint8_t index) {
 	if (index == 0) { p.brightness = next_brightness(p.brightness, false); }
-	if (index == 1) { p.night = !p.night; }
-	if (index == 2) { p.night_brightness = next_brightness(p.night_brightness, true); }
-	if (index == 3) { p.dim = !p.dim; }
-	if (index == 4) { p.night_auto = !p.night_auto; }
-	if (index == 5) { p.night_start = next_hour(p.night_start, p.night_end); }
-	if (index == 6) { p.night_end = next_hour(p.night_end, p.night_start); }
+	if (index == 6) { p.night = !p.night; }
+	if (index == 5) { p.night_brightness = next_brightness(p.night_brightness, true); }
+	if (index == 1) {	// OFF -> 30 S -> 1 MIN -> 2 MIN -> 5 MIN -> OFF.
+		if (!p.dim) { p.dim = true; p.dim_delay = 0; }
+		else if (p.dim_delay + 1 < DIM_DELAYS) { ++p.dim_delay; }
+		else { p.dim = false; p.dim_delay = 1; }
+	}
+	if (index == 2) { p.night_auto = !p.night_auto; }
+	if (index == 3) { p.night_start = next_hour(p.night_start, p.night_end); }
+	if (index == 4) { p.night_end = next_hour(p.night_end, p.night_start); }
 	static const uint8_t alerts[] = {5, 10, 15, 30, 60, 120}, homes[] = {0, 15, 30, 60, 120, 240};
 	if (index == 7) { p.alert_seconds = next_step(alerts, p.alert_seconds); }
 	if (index == 8) { p.home_seconds = next_step(homes, p.home_seconds); }
