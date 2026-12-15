@@ -106,19 +106,19 @@ static void charging_header_checks(Arduino_GFX &gfx, ChronosESP32 &watch) {
 	assert(!charging_poll(11000));
 	assert(screens_draw(&gfx, watch, UiPage::Weather, 11000));
 	assert(!screens_draw(&gfx, watch, UiPage::Weather, 11001));
-	int x = ui_s(208), y = ui_s(11);
+	int x = ui_s(208) + ui_s(4), y = ui_s(11);	// Centre of the battery cap at every scale.
 	// The battery glyph is always drawn; only charging switches it to the accent.
-	assert(gfx.pixels[y * gfx.w + x + 2] != UI_ACCENT && gfx.pixels[y * gfx.w + x + 2] != UI_BG);
+	assert(gfx.pixels[y * gfx.w + x] != UI_ACCENT && gfx.pixels[y * gfx.w + x] != UI_BG);
 	assert(charging_poll(11500));
 	assert(screens_draw(&gfx, watch, UiPage::Weather, 11500));
-	assert(gfx.pixels[y * gfx.w + x + 2] == UI_ACCENT);
+	assert(gfx.pixels[y * gfx.w + x] == UI_ACCENT);
 	registers[0x01] = 0;
 	assert(!charging_poll(12000));
 	assert(screens_draw(&gfx, watch, UiPage::Weather, 12500));
 	assert(!charging_poll(12500) && !charging_active());
 	assert(screens_draw(&gfx, watch, UiPage::Weather, 12501));
 	// The battery glyph is always drawn; only charging switches it to the accent.
-	assert(gfx.pixels[y * gfx.w + x + 2] != UI_ACCENT && gfx.pixels[y * gfx.w + x + 2] != UI_BG);
+	assert(gfx.pixels[y * gfx.w + x] != UI_ACCENT && gfx.pixels[y * gfx.w + x] != UI_BG);
 #else
 	(void)gfx; (void)watch;
 	assert(!charging_active());
