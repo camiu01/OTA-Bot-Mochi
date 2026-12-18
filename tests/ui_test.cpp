@@ -339,6 +339,12 @@ static void context_tests(Arduino_GFX &gfx, ChronosESP32 &watch) {
 	AutoPagePolicy policy;
 	UiPageEvents events; events.route_starts = 1; events.route_active = true;
 	assert(policy.update(UiPage::Timer, events, false) == UiPage::Navigation);
+	// With banners, alerts never switch the page; routes still do.
+	AutoPagePolicy banner; banner.open_on_alert = false;
+	UiPageEvents alert; alert.notifications = 1;
+	assert(banner.update(UiPage::Eyes, alert, false, 1000) == UiPage::Eyes);
+	alert.route_starts = 1; alert.route_active = true;
+	assert(banner.update(UiPage::Eyes, alert, false, 2000) == UiPage::Navigation);
 }
 
 /** @brief Timers run independently of phone/pages and handle pause, rollover, and large delays. */
@@ -530,6 +536,12 @@ static void quick_panel_tests(Arduino_GFX &gfx) {
 	shade(pixels);
 	assert(pixels[0] == 0x39E7 && pixels[1] == 0x3800 && pixels[2] == 0x01E0 && pixels[3] == 0);
 	draw(&gfx, nullptr);
+	{	// A flat screen frosts to the same color, shaded to a quarter.
+		static uint16_t screen[size_t(LCD_WIDTH) * LCD_HEIGHT];
+		for (uint16_t &p : screen) { p = 0xFFFF; }
+		frost(screen);
+		assert(screen[0] == 0x39E7 && screen[size_t(LCD_WIDTH) * LCD_HEIGHT - 1] == 0x39E7);
+	}
 	uint16_t row[LCD_WIDTH];	// A flat line stays flat; a single bright dot spreads to its neighbours.
 	for (uint16_t &p : row) { p = 0x4208; }
 	blur_line(row, LCD_WIDTH, 1, 3);

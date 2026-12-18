@@ -15,6 +15,12 @@ inline void lids(Arduino_GFX *gfx, const EyeConfig &cfg, const EyeBox &b) {
 			strip(gfx, b, b.h / 8, true, cfg.bgColor);
 }
 
+/** @brief Dart from side to side with a fast tremble. */
+inline void reactionMotion(bool left, uint32_t phase, float a, float &sx, float &sy, float &dx, float &dy) {
+	(void)left;
+	dx = a * 7 * (sinf(phase * 0.010471976f) > 0 ? 1 : -1); dy = a * 1.5f * sinf(phase * 0.09f); float s = a * 0.05f * sinf(phase * 0.09f); sx += s; sy += s;
+}
+
 /** @brief Immutable panicked face; C++17 named-field initialization. */
 inline constexpr FacePreset preset = [] {
 	FacePreset p;
@@ -24,6 +30,7 @@ inline constexpr FacePreset preset = [] {
 	p.left.heightDelta = 14;
 	p.right.heightDelta = 14;
 	p.lids = lids;
+	p.reactionMotion = reactionMotion;
 	return p;
 }();
 static_assert(face_preset_valid(preset), "Invalid panicked face parameters");

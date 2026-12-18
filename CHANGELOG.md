@@ -8,6 +8,40 @@ Release notes on GitHub hold the full detail for each version.
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-18
+
+### Added
+
+- IMU gestures with IMU faces on: upside down holds a confused face, a knock on
+  the case makes the eyes flinch toward it, and a free fall shows surprise, then
+  dizziness on landing. Off on the drive dashboard. Knocks are read from the
+  sensor FIFO.
+
+### Changed
+
+- Confused now sways and swaps its big eye, Surprised pops wide and blinks
+  twice, and Dizzy spins its crosses.
+- Sixteen tap, double-tap and pet faces that were still now move: Focused
+  scans, Skeptic glances aside, Excited bounces, Star twinkles, Zen breathes,
+  Music grooves, Squish squashes, Derp's eyes wander, and more.
+- Livelier idle eyes: a slow breath, irregular and occasional double blinks,
+  a new look-around gesture, sleepier nights and livelier mornings, and
+  boredom after three minutes alone with yawns and a happy hop on the next
+  touch.
+- Look-alike faces now differ: Frustrated huffs with deeper lids, Melting
+  sags, Side Eye slides aside, Panicked darts and Proud lifts its chin.
+- Alerts show a top banner like new tracks while the eyes are pushed down and
+  blink shut; tapping the banner opens Alerts instead of a forced switch.
+  The gaze springs with a small overshoot, face motions and gestures vary
+  every time (the eyes drift apart and the right one lags a little), affection
+  grows with touches and fades when ignored, the eyes stretch awake after idle dim,
+  and charging or a low battery shows on the face.
+- The web settings page has switches, sliders and color swatches, per-setting
+  reset, search, section chips with change counts, a session countdown, an
+  eye-colored header and a translated device status in cards.
+- The quick panel tiles can be chosen from the web settings page, and the
+  panel opens faster with a lighter blur.
+
 ## [1.12.0] - 2026-12-15
 
 > **Settings profile v16.** Older profiles load and migrate on the next SAVE;
@@ -248,7 +282,8 @@ See the [release notes](https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v.
 
 See the [release notes](https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.0).
 
-[Unreleased]: https://github.com/camiu01/OTA-Bot-Mochi/compare/v1.12.0...HEAD
+[Unreleased]: https://github.com/camiu01/OTA-Bot-Mochi/compare/v1.13.0...HEAD
+[1.13.0]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.13.0
 [1.12.0]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.12.0
 [1.11.0]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.11.0
 [1.10.1]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.10.1

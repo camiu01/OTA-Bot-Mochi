@@ -273,6 +273,7 @@ complaint; the agent did not listen to or test physical audio.
 ## Touch, IMU and settings
 
 - [ ] **Quick panel on hardware** — Needs hardware: on LCD OLD and AMOLED V2, check that a top-edge drag opens it without triggering petting, tile taps and holds, shaded eyes legibility, frame time while open and the 15 s close.
+- [ ] **IMU gestures on hardware** — Needs hardware: on AMOLED V2 and LCD OLD, check upside-down Confused in both mountings and its release, knocks on each side of the case (hit rate at 50 ms polling, no false knocks from taps on the screen or setting it down), a short soft drop with Surprised then Dizzy, and no reactions on the drive dashboard. Native tests only cover synthetic vectors; thresholds are unmeasured.
 - [ ] **Break confirmation by pickup/shake** — Needs hardware: confirm lifting or shaking Mochi acknowledges a due break, and that the sleepy face yields to it.
 - [ ] **Settings labels on device** — Needs hardware: check the longer EN/IT labels (for example REAGISCI AI MOVIMENTI) fit beside their values on both panels.
 

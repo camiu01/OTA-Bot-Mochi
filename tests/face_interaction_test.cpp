@@ -91,7 +91,7 @@ static void spontaneous_gestures() {
 		assert(pose.scaleY > 0.8f && pose.scaleY < 1.3f);
 		life.step(cfg, st, first + 1300, 33, 2, 1, choice);
 		assert(!life.get().busy);
-		// Starting at gesture eight, choice zero wraps to the double blink.
+		// Choice zero always starts another gesture once the idle wait has passed.
 		life.step(cfg, st, first + 20000, 33, 2, 1, 0);
 		assert(life.get().busy);
 		st.tracking = true; st.petUntilMs = first + 22000;
@@ -101,6 +101,56 @@ static void spontaneous_gestures() {
 		life.step(cfg, st, 30000, 33, 0, 1, choice);
 		assert(!life.get().busy && life.get().scaleY == 1);
 	}
+}
+
+/** @brief Breathing, low-energy droop, bored yawns and an excited greeting on the next touch. */
+static void lively_idle() {
+	EyeConfig cfg{}; EyeState st{};
+	EyeLife life; life.step(cfg, st, 0, 0, 1, 1, 7);
+	float low = 2, high = 0;
+	for (uint32_t t = 33; t < 4200; t += 33) {	// Gestures wait at least six seconds.
+		life.step(cfg, st, t, 33, 1, 1, 7);
+		low = fminf(low, life.get().scaleY); high = fmaxf(high, life.get().scaleY);
+	}
+	assert(high - low > 0.03f && low > 0.8f && high < 1.2f);	// Breath plus micro-variation.
+	EyeLife calm; calm.step(cfg, st, 0, 0, 0, 1, 7); calm.step(cfg, st, 1050, 33, 0, 1, 7);
+	assert(calm.get().scaleY == 1);
+	EyeLife sleepy; sleepy.set_energy(0.6f); sleepy.step(cfg, st, 0, 0, 1, 1, 7);
+	sleepy.step(cfg, st, 33, 33, 1, 1, 7);
+	assert(sleepy.get().openL < 0.9f && sleepy.get().openL > 0.8f);
+	// Bored: even choices yawn for 1.5 s; the next touch greets with a hop.
+	EyeLife bored; bored.step(cfg, st, 0, 0, 1, 1, 2);
+	bool yawned = false;
+	for (uint32_t t = 180000; t < 200000; t += 33) {
+		bored.step(cfg, st, t, 33, 1, 1, 2);
+		yawned |= bored.get().busy && bored.get().openL < 0.5f && bored.get().openR < 0.5f;
+	}
+	assert(yawned);
+	st.tracking = true; bored.step(cfg, st, 200000, 33, 1, 1, 2);
+	st.tracking = false; bored.step(cfg, st, 200350, 33, 1, 1, 2);
+	assert(bored.get().y <= -4);
+	bored.step(cfg, st, 201200, 33, 1, 1, 2);
+	assert(bored.get().y > -4);
+	// A notification pushes down and shuts the eyes, then they rise back.
+	EyeLife note; note.step(cfg, st, 0, 0, 0, 1, 3); note.notify(100, 1);
+	note.step(cfg, st, 300, 33, 0, 1, 3);
+	assert(note.get().y >= 10 && note.get().busy);
+	note.step(cfg, st, 460, 33, 0, 1, 3);
+	assert(note.get().openL < 0.2f);
+	note.step(cfg, st, 1100, 33, 0, 1, 3);
+	assert(note.get().y < 2 && note.get().openL > 0.9f);
+	// Waking from dim opens from nearly shut with a stretch.
+	note.wake(2000); note.step(cfg, st, 2050, 33, 0, 1, 3);
+	assert(note.get().openL < 0.3f && note.get().scaleX > 1);
+	// Touches raise affection; long neglect lowers it.
+	EyeLife fond; fond.step(cfg, st, 0, 0, 1, 1, 3);
+	for (int i = 0; i < 5; ++i) {
+		st.tracking = true; fond.step(cfg, st, 100 + i * 200, 33, 1, 1, 3);
+		st.tracking = false; fond.step(cfg, st, 200 + i * 200, 33, 1, 1, 3);
+	}
+	assert(fond.fondness() > 0.75f);
+	for (uint32_t t = 2000; t < 1500000; t += 100) { fond.step(cfg, st, t, 100, 1, 1, 3); }
+	assert(fond.fondness() < 0.1f);
 }
 
 /** @brief All faces randomize whole loops; a late renderer, missing frame or rollover cannot cut them. */
@@ -273,7 +323,7 @@ static void affection_and_wake(int w, int h) {
 int main() {
 	assert(settings_init());
 	rare_play_checks(); touch_play_checks();
-	schedules(); idle_waits(); idle_collision(); interactive_gestures(); emotional_handoffs(); spontaneous_gestures();
+	schedules(); idle_waits(); idle_collision(); interactive_gestures(); emotional_handoffs(); spontaneous_gestures(); lively_idle();
 	for (const auto &panel : {std::pair<int, int>{240, 280}, {368, 448}}) {
 		following(panel.first, panel.second);
 		rendered(panel.first, panel.second);

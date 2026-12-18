@@ -51,5 +51,7 @@ bool settings_favorites_save();
 bool settings_night();
 /** @brief Feed trusted local time on the main task without writing preferences. @param valid Clock synchronized. @param hour Local 24-hour value. */
 void settings_clock(bool valid, uint8_t hour);
+/** @brief Trusted local hour from the main task. @return 0-23, or -1 before the clock is synchronized. */
+int8_t settings_hour();
 /** @brief Apply the session-only phone quiet/sleep schedule without saving preferences. @param active Remote night state. */
 void settings_remote_night(bool active);

@@ -9,6 +9,7 @@
 #include "ota_page.h"
 #include "face_web.h"
 #include "settings_web.h"
+#include "quick_web.h"
 #include "settings_page.h"
 #include "ntp_sync.h"
 #include "network_web.h"
@@ -126,6 +127,8 @@ void settings_routes() {
 	server.on("/status", HTTP_GET, [] {
 		if (settings_authorized()) { server.send(200, "application/json", status_web::json()); }
 	});
+	server.on("/quick", HTTP_GET, [] { if (settings_authorized()) { quick_web::state(server); } });
+	server.on("/quick", HTTP_POST, [] { if (settings_authorized()) { quick_web::save(server); } });
 	server.on("/settings/action", HTTP_POST, [] { if (settings_authorized()) { settings_action(); } });
 	server.on("/ntp", HTTP_GET, [] { if (settings_authorized()) { ntp_state(); } });
 	server.on("/ntp", HTTP_POST, [] { if (settings_authorized()) { ntp_start(); } });

@@ -314,7 +314,21 @@ void eye_reaction_layout(const EyeConfig &cfg, EyeLayout &layout, uint32_t elaps
 	EyeBox *boxes[] = {&layout.left, &layout.right};
 	for (EyeBox *b : boxes) {
 		float sx = 1, sy = 1, dx = 0, dy = 0;
-		eye_reaction_motion(cfg.expression, b->left, elapsed % 3000, a, sx, sy, dx, dy);
+		// Each face entry varies speed, strength and side, so a motion never repeats exactly.
+		float speed = cfg.variationSeed ? 0.8f + 0.4f * face_random(0, 31u, cfg.variationSeed) : 1;
+		float gain = cfg.variationSeed ? 0.75f + 0.5f * face_random(0, 57u, cfg.variationSeed) : 1;
+		const uint32_t seed = cfg.variationSeed, salt = b->left ? 11u : 23u;
+		// The right eye trails by up to 90 ms, so the pair never moves in lockstep.
+		const uint32_t lag = (seed && !b->left) ? uint32_t(90 * face_random(0, 73u, seed)) : 0;
+		const uint32_t t = elapsed > lag ? elapsed - lag : 0;
+		eye_reaction_motion(cfg.expression, b->left, uint32_t(t * speed) % 3000, a * gain, sx, sy, dx, dy);
+		if (seed & 64) { dx = -dx; }
+		if (seed) {	// Slow drift and a faint breath of the shape, different for each eye.
+			dx += (face_smooth_random(elapsed, 420, salt, seed) - 0.5f) * 5 * a;
+			dy += (face_smooth_random(elapsed, 510, salt + 5, seed) - 0.5f) * 4 * a;
+			const float breath = (face_smooth_random(elapsed, 640, salt + 9, seed) - 0.5f) * 0.07f * a;
+			sx *= 1 + breath; sy *= 1 - breath;
+		}
 		int16_t cx = b->x + b->w / 2, cy = b->y + b->h / 2;
 		b->w = eye_limit(int16_t(b->w * sx), 6, cfg.screenW);
 		b->h = eye_limit(int16_t(b->h * sy), 4, cfg.screenH);
