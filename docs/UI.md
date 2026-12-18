@@ -37,8 +37,9 @@ sample the library's initial value may still be shown. ANCS mode is unaffected.
 
 On Eyes, a downward drag that starts in the top 60 design pixels opens a
 frosted **QUICK SETTINGS / IMPOSTAZIONI RAPIDE** panel: the eyes freeze behind it,
-blurred once on opening and shaded to a quarter of its brightness for contrast, under eight icon tiles in
-the desk-hub grid.
+blurred once on opening (from a quarter-size copy, so it opens at once) and
+shaded to a quarter of its brightness, under eight icon tiles in the desk-hub
+grid. The tiles are also chosen from the web settings page (Quick panel).
 Petting strokes that start lower on the face are unchanged.
 
 | Tile | Tap |
@@ -130,7 +131,17 @@ droop slightly and gesture less often (delays divided by 0.6), from 7:00 to
 11:00 they are livelier (divided by 1.15). After three minutes without a touch
 Mochi is bored: gestures come twice as often and half of them are 1.5 s yawns;
 the next touch greets with a 0.7 s hop. Automatic blinks come every 1.5–6 s,
-one in five followed by a quick second blink.
+one in five followed by a quick second blink, and the eyes squash slightly
+wider while closing. The gaze follows its target on a spring, with a small
+overshoot. Every face entry varies its motion's speed (80–120%), strength
+(75–125%) and side, and each idle gesture plays at 70–130% strength, so nothing
+repeats exactly.
+Affection (RAM only, starting at one half) rises with each touch and with
+petting and fades over about ten minutes alone: above 70% the eyes stand a
+little taller and one gesture in three is a hop; below 30% they droop, sink and
+gesture half as often again. When the screen wakes from idle dim the eyes
+stretch open over one second. Plugging in a charger shows Happy for 2.5 s, and
+while the battery saver is on (15% or less) the eyes are as tired as at night.
 Ordinary face handoffs use one blink: sad/tired eyes reopen more slowly within
 the same 320-ms handoff, surprised eyes open decisively and happy eyes gently
 stretch as they reopen. An overlapping automatic blink is consumed, not replayed.
@@ -205,6 +216,10 @@ actions. Calm disables them; dashboard/night reduce their intensity.
   HOLD: PLAY/PAUSE hint; Weather shows SWIPE DOWN: DETAILS at the bottom.
 - Music shows five bouncing color bars while playing; a new title shows a 3 s
   banner over the header on any page except Music.
+- A new alert shows the same 3 s banner with a bell, its title and message, on
+  any page except Alerts and during a call. Meanwhile the eyes are pushed down,
+  blink shut and rise back (0.9 s, to a random side). Alerts never open on
+  their own: tap the banner to open them; the unread badge still counts.
 - Route shows a bar under the turn that fills as the next turn approaches (when
   the phone sends a distance such as "350 m"), and an ARRIVED card for 20 s after
   a route of at least a minute ends.

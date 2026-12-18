@@ -131,6 +131,26 @@ static void lively_idle() {
 	assert(bored.get().y <= -4);
 	bored.step(cfg, st, 201200, 33, 1, 1, 2);
 	assert(bored.get().y > -4);
+	// A notification pushes down and shuts the eyes, then they rise back.
+	EyeLife note; note.step(cfg, st, 0, 0, 0, 1, 3); note.notify(100, 1);
+	note.step(cfg, st, 300, 33, 0, 1, 3);
+	assert(note.get().y >= 10 && note.get().busy);
+	note.step(cfg, st, 460, 33, 0, 1, 3);
+	assert(note.get().openL < 0.2f);
+	note.step(cfg, st, 1100, 33, 0, 1, 3);
+	assert(note.get().y < 2 && note.get().openL > 0.9f);
+	// Waking from dim opens from nearly shut with a stretch.
+	note.wake(2000); note.step(cfg, st, 2050, 33, 0, 1, 3);
+	assert(note.get().openL < 0.3f && note.get().scaleX > 1);
+	// Touches raise affection; long neglect lowers it.
+	EyeLife fond; fond.step(cfg, st, 0, 0, 1, 1, 3);
+	for (int i = 0; i < 5; ++i) {
+		st.tracking = true; fond.step(cfg, st, 100 + i * 200, 33, 1, 1, 3);
+		st.tracking = false; fond.step(cfg, st, 200 + i * 200, 33, 1, 1, 3);
+	}
+	assert(fond.fondness() > 0.75f);
+	for (uint32_t t = 2000; t < 1500000; t += 100) { fond.step(cfg, st, t, 100, 1, 1, 3); }
+	assert(fond.fondness() < 0.1f);
 }
 
 /** @brief All faces randomize whole loops; a late renderer, missing frame or rollover cannot cut them. */

@@ -38,9 +38,57 @@ class EyeLife {
 	uint32_t covered_blink_at = 0;
 	bool covered_blink = false;
 	int8_t lean = 1;
-	uint32_t touch_at = 0, excite_at = 0;
-	bool exciting = false;
-	float energy = 1;
+	uint32_t touch_at = 0, excite_at = 0, notify_at = 0, wake_at = 0;
+	bool exciting = false, notifying = false, waking_up = false, fond_touch = false;
+	float energy = 1, affection = 0.5f, velX = 0, velY = 0, gesture_gain = 1;
+	int8_t notify_side = 1;
+	/** @brief Spring the gaze toward its target: quick, with a small overshoot. */
+	void spring(const EyeState &st, uint32_t dt) {
+		float tx = st.saccadeX + (st.tracking ? 0 : st.tiltX);
+		float ty = st.saccadeY + (st.tracking ? 0 : st.tiltY + st.floatY);
+		for (uint32_t left = dt > 100 ? 100 : dt; left;) {
+			uint32_t h = left > 8 ? 8 : left; left -= h;
+			velX += ((tx - gazeX) * 0.0009f - velX * 0.03f) * h; gazeX += velX * h;
+			velY += ((ty - gazeY) * 0.0009f - velY * 0.03f) * h; gazeY += velY * h;
+		}
+		frame.x = int16_t(gazeX); frame.y = int16_t(gazeY);
+	}
+	/** @brief Affection rises with touches and petting and fades over about ten minutes alone. */
+	void attach(const EyeState &st, uint32_t now, uint32_t dt, uint8_t mode) {
+		bool pet = st.petUntilMs && int32_t(st.petUntilMs - now) > 0;
+		if (st.tracking && !fond_touch) { affection += 0.06f; }
+		fond_touch = st.tracking;
+		affection += (pet ? 0.00015f : 0) * dt - 0.0000008f * dt;
+		affection = affection < 0 ? 0 : (affection > 1 ? 1 : affection);
+		if (!mode) { return; }
+		if (affection > 0.7f) { frame.scaleY += (affection - 0.7f) * 0.1f; }
+		if (affection < 0.3f) {
+			float sad = 0.3f - affection;
+			frame.openL *= 1 - sad * 0.5f; frame.openR *= 1 - sad * 0.5f; frame.y += int16_t(sad * 12);
+		}
+	}
+	/** @brief A notification pushes the eyes down, closes them, then lets them rise back. */
+	bool notified(uint32_t now) {
+		if (!notifying) { return false; }
+		float p = float(uint32_t(now - notify_at)) / 900;
+		if (p >= 1) { notifying = false; return false; }
+		float low = p < 0.25f ? ease(p / 0.25f) : (p < 0.55f ? 1 : 1 - ease((p - 0.55f) / 0.45f));
+		frame.y += int16_t(low * 12); frame.x += int16_t(low * 3 * notify_side);
+		frame.scaleY -= low * 0.12f; frame.scaleX += low * 0.08f;
+		float shut = p >= 0.25f && p < 0.6f ? sinf(3.14159265f * (p - 0.25f) / 0.35f) : 0;
+		frame.openL *= 1 - shut; frame.openR *= 1 - shut;
+		return true;
+	}
+	/** @brief Open from nearly closed with a stretch when the screen wakes. */
+	bool woken(uint32_t now) {
+		if (!waking_up) { return false; }
+		float p = float(uint32_t(now - wake_at)) / 1000;
+		if (p >= 1) { waking_up = false; return false; }
+		float open = 0.15f + 0.85f * ease(p / 0.7f), stretch = sinf(3.14159265f * p);
+		frame.openL *= open; frame.openR *= open;
+		frame.scaleX += stretch * 0.1f; frame.scaleY -= stretch * 0.05f; frame.y -= int16_t(stretch * 3);
+		return true;
+	}
 	/** @brief Bored after three minutes without a touch. */
 	bool bored(uint32_t now) const { return uint32_t(now - touch_at) >= 180000; }
 	/**
@@ -53,7 +101,8 @@ class EyeLife {
 			touch_at = now;
 		}
 		if (!mode) { exciting = false; return; }
-		float breath = sinf(float(now % 4200) * 0.0014959965f) * 0.02f * amount;
+		uint32_t period = 3600 + frame.variationSeed % 1200;	// A different breath for every face entry.
+		float breath = sinf(float(now % period) * 6.2831853f / period) * 0.02f * amount;
 		frame.scaleY += breath; frame.scaleX += breath * 0.4f;
 		if (energy < 1) { frame.openL *= 0.7f + 0.3f * energy; frame.openR *= 0.7f + 0.3f * energy; }
 		if (!exciting) { return; }
@@ -64,11 +113,13 @@ class EyeLife {
 	}
 	/** @brief Pick the next spontaneous gesture: yawns when bored, faster with energy. */
 	void next_gesture(uint32_t now, uint8_t mode, float amount, uint32_t choice) {
-		bool yawn = bored(now) && choice % 2 == 0;
-		gesture = yawn ? 10 : (gesture + 1 + choice % 9) % 10;
+		bool yawn = bored(now) && choice % 2 == 0, bouncy = affection > 0.7f && choice % 3 == 0;
+		gesture = yawn ? 10 : (bouncy ? 5 : (gesture + 1 + choice % 9) % 10);
+		gesture_gain = 0.7f + float(choice / 7 % 61) / 100;	// Each gesture between 70% and 130% strength.
 		sign = choice & 1 ? 1 : -1; gesture_at = idle_at = now; gesturing = true;
 		gesture_duration = yawn ? 1500 : 700 + choice % 501;
 		float delay = float((mode == 2 ? 3000 : 6000) + choice % 7001 + (amount < 0.8f ? 5000 : 0)) / energy;
+		if (affection < 0.3f) { delay *= 1.5f; }
 		idle_delay = uint32_t(bored(now) ? delay / 2 : delay);
 	}
 	/** @brief Scenes and symbols own their entry, opening and pose. */
@@ -222,15 +273,21 @@ public:
 	void reset() { *this = EyeLife{}; }
 	/** @brief Set time-of-day liveliness: below 1 sleepier and slower, above 1 livelier. @param value Energy. */
 	void set_energy(float value) { energy = value < 0.3f ? 0.3f : value; }
+	/** @brief React to a phone notification. @param now Time. @param side Random push direction. */
+	void notify(uint32_t now, int8_t side) { notifying = true; notify_at = now; notify_side = side < 0 ? -1 : 1; }
+	/** @brief Stretch open after the screen wakes from idle dim. @param now Time. */
+	void wake(uint32_t now) { waking_up = true; wake_at = now; }
+	/** @brief Affection 0..1, in RAM only. @return Level. */
+	float fondness() const { return affection; }
 	/** @brief Access a read-only visual pose. @return Frame. */
 	const EyeLifeFrame &get() const { return frame; }
 	/** @brief Advance without drawing or I/O. @param cfg Target. @param st Raw gaze/blink. @param now Time. @param dt Bounded delta. @param mode Calm/Dasai/playful. @param amount Intensity. @param choice Random input. @param allow_idle Start idle gestures unless a handoff is due. @param motion Enable tilt feedback. */
 	void step(const EyeConfig &cfg, const EyeState &st, uint32_t now, uint32_t dt,
 		uint8_t mode, float amount, uint32_t choice, bool allow_idle = true, bool motion = false) {
 		if (!frame.active || style != cfg.style) {
-			float kept = energy;
+			float kept = energy, fond = affection;
 			reset(); frame.active = true; style = cfg.style; frame.expression = target = cfg.expression; idle_at = touch_at = now;
-			energy = kept;
+			energy = kept; affection = fond;
 			frame.variationSeed = choice ? choice : 1; variation_at = now;
 			arm_idle(now, choice, mode, amount);
 		}
@@ -242,10 +299,7 @@ public:
 		}
 		frame.variationAmount = mode ? amount : 0;
 		frame.openL = frame.openR = frame.scaleX = frame.scaleY = 1;
-		float alpha = float(dt > 100 ? 100 : dt) / (80 + float(dt > 100 ? 100 : dt));
-		gazeX += (st.saccadeX + (st.tracking ? 0 : st.tiltX) - gazeX) * alpha;
-		gazeY += (st.saccadeY + (st.tracking ? 0 : st.tiltY + st.floatY) - gazeY) * alpha;
-		frame.x = int16_t(gazeX); frame.y = int16_t(gazeY);
+		spring(st, dt);
 		if (changing) { transition(now, mode ? amount : 0); }
 		if (!st.blinking || st.blinkStartMs != covered_blink_at) { covered_blink = false; }
 		if (changing && st.blinking) { covered_blink = true; covered_blink_at = st.blinkStartMs; }
@@ -253,8 +307,11 @@ public:
 			float p = float(uint32_t(now - st.blinkStartMs)) / (st.blinkDurMs ? st.blinkDurMs : 1);
 			float open = p < 1 ? 1 - sinf(3.14159265f * p) : 1;
 			frame.openL *= open; frame.openR *= open;
+			frame.scaleX += (1 - open) * 0.05f;	// Squash a little wider while closing.
 		}
 		bool responding = feedback(st, now, dt);
+		responding = notified(now) || responding;
+		responding = woken(now) || responding;
 		bool playful = mode && !responding && !st.dizzyUntilMs && ordinary(frame.expression) && ordinary(cfg.expression);
 		bool expressive = playful && !changing;
 		responding = interact(st, now, amount, expressive, motion) || responding;
@@ -264,9 +321,10 @@ public:
 		if (expressive && allow_idle && !st.tracking && !responding && !gesturing && uint32_t(now - idle_at) >= idle_delay) {
 			next_gesture(now, mode, amount, choice);
 		}
-		if (gesturing && !changing) { pose(now, amount); }
+		if (gesturing && !changing) { pose(now, amount * gesture_gain); }
 		vary(now, cfg.asym != 0, st.tracking);
 		alive(st, now, mode, amount);
+		attach(st, now, dt, mode);
 		frame.x += frame.play.x; frame.y += frame.play.y;
 		frame.openL *= frame.play.openL; frame.openR *= frame.play.openR;
 		frame.busy = changing || gesturing || responding;
@@ -279,3 +337,9 @@ void eyes_life_reset();
 void eyes_life_step(uint32_t now, uint32_t dt);
 /** @brief Read current visual pose. @return Frame. */
 const EyeLifeFrame &eyes_life_frame();
+/** @brief Push the eyes down and blink them shut for a new phone notification. @param now Time. */
+void eyes_life_notify(uint32_t now);
+/** @brief Stretch the eyes open after the screen wakes from idle dim. @param now Time. */
+void eyes_life_wake(uint32_t now);
+/** @brief Make the eyes sleepier while the battery is low. @param low Power saver active. */
+void eyes_life_battery(bool low);

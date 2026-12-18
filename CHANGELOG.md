@@ -28,6 +28,17 @@ Release notes on GitHub hold the full detail for each version.
   touch.
 - Look-alike faces now differ: Frustrated huffs with deeper lids, Melting
   sags, Side Eye slides aside, Panicked darts and Proud lifts its chin.
+- Alerts show a top banner like new tracks while the eyes are pushed down and
+  blink shut; tapping the banner opens Alerts instead of a forced switch.
+  The gaze springs with a small overshoot, face motions and gestures vary
+  every time (the eyes drift apart and the right one lags a little), affection
+  grows with touches and fades when ignored, the eyes stretch awake after idle dim,
+  and charging or a low battery shows on the face.
+- The web settings page has switches, sliders and color swatches, per-setting
+  reset, search, section chips with change counts, a session countdown, an
+  eye-colored header and a translated device status in cards.
+- The quick panel tiles can be chosen from the web settings page, and the
+  panel opens faster with a lighter blur.
 
 ## [1.12.0] - 2026-12-15
 
