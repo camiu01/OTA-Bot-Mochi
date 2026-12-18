@@ -120,8 +120,17 @@ and sequence modes retain randomized whole-loop dwell, not arbitrary
 mid-animation deadlines. The first idle wait is randomized too. Handoffs wait
 for the displayed loop to finish, including the entry blink and any idle gesture.
 Idle gestures have random initial and repeat delays rather than a fixed first beat.
-The nine spontaneous gestures include a double blink, wink, sideways peek,
-soft squint, stretch, single nod, double nod, searching glance and curious lean.
+The ten spontaneous gestures include a double blink, wink, sideways peek,
+soft squint, stretch, single nod, double nod, searching glance, curious lean and
+a look around; they repeat every 6–13 s in Dasai and 3–10 s in Playful (5 s
+more at low intensity).
+In Dasai and Playful the eyes also breathe with a slow 4.2 s, 2% swell. Time of
+day sets their energy once the clock is synchronized: from 22:00 to 7:00 they
+droop slightly and gesture less often (delays divided by 0.6), from 7:00 to
+11:00 they are livelier (divided by 1.15). After three minutes without a touch
+Mochi is bored: gestures come twice as often and half of them are 1.5 s yawns;
+the next touch greets with a 0.7 s hop. Automatic blinks come every 1.5–6 s,
+one in five followed by a quick second blink.
 Ordinary face handoffs use one blink: sad/tired eyes reopen more slowly within
 the same 320-ms handoff, surprised eyes open decisively and happy eyes gently
 stretch as they reopen. An overlapping automatic blink is consumed, not replayed.

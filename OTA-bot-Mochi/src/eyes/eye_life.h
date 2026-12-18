@@ -38,6 +38,39 @@ class EyeLife {
 	uint32_t covered_blink_at = 0;
 	bool covered_blink = false;
 	int8_t lean = 1;
+	uint32_t touch_at = 0, excite_at = 0;
+	bool exciting = false;
+	float energy = 1;
+	/** @brief Bored after three minutes without a touch. */
+	bool bored(uint32_t now) const { return uint32_t(now - touch_at) >= 180000; }
+	/**
+	 * @brief Breathe, droop with low energy, and greet the first touch after boredom.
+	 * Calm mode keeps only the greeting-free still pose.
+	 */
+	void alive(const EyeState &st, uint32_t now, uint8_t mode, float amount) {
+		if (st.tracking) {
+			if (bored(now)) { exciting = true; excite_at = now; }
+			touch_at = now;
+		}
+		if (!mode) { exciting = false; return; }
+		float breath = sinf(float(now % 4200) * 0.0014959965f) * 0.02f * amount;
+		frame.scaleY += breath; frame.scaleX += breath * 0.4f;
+		if (energy < 1) { frame.openL *= 0.7f + 0.3f * energy; frame.openR *= 0.7f + 0.3f * energy; }
+		if (!exciting) { return; }
+		float p = float(uint32_t(now - excite_at)) / 700;
+		if (p >= 1) { exciting = false; return; }
+		float wave = sinf(3.14159265f * p) * amount;
+		frame.y -= int16_t(wave * 6); frame.scaleY += wave * 0.1f; frame.scaleX -= wave * 0.04f;
+	}
+	/** @brief Pick the next spontaneous gesture: yawns when bored, faster with energy. */
+	void next_gesture(uint32_t now, uint8_t mode, float amount, uint32_t choice) {
+		bool yawn = bored(now) && choice % 2 == 0;
+		gesture = yawn ? 10 : (gesture + 1 + choice % 9) % 10;
+		sign = choice & 1 ? 1 : -1; gesture_at = idle_at = now; gesturing = true;
+		gesture_duration = yawn ? 1500 : 700 + choice % 501;
+		float delay = float((mode == 2 ? 3000 : 6000) + choice % 7001 + (amount < 0.8f ? 5000 : 0)) / energy;
+		idle_delay = uint32_t(bored(now) ? delay / 2 : delay);
+	}
 	/** @brief Scenes and symbols own their entry, opening and pose. */
 	static bool ordinary(Expression expression) {
 		const auto *p = face_preset(expression);
@@ -151,6 +184,13 @@ class EyeLife {
 				frame.y -= int16_t(wave * 2 * amount);
 				if (sign > 0) { frame.openR *= 1 - wave * 0.32f; }
 				else { frame.openL *= 1 - wave * 0.32f; } break;
+			case 9:	// Look around: one side, then the other.
+				frame.x += int16_t(sinf(p * 6.2831853f) * 10 * sign * amount);
+				frame.y -= int16_t(wave * 2 * amount); break;
+			case 10:	// Yawn: squeeze shut while stretching tall.
+				frame.openL *= 1 - wave * 0.7f; frame.openR *= 1 - wave * 0.7f;
+				frame.scaleX += wave * 0.08f * amount; frame.scaleY += wave * 0.06f * amount;
+				frame.y += int16_t(wave * 3 * amount); break;
 		}
 	}
 	/** @brief Smooth per-entry micro-movements; preserve Calm and the explicit symmetry setting. */
@@ -180,13 +220,17 @@ class EyeLife {
 public:
 	/** @brief Reset on initialization. */
 	void reset() { *this = EyeLife{}; }
+	/** @brief Set time-of-day liveliness: below 1 sleepier and slower, above 1 livelier. @param value Energy. */
+	void set_energy(float value) { energy = value < 0.3f ? 0.3f : value; }
 	/** @brief Access a read-only visual pose. @return Frame. */
 	const EyeLifeFrame &get() const { return frame; }
 	/** @brief Advance without drawing or I/O. @param cfg Target. @param st Raw gaze/blink. @param now Time. @param dt Bounded delta. @param mode Calm/Dasai/playful. @param amount Intensity. @param choice Random input. @param allow_idle Start idle gestures unless a handoff is due. @param motion Enable tilt feedback. */
 	void step(const EyeConfig &cfg, const EyeState &st, uint32_t now, uint32_t dt,
 		uint8_t mode, float amount, uint32_t choice, bool allow_idle = true, bool motion = false) {
 		if (!frame.active || style != cfg.style) {
-			reset(); frame.active = true; style = cfg.style; frame.expression = target = cfg.expression; idle_at = now;
+			float kept = energy;
+			reset(); frame.active = true; style = cfg.style; frame.expression = target = cfg.expression; idle_at = touch_at = now;
+			energy = kept;
 			frame.variationSeed = choice ? choice : 1; variation_at = now;
 			arm_idle(now, choice, mode, amount);
 		}
@@ -218,13 +262,11 @@ public:
 		responding = responding || frame.play.busy;
 		if (!expressive || st.tracking || responding) { gesturing = false; idle_at = now; }
 		if (expressive && allow_idle && !st.tracking && !responding && !gesturing && uint32_t(now - idle_at) >= idle_delay) {
-			gesture = (gesture + 1 + choice % 8) % 9;
-			sign = choice & 1 ? 1 : -1; gesture_at = idle_at = now; gesturing = true;
-			gesture_duration = 700 + choice % 501;
-			idle_delay = (mode == 2 ? 4000 : 7000) + choice % 10001 + (amount < 0.8f ? 6000 : 0);
+			next_gesture(now, mode, amount, choice);
 		}
 		if (gesturing && !changing) { pose(now, amount); }
 		vary(now, cfg.asym != 0, st.tracking);
+		alive(st, now, mode, amount);
 		frame.x += frame.play.x; frame.y += frame.play.y;
 		frame.openL *= frame.play.openL; frame.openR *= frame.play.openR;
 		frame.busy = changing || gesturing || responding;

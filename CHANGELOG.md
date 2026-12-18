@@ -19,6 +19,15 @@ Release notes on GitHub hold the full detail for each version.
 
 - Confused now sways and swaps its big eye, Surprised pops wide and blinks
   twice, and Dizzy spins its crosses.
+- Sixteen tap, double-tap and pet faces that were still now move: Focused
+  scans, Skeptic glances aside, Excited bounces, Star twinkles, Zen breathes,
+  Music grooves, Squish squashes, Derp's eyes wander, and more.
+- Livelier idle eyes: a slow breath, irregular and occasional double blinks,
+  a new look-around gesture, sleepier nights and livelier mornings, and
+  boredom after three minutes alone with yawns and a happy hop on the next
+  touch.
+- Look-alike faces now differ: Frustrated huffs with deeper lids, Melting
+  sags, Side Eye slides aside, Panicked darts and Proud lifts its chin.
 
 ## [1.12.0] - 2026-12-15
 
