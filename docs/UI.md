@@ -230,6 +230,22 @@ actions. Calm disables them; dashboard/night reduce their intensity.
   expression, changing saved preferences or adding sound. Live contact,
   affection and Dizzy take priority; full-screen scenes retain their origin.
   This is a conservative motion heuristic, not proof that the robot was lifted.
+- With IMU faces enabled and the drive dashboard and dice hidden, three more
+  gestures react (`imu_gesture_policy.h`):
+  - **Upside down**: gravity opposite the last rest pose for 0.7 s shows
+    Confused (Derp if Confused is excluded) until the robot is turned back, or
+    for at most four seconds, after which the new pose counts as rest. It uses
+    the board frame, so auto rotate does not cancel it.
+  - **Knock**: from the sensor FIFO (125 Hz), a jolt of 0.8 g or more lasting
+    at most six samples after 0.5 s of quiet, confirmed within 0.4 s once the
+    robot is calm again in its rest pose, makes the eyes flinch (Squeezed for
+    0.45 s while glancing away, then a look toward the knocked side), with a
+    1.5 s cooldown. Screen touches, handling and setting
+    it down do not count. Without the FIFO, a 0.15–1.2 g jolt that settles by
+    the next 50 ms sample is used instead.
+  - **Free fall**: under 0.3 g for 80 ms shows Surprised; a landing above 1.4 g
+    within one second turns into Dizzy.
+  Excluded faces are skipped; these are heuristics, not crash or drop detection.
 - Double-tap quickly on Eyes for a playful face from a separate excited/star
   pool, with the same glance toward your finger. Dizzy keeps priority.
 - Stroke vertically in either direction on Eyes to pet Mochi: a single

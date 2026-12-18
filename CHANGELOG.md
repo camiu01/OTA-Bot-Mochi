@@ -8,6 +8,18 @@ Release notes on GitHub hold the full detail for each version.
 
 ## [Unreleased]
 
+### Added
+
+- IMU gestures with IMU faces on: upside down holds a confused face, a knock on
+  the case makes the eyes flinch toward it, and a free fall shows surprise, then
+  dizziness on landing. Off on the drive dashboard. Knocks are read from the
+  sensor FIFO.
+
+### Changed
+
+- Confused now sways and swaps its big eye, Surprised pops wide and blinks
+  twice, and Dizzy spins its crosses.
+
 ## [1.12.0] - 2026-12-15
 
 > **Settings profile v16.** Older profiles load and migrate on the next SAVE;

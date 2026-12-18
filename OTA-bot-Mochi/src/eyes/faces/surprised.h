@@ -14,7 +14,10 @@ inline void reactionMotion(bool left, uint32_t phase, float a, float &sx, float 
 	(void)left; (void)phase; (void)a; (void)sx; (void)sy; (void)dx; (void)dy;
 	constexpr Expression expr = SURPRISED; (void)expr;
 	float wave = sinf(phase * 0.0062831853f); (void)wave;
-	sx += a * 0.12f; sy += a * 0.15f; dy = -a * 5;
+	// Pop past full size on the way in, then blink twice.
+	float pop = phase >= 300 && phase < 700 ? sinf((phase - 300) * 0.0078539816f) * 0.25f : 0;
+	sx += a * 0.12f + pop; sy += a * 0.15f + pop; dy = -a * 5;
+	if ((phase >= 1300 && phase < 1390) || (phase >= 1480 && phase < 1570)) { sy *= 0.12f; }
 }
 
 /** @brief Immutable surprised face; C++17 named-field initialization. */

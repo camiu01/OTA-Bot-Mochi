@@ -35,6 +35,10 @@ void eyes_faces_greet(uint32_t now);
 void eyes_faces_step(uint32_t now);
 /** @brief Hold a tired face while a break is due, without touching the selected mood. @param tired Break pending. */
 void eyes_faces_tired(bool tired);
+/** @brief Show an allowed face until a deadline, above automatic moods; refresh to keep it. @param face Face. @param until Expiry timestamp. */
+void eyes_faces_hold(Expression face, uint32_t until);
+/** @brief Flinch at a knock: squeeze, glance away, then look toward the knock. @param now Timestamp. @param x Knock X. @param y Knock Y. */
+void eyes_faces_flinch(uint32_t now, int16_t x, int16_t y);
 /** @brief Whether an automatic change is due and waiting for a safe displayed boundary. */
 bool eyes_faces_waiting(uint32_t now);
 /** @brief Feed mount-relative IMU motion. @param x G. @param y G. @param z G. @param now Timestamp. */

@@ -8,6 +8,8 @@
 #include "../OTA-bot-Mochi/src/bus/i2c_bus.h"
 #include "../OTA-bot-Mochi/src/eyes/imu_orientation.h"
 #include "../OTA-bot-Mochi/src/eyes/imu_calibration_store.h"
+#include "../OTA-bot-Mochi/src/eyes/imu_gesture_policy.h"
+#include "../OTA-bot-Mochi/src/eyes/eyes_faces.h"
 #include "../OTA-bot-Mochi/src/play/dice_input.h"
 #include <Wire.h>
 #include <assert.h>
@@ -170,6 +172,94 @@ static void pickup_driver_tests() {
 	}
 }
 
+/** @brief Feed one 50 ms sample and return the gesture. */
+static ImuGesture feed(ImuGesturePolicy &p, uint32_t &t, float x, float y, float z, bool on = true) {
+	t += 50; return p.update(x, y, z, t, on);
+}
+
+/** @brief Upside-down, knock and fall heuristics on synthetic vectors, including disabled and noisy cases. */
+static void gesture_policy_tests() {
+	ImuGesturePolicy p; uint32_t t = 1000;
+	for (int i = 0; i < 50; ++i) { assert(feed(p, t, 0, 0, 1) == ImuGesture::None); }
+	// Lying on its side is not upside down, and becomes the new rest pose.
+	for (int i = 0; i < 50; ++i) { assert(feed(p, t, 1, 0, 0) == ImuGesture::None); }
+	for (int i = 0; i < 14; ++i) { assert(feed(p, t, -1, 0.15f, 0.1f) == ImuGesture::None); }
+	assert(feed(p, t, -1.1f, 0, 0) == ImuGesture::Inverted);
+	assert(feed(p, t, -1, 0, 0) == ImuGesture::Inverted);
+	assert(feed(p, t, 1, 0, 0) == ImuGesture::None);
+	// Held upside down for four seconds, the pose becomes the new rest.
+	for (int i = 0; i < 81; ++i) { feed(p, t, -1, 0, 0); }
+	assert(feed(p, t, -1, 0, 0) == ImuGesture::None && feed(p, t, -1, 0, 0) == ImuGesture::None);
+	// A small 0.2 g jolt that settles back is a knock too.
+	t += 2000;
+	for (int i = 0; i < 3; ++i) { feed(p, t, -1, 0, 0); }
+	assert(feed(p, t, -1, 0.2f, 0) == ImuGesture::None);
+	assert(feed(p, t, -1, 0, 0) == ImuGesture::Knock && p.knock_side() == 0);
+	t += 2000;
+	// Knock: one isolated spike from rest, side from the lateral change, then a cooldown.
+	for (int i = 0; i < 5; ++i) { feed(p, t, 0, 0, 1); }
+	assert(feed(p, t, 0.7f, 0, 1.5f) == ImuGesture::None);
+	assert(feed(p, t, 0, 0, 1) == ImuGesture::Knock && p.knock_side() == 1);
+	feed(p, t, 0, 0, 1);
+	assert(feed(p, t, -0.7f, 0, 1.5f) == ImuGesture::None);
+	assert(feed(p, t, 0, 0, 1) == ImuGesture::None);
+	t += 2000;
+	for (int i = 0; i < 3; ++i) { feed(p, t, 0, 0, 1); }
+	// A sustained push is not a knock, and neither is a hard hit beyond 1.2 g.
+	feed(p, t, 0, 0, 1.7f); assert(feed(p, t, 0, 0, 1.7f) == ImuGesture::None);
+	for (int i = 0; i < 3; ++i) { feed(p, t, 0, 0, 1); }
+	feed(p, t, 0, 0, 2.5f); assert(feed(p, t, 0, 0, 1) == ImuGesture::None);
+	// Free fall, then a landing within one second; a single low sample is not a fall.
+	for (int i = 0; i < 3; ++i) { feed(p, t, 0, 0, 1); }
+	assert(feed(p, t, 0, 0, 0.1f) == ImuGesture::None);
+	assert(feed(p, t, 0, 0, 1) == ImuGesture::None);
+	assert(feed(p, t, 0, 0, 0.1f) == ImuGesture::None);
+	assert(feed(p, t, 0, 0, 0.1f) == ImuGesture::None);
+	assert(feed(p, t, 0, 0, 0.1f) == ImuGesture::Fall);
+	assert(feed(p, t, 0, 0, 0.1f) == ImuGesture::None);
+	assert(feed(p, t, 0, 0, 3) == ImuGesture::Impact);
+	// A landing more than one second after the fall began is not attributed to it.
+	for (int i = 0; i < 3; ++i) { feed(p, t, 0, 0, 1); }
+	for (int i = 0; i < 2; ++i) { feed(p, t, 0, 0, 0.1f); }
+	assert(feed(p, t, 0, 0, 0.1f) == ImuGesture::Fall);
+	for (int i = 0; i < 20; ++i) { feed(p, t, 0, 0, 1); }
+	assert(feed(p, t, 0, 0, 3) == ImuGesture::None);
+	ImuGesturePolicy q; uint32_t u = 1000;	// FIFO: strong short jolt after quiet, confirmed calm at rest.
+	auto fifo = [&](float x, float peak, uint8_t active) { u += 50; return q.update(x, 0, 1, u, true, ImuBurst{peak, active, -1}); };
+	for (int i = 0; i < 50; ++i) { fifo(0, 0.02f, 0); }	// Learn the rest pose.
+	assert(fifo(0.3f, 1.2f, 3) == ImuGesture::None && fifo(0.4f, 1.1f, 3) == ImuGesture::None);	// Ringing.
+	assert(fifo(0, 0.3f, 2) == ImuGesture::Knock && q.knock_side() == -1);
+	for (int i = 0; i < 40; ++i) { fifo(0, 0.02f, 0); } assert(fifo(0, 0.6f, 2) == ImuGesture::None && fifo(0, 0.02f, 0) == ImuGesture::None);	// Touch.
+	for (int i = 0; i < 20; ++i) { fifo(0, 0.02f, 0); } assert(fifo(0, 1.2f, 8) == ImuGesture::None && fifo(0, 0.02f, 0) == ImuGesture::None);	// Handling.
+	for (int i = 0; i < 20; ++i) { fifo(0, 0.02f, 0); } fifo(0, 1.2f, 3);
+	for (int i = 0; i < 9; ++i) { assert(fifo(0.5f, 0.6f, 4) == ImuGesture::None); }	// Never settles.
+	assert(fifo(0, 0.02f, 0) == ImuGesture::None); fifo(0, 0.3f, 3);
+	assert(fifo(0, 1.3f, 4) == ImuGesture::None && fifo(0, 0.02f, 0) == ImuGesture::None);	// Set down: no quiet before.
+	// Disabled, gaps and invalid samples report nothing.
+	assert(feed(p, t, NAN, 0, 1) == ImuGesture::None);
+	for (int i = 0; i < 5; ++i) { assert(feed(p, t, 0, 0, 0.1f, false) == ImuGesture::None); }
+}
+
+/** @brief The driver holds a confused face upside down and only with IMU faces enabled. */
+static void gesture_driver_tests() {
+	for (bool enabled : {false, true}) {
+		test_now = 500000;
+		test_nvs.clear(); imu_orientation() = ImuOrientation{};
+		eyes_init(nullptr);
+		auto p = settings_get(); p.random_faces = p.shake = p.flipped = false;
+		p.mood = NEUTRAL; p.imu_faces = enabled;
+		assert(settings_update(p)); eyes_imu_init();
+		for (uint32_t t = 50; t <= 5000; t += 50) {
+			axis(0x35, 0); axis(0x37, 0); axis(0x39, t > 3000 ? -2048 : 2048);
+			test_now = 500000 + t; eyes_imu_poll(test_now); eyes_faces_step(test_now);
+		}
+		assert((eyes_config().expression == CONFUSED) == enabled);
+		axis(0x39, 2048);
+		for (uint32_t t = 0; t < 1000; t += 50) { test_now += 50; eyes_imu_poll(test_now); eyes_faces_step(test_now); }
+		assert(eyes_config().expression != CONFUSED);
+	}
+}
+
 /** @brief Dice shakes bypass mood opt-out/protection, retaining deliberate motion and cooldown. */
 static void dice_shake_driver_tests() {
 	test_now = 400000;
@@ -202,6 +292,7 @@ int main() {
 	assert(settings_init());
 	orientation_tests();
 	calibration_storage_tests();
+	gesture_policy_tests();
 	eyes_init(nullptr);
 	settings_apply();
 	EyeConfig &config = eyes_config();
@@ -301,6 +392,7 @@ int main() {
 	test_save_fails = false;
 	continuous_shake_recovery();
 	pickup_driver_tests();
+	gesture_driver_tests();
 	dice_shake_driver_tests();
 	std::cout << "IMU setup, mount-relative gaze, shake opt-in/cooldown, and restoration passed\n";
 	return 0;
