@@ -8,6 +8,8 @@ Release notes on GitHub hold the full detail for each version.
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-18
+
 ### Added
 
 - IMU gestures with IMU faces on: upside down holds a confused face, a knock on
@@ -280,7 +282,8 @@ See the [release notes](https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v.
 
 See the [release notes](https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.0).
 
-[Unreleased]: https://github.com/camiu01/OTA-Bot-Mochi/compare/v1.12.0...HEAD
+[Unreleased]: https://github.com/camiu01/OTA-Bot-Mochi/compare/v1.13.0...HEAD
+[1.13.0]: https://github.com/camiu01/OTA-Bot-Mochi/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.12.0
 [1.11.0]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.11.0
 [1.10.1]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.10.1
