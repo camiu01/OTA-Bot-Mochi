@@ -283,7 +283,7 @@ See the [release notes](https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v.
 See the [release notes](https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.0).
 
 [Unreleased]: https://github.com/camiu01/OTA-Bot-Mochi/compare/v1.13.0...HEAD
-[1.13.0]: https://github.com/camiu01/OTA-Bot-Mochi/compare/v1.12.0...v1.13.0
+[1.13.0]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.13.0
 [1.12.0]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.12.0
 [1.11.0]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.11.0
 [1.10.1]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.10.1
