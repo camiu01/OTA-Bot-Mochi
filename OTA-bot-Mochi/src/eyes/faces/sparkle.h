@@ -18,6 +18,12 @@ inline bool glyph(Arduino_GFX *gfx, const EyeConfig &cfg, const EyeBox &b, int16
 	return true;
 }
 
+/** @brief Shimmer, the eyes pulsing out of step. */
+inline void reactionMotion(bool left, uint32_t phase, float a, float &sx, float &sy, float &dx, float &dy) {
+	(void)dx; (void)dy;
+	float s = a * 0.1f * sinf(phase * 0.0089759790f + (left ? 0 : 3.1415927f)); sx += s; sy += s;
+}
+
 /** @brief Immutable sparkle face; C++17 named-field initialization. */
 inline constexpr FacePreset preset = [] {
 	FacePreset p;
@@ -27,6 +33,7 @@ inline constexpr FacePreset preset = [] {
 	p.left.heightFromWidth = p.right.heightFromWidth = true;
 	p.wholeEye = p.replacesSolid = true;
 	p.glyph = glyph;
+	p.reactionMotion = reactionMotion;
 	return p;
 }();
 static_assert(face_preset_valid(preset), "Invalid sparkle face parameters");
