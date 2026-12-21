@@ -57,6 +57,8 @@ To export GIFs of any face, run `tools/export-gifs.bat` (Windows) or `./tools/ex
 <a id="start-here"></a>
 ## Getting started
 
+Video guide: [OTA-Bot-Mochi setup walkthrough](https://youtu.be/Gu30WbmLjEQ).
+
 ### Hardware
 
 Use exactly one of these boards. Other revisions (new 1.69, AMOLED V1 / SH8601) are not supported.
