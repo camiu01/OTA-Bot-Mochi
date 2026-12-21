@@ -102,7 +102,10 @@ static void anim_step_blink(uint32_t now) {
 	}
 	if ((uint32_t)(now - s_state.blinkStartMs) >= s_state.blinkDurMs) {
 		s_state.blinking = false;
-		anim_arm_blink(now, 2000, 4000);
+		// Irregular gaps, with an occasional quick double blink.
+		static bool s_double = false;
+		s_double = !s_double && s_state.blinkDurMs % 5 == 0;
+		if (s_double) { anim_arm_blink(now, 120, 120); } else { anim_arm_blink(now, 1500, 4500); }
 	}
 }
 

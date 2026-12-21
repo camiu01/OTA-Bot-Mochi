@@ -14,6 +14,12 @@ inline void lids(Arduino_GFX *gfx, const EyeConfig &cfg, const EyeBox &b) {
 	arch(gfx, cfg, b, b.h / 10, -(b.h / 6));
 }
 
+/** @brief Drift up and across, as if thinking. */
+inline void reactionMotion(bool left, uint32_t phase, float a, float &sx, float &sy, float &dx, float &dy) {
+	(void)left; (void)sx; (void)sy;
+	dx = -a * 6 * sinf(phase * 0.0020943951f); dy = -a * 5;
+}
+
 /** @brief Immutable wondering face; C++17 named-field initialization. */
 inline constexpr FacePreset preset = [] {
 	FacePreset p;
@@ -23,6 +29,7 @@ inline constexpr FacePreset preset = [] {
 	p.left.asym.offsetY = 0;
 	p.right.asym.offsetY = -5;
 	p.lids = lids;
+	p.reactionMotion = reactionMotion;
 	return p;
 }();
 static_assert(face_preset_valid(preset), "Invalid wondering face parameters");

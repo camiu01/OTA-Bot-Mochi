@@ -104,8 +104,21 @@ void eyes_faces_pet(uint32_t now, int16_t x, int16_t y) {
 	state.heartUntilMs = now + 900;
 }
 
-namespace { bool s_tired = false; }
+namespace {
+bool s_tired = false; Expression s_hold = NEUTRAL; uint32_t s_hold_until = 0;
+int16_t s_look_x = 0, s_look_y = 0; uint32_t s_look_at = 0;
+}
 void eyes_faces_tired(bool tired) { s_tired = tired; }
+void eyes_faces_hold(Expression face, uint32_t until) { s_hold = face; s_hold_until = until; }
+
+void eyes_faces_flinch(uint32_t now, int16_t x, int16_t y) {
+	if (eyes_state().dizzyUntilMs != 0) { return; }
+	eyes_faces_hold(SQUEEZED, now + 450);
+	eyes_glance(int16_t(eyes_config().screenW - 1 - x), y, now);
+	s_look_x = x; s_look_y = y; s_look_at = now + 450;
+	eyes_faces_step(now);
+	sound_request_face(FaceTone::Bounce, now);
+}
 
 /** @brief Select a temporary expression, leaving DIZZY in the foreground. @param now Timestamp. */
 void eyes_faces_step(uint32_t now) {
@@ -116,6 +129,9 @@ void eyes_faces_step(uint32_t now) {
 	Expression face = policy.update(now, p.random_faces, p.imu_faces, uint32_t(random(1000000L)),
 		ready, p.face_flow, elapsed);
 	if (s_tired) { face = SLEEPY_EYES; }	// A due break outranks automatic moods.
+	if (s_hold_until && int32_t(now - s_hold_until) < 0 && face_filter().allows(s_hold)) { face = s_hold; }
+	else { s_hold_until = 0; }
+	if (s_look_at && int32_t(now - s_look_at) >= 0) { s_look_at = 0; eyes_glance(s_look_x, s_look_y, now); }
 	EyeState &state = eyes_state();
 	if (state.dizzyUntilMs != 0) { state.savedExpr = face; }
 	else {

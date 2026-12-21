@@ -13,6 +13,7 @@ struct AutoPagePolicy {
 	uint32_t notification_started = 0;
 	bool returning = false;
 	uint32_t hold_ms = 60000;	/**< Notification time before returning; set from settings. */
+	bool open_on_alert = true;	/**< False: alerts only show the top banner; a tap on it opens Alerts. */
 
 	/**
 	 * @brief Select a page on new alerts or actual navigation starts.
@@ -30,7 +31,7 @@ struct AutoPagePolicy {
 		notifications = events.notifications;
 		route_starts = events.route_starts;
 		if (route_start) { returning = false; return UiPage::Navigation; }
-		if (notification && !screens_car_mode) {	// Car mode keeps the driver's page; the badge still counts.
+		if (notification && open_on_alert && !screens_car_mode) {	// Car mode keeps the driver's page; the badge still counts.
 			if (current != UiPage::Notification) { return_page = current; returning = true; }
 			notification_started = now;
 			return UiPage::Notification;

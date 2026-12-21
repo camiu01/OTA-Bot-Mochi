@@ -5,6 +5,7 @@
  */
 #include "../OTA-bot-Mochi/src/update/ota_update.h"
 #include "../OTA-bot-Mochi/src/update/settings_web.h"
+#include "../OTA-bot-Mochi/src/update/quick_web.h"
 #include "../OTA-bot-Mochi/src/update/ntp_sync.h"
 #include <Preferences.h>
 #include <esp_ota_ops.h>
@@ -40,7 +41,19 @@ static void style_edits(WebServer &s) {
 	form(s); s.arguments["style"] = String(uint8_t(EYE_STYLE_COUNT));
 	call(s, "POST /settings"); assert(s.code == 400 && settings_get().style == EYE_STYLE_COUNT - 1);
 }
+/** @brief The quick panel layout round-trips and rejects duplicates or unknown shortcuts. */
+static void quick_edits(WebServer &s) {
+	call(s, "GET /quick"); assert(s.code == 200 && std::string(s.body.c_str()).find("\"slots\":[0,1,2,3,4,5,6,7]") != std::string::npos);
+	s.arguments.clear();
+	for (uint8_t i = 0; i < 8; ++i) { s.arguments[std::string("s") + char('0' + i)] = String(11 - i); }
+	call(s, "POST /quick"); assert(s.code == 200 && uint8_t(quick_panel::state().slot[0]) == 11 && uint8_t(quick_panel::state().slot[7]) == 4);
+	s.arguments["s1"] = "11"; call(s, "POST /quick"); assert(s.code == 400 && uint8_t(quick_panel::state().slot[1]) == 10);
+	s.arguments["s1"] = "12"; call(s, "POST /quick"); assert(s.code == 400);
+	s.arguments["s1"] = "x"; call(s, "POST /quick"); assert(s.code == 400);
+	s.arguments.erase("s1"); call(s, "POST /quick"); assert(s.code == 400);
+}
 static void edits(WebServer &s) {
+	quick_edits(s);
 	style_edits(s);
 	call(s, "GET /settings"); assert(s.code == 200);
 	assert(std::string(s.body.c_str()).find("\"auto_rotate\"") != std::string::npos);

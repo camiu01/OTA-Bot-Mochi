@@ -15,6 +15,12 @@ inline void lids(Arduino_GFX *gfx, const EyeConfig &cfg, const EyeBox &b) {
 	strip(gfx, b, b.h / 6, false, cfg.bgColor);
 }
 
+/** @brief Float upward and drift. */
+inline void reactionMotion(bool left, uint32_t phase, float a, float &sx, float &sy, float &dx, float &dy) {
+	(void)left; (void)sx; (void)sy;
+	dy = -a * (4 + 3 * sinf(phase * 0.0031415927f)); dx = a * 4 * cosf(phase * 0.0020943951f);
+}
+
 /** @brief Immutable daydream face; C++17 named-field initialization. */
 inline constexpr FacePreset preset = [] {
 	FacePreset p;
@@ -26,6 +32,7 @@ inline constexpr FacePreset preset = [] {
 	p.left.heightScale = 0.92f;
 	p.right.heightScale = 0.92f;
 	p.lids = lids;
+	p.reactionMotion = reactionMotion;
 	return p;
 }();
 static_assert(face_preset_valid(preset), "Invalid daydream face parameters");

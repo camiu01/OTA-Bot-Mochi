@@ -188,15 +188,39 @@ inline void blur_line(uint16_t *line, int16_t count, int16_t stride, int16_t rad
 		r += (in >> 11) - (out >> 11); g += ((in >> 5) & 0x3F) - ((out >> 5) & 0x3F); b += (in & 0x1F) - (out & 0x1F);
 	}
 }
-/** @brief Frosted glass: two box-blur passes per axis, then quarter shading for contrast. Runs once per opening. @param pixels Canvas. */
+/** @brief Downscale factor of the frosted backdrop. */
+constexpr int16_t FROST_STEP = 4;
+/**
+ * @brief Frosted glass: average 4x4 blocks into a small internal buffer, blur it there, then write it back
+ * shaded. Reads and writes the framebuffer only in row order, so it takes milliseconds even in PSRAM.
+ * @param pixels Canvas.
+ */
 inline void frost(uint16_t *pixels) {
 	if (!pixels) { return; }
-	const int16_t radius = ui_s(5);
-	for (uint8_t pass = 0; pass < 2; ++pass) {
-		for (int16_t y = 0; y < LCD_HEIGHT; ++y) { blur_line(pixels + int32_t(y) * LCD_WIDTH, LCD_WIDTH, 1, radius); }
-		for (int16_t x = 0; x < LCD_WIDTH; ++x) { blur_line(pixels + x, LCD_HEIGHT, LCD_WIDTH, radius); }
+	constexpr int16_t W = LCD_WIDTH / FROST_STEP, H = LCD_HEIGHT / FROST_STEP;
+	static uint16_t small[W * H];
+	static uint32_t sum[W][3];
+	for (int16_t by = 0; by < H; ++by) {
+		memset(sum, 0, sizeof(sum));
+		for (int16_t y = by * FROST_STEP; y < (by + 1) * FROST_STEP; ++y) {
+			const uint16_t *row = pixels + int32_t(y) * LCD_WIDTH;
+			for (int16_t x = 0; x < W * FROST_STEP; ++x) {
+				const uint16_t p = row[x]; uint32_t *c = sum[x / FROST_STEP];
+				c[0] += p >> 11; c[1] += (p >> 5) & 0x3F; c[2] += p & 0x1F;
+			}
+		}
+		constexpr uint32_t n = FROST_STEP * FROST_STEP;
+		for (int16_t bx = 0; bx < W; ++bx) { small[by * W + bx] = uint16_t(((sum[bx][0] / n) << 11) | ((sum[bx][1] / n) << 5) | (sum[bx][2] / n)); }
 	}
-	shade(pixels);
+	for (uint8_t pass = 0; pass < 2; ++pass) {
+		for (int16_t y = 0; y < H; ++y) { blur_line(small + y * W, W, 1, 2); }
+		for (int16_t x = 0; x < W; ++x) { blur_line(small + x, H, W, 2); }
+	}
+	for (int16_t y = 0; y < LCD_HEIGHT; ++y) {
+		const uint16_t *src = small + (y / FROST_STEP < H ? y / FROST_STEP : H - 1) * W;
+		uint16_t *row = pixels + int32_t(y) * LCD_WIDTH;
+		for (int16_t x = 0; x < LCD_WIDTH; ++x) { row[x] = uint16_t((src[x / FROST_STEP < W ? x / FROST_STEP : W - 1] >> 2) & 0x39E7); }
+	}
 }
 
 /** @brief Paint the tiles over the frosted eyes (frozen while open). @param gfx Canvas. @param pixels Framebuffer. */

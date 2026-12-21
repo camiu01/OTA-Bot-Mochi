@@ -13,6 +13,23 @@ It exposes every display preference, auto-rotation, IMU calibration, sound test
 and an explicit switch to the existing firmware uploader. No account or external
 web resources are used. Firmware mode continues to require the installed OTA layout.
 
+The page header shows Mochi's eyes in the chosen color, and the accent follows
+the eye or interface color as soon as it is picked. A sticky bar holds a search
+field that filters settings by name, one chip per section (with the number of
+unsaved changes) and a five-minute session countdown. Sections are cards with
+two columns on wide screens. Switches replace checkboxes, numbers use sliders
+with their value and unit, and the eye and interface colors have swatches.
+Each changed setting gets a dot and a **Reset** button back to its saved value.
+Device status shows battery (bar, charge state, drain and the last four hours),
+firmware and release, today's alerts and alarm, and errors as cards, translated
+and refreshed every 30 seconds. Network settings follow the device status.
+
+The **Quick panel** section edits the eight tiles of the pull-down panel with
+one menu per tile; a shortcut can appear only once. `GET /quick` returns
+`slots` (shortcut indices) and translated `items`; `POST /quick` takes `s0`-`s7`
+and answers 400 for a missing, unknown or repeated shortcut and 507 when the
+layout stays in RAM only. Both require the settings session like `/settings`.
+
 API routes require the exact displayed Host and receiving interface, the current
 `X-Mochi-Token`, a live settings session, no CORS, and no caching.
 The LAN HTML never contains the authorization secret: it comes from the QR URL

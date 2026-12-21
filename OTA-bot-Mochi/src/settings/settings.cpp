@@ -197,6 +197,8 @@ void settings_remote_night(bool active) {
 }
 
 /** @brief Apply schedule edges using the main task's synchronized local clock. @param valid Trusted time. @param hour Local 24-hour value. */
+int8_t settings_hour() { return night_clock_valid ? int8_t(night_hour) : int8_t(-1); }
+
 void settings_clock(bool valid, uint8_t hour) {
 	bool before = settings_night();
 	night_clock_valid = valid && hour < 24; night_hour = hour;

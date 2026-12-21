@@ -19,6 +19,7 @@
 #include "pin_config.h"
 #include "src/eyes/eyes_api.h"
 #include "src/eyes/eyes_faces.h"
+#include "src/eyes/eye_life.h"
 #include "src/eyes/imu_orientation.h"
 #include "src/touch/touch.h"
 #include "src/clock/clock_ui.h"
@@ -348,7 +349,7 @@ bool quick_touch(int8_t scroll, int8_t step, bool tap, bool hold, int16_t x, int
 	if (!quick.open) {
 		// Only a drag that starts at the top edge opens it, so petting strokes keep working.
 		if (scroll >= 0 || touch_start_y() >= ui_s(quick_panel::EDGE)) { return false; }
-		quick.open = true; quick.frosted = false; eyes_state().dirtyInit = false; return true;
+		quick.open = true; quick.frosted = false; return true;	// The canvas already holds the eyes to frost.
 	}
 	if (scroll > 0 || step) { quick_close(); return step == 0; }	// A horizontal swipe also changes page.
 	if (hold) {
@@ -386,6 +387,9 @@ void handle_touch(uint32_t now) {
 	}
 	if (starting || shutting_down) { return; }
 	if (setup_wizard::state().active) { wizard_touch(tap, x, y, now); return; }
+	if (tap && banner.alert && banner.active(now) && y < track_banner::Banner::rows() && !screens_calling()) {
+		banner.live = false; switch_screen(UiPage::Notification, now); return;
+	}
 	if (tap && y < 50 && !screens_calling() && current_screen != UiPage::Eyes &&
 		current_screen != UiPage::Settings) {
 		toggle_quick_sound(now);
@@ -471,6 +475,7 @@ void break_ack(uint32_t now) {
 void handle_auto_page(uint32_t now) {
 	if (starting || shutting_down) { return; }
 	auto_page.hold_ms = uint32_t(settings_get().alert_seconds) * 1000;
+	auto_page.open_on_alert = false;	// Alerts show the top banner; a tap on it opens the page.
 	UiPage target = auto_page.update(current_screen, ui_page_events(), touch_pressed(), now);
 	if (target != current_screen) {
 		page_slide.reset();
@@ -616,7 +621,8 @@ void loop() {
 	local_alerts::poll(now, clock_ready(), uint8_t(watch.getHour(true)), uint8_t(watch.getMinute()),
 		int16_t(watch.getDayofYear()), touch_pressed());
 	obd_lost_watch(now);
-	if (charging_poll(now)) { sound_request(SoundCue::Charging, now); }
+	if (charging_poll(now)) { sound_request(SoundCue::Charging, now); eyes_faces_hold(HAPPY, now + 2500); }
+	eyes_life_battery(local_alerts::state().battery.saver);
 	if (charging_disconnected()) { sound_request(SoundCue::Unplugged, now); }
 	if (!ios_mode_boot) { battery_chronos_poll(watch); }
 	view_timer().tick(now);
@@ -626,6 +632,10 @@ void loop() {
 	sound_poll(now, events, current_screen == UiPage::Eyes && !screens_calling(),
 		view_timer().resting, view_timer().finished);
 	update_backlight(now);
+	static bool was_dimmed = false;
+	const bool dimmed = backlight_dimmed(now);
+	if (was_dimmed && !dimmed) { eyes_life_wake(now); }
+	was_dimmed = dimmed;
 	// The power saver slows frames to 20 fps; an idle-dimmed screen needs only 10 fps.
 	const uint32_t interval = backlight_dimmed(now) ? 100u : (local_alerts::state().battery.saver ? 50u : FRAME_INTERVAL_MS);
 	if ((uint32_t)(now - last_frame_ms) < interval) { return; }
@@ -668,6 +678,7 @@ void loop() {
 	uint32_t draw_finished = micros();
 #endif
 	banner.update(events.tracks, current_screen != UiPage::Music && !screens_calling(), now);
+	if (banner.notify(events.notifications, current_screen != UiPage::Notification && !screens_calling(), now)) { eyes_life_notify(now); }
 	const bool present = changed || alert.refresh || ripple.active(now) || ripple_shown || banner.active(now) || banner_shown;
 	if (present) {
 		banner.paint(gfx, pixels, applied_flip, now);
