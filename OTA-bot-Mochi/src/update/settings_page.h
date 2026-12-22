@@ -85,7 +85,7 @@ const w=it?{
  search:'Cerca un’impostazione',noMatch:'Nessuna impostazione trovata.',reset:'Ripristina',session:'Sessione ',expired:'Sessione scaduta: riaprila dal display.',
  sessionOnly:'Solo sessione, come sul display.',follow:'Come gli occhi',device:'Stato del dispositivo',battery:'Batteria',charging:'in carica',saver:'risparmio',
  left:'rimasti circa ',perHour:'%/ora',firmwareCard:'Firmware',release:'Versione',update:'Disponibile ',today:'Oggi',alerts:'avvisi',active:'min attivi',
- quickTitle:'Tendina rapida',quickNote:'Le otto caselle che scendono dal bordo in alto sugli occhi. Sul display: tieni premuta una casella per cambiarla.',quickSave:'Salva tendina',quickSlot:'Casella ',quickDup:'Ogni scorciatoia una volta sola.',quickSaved:'Tendina salvata.',
+ quickTitle:'Tendina rapida',quickNote:'Le otto caselle che scendono dal bordo in alto sugli occhi. Sul display: Impostazioni, DISPLAY, Pannello rapido.',quickSave:'Salva tendina',quickSlot:'Casella ',quickDup:'Ogni scorciatoia una volta sola.',quickSaved:'Tendina salvata.',
  alarm:'Sveglia',off:'spenta',errors:'Errori',none:'Nessuno',boot:'avvio ',last:'Ultime 4 ore',unknown:'n/d'
 }:{
  title:'OTA bot settings',intro:'The same settings as the display. Save to keep them after restart; auto-rotation is session-only. Web access lasts 5 minutes; saved Wi-Fi stays connected.',
@@ -103,7 +103,7 @@ const w=it?{
  search:'Search a setting',noMatch:'No matching setting.',reset:'Reset',session:'Session ',expired:'Session expired: reopen it on the display.',
  sessionOnly:'Session only, as on the display.',follow:'As eyes',device:'Device status',battery:'Battery',charging:'charging',saver:'saver',
  left:'about ',perHour:'%/h',firmwareCard:'Firmware',release:'Release',update:'Available ',today:'Today',alerts:'alerts',active:'active min',
- quickTitle:'Quick panel',quickNote:'The eight tiles pulled down from the top edge over the eyes. On the display: hold a tile to change it.',quickSave:'Save quick panel',quickSlot:'Tile ',quickDup:'Each shortcut only once.',quickSaved:'Quick panel saved.',
+ quickTitle:'Quick panel',quickNote:'The eight tiles pulled down from the top edge over the eyes. On the display: Settings, DISPLAY, Quick panel.',quickSave:'Save quick panel',quickSlot:'Tile ',quickDup:'Each shortcut only once.',quickSaved:'Quick panel saved.',
  alarm:'Alarm',off:'off',errors:'Errors',none:'None',boot:'boot ',last:'Last 4 hours',unknown:'n/a'
 };
 for(const id of ['title','intro','facesLink','ntpLink','reload','save','actionsTitle','actionNote','calibrate','test','firmware','quickTitle','quickNote','quickSave'])el(id).textContent=w[id];
@@ -111,7 +111,11 @@ el('search').placeholder=w.search;el('search').setAttribute('aria-label',w.searc
 document.title=w.title;
 el('facesLink').href='/faces-ui#'+token;
 const colors=['#ffffff','#6bf7d6','#00ffff','#ffb063','#ff3ab5','#4ab0ff'];
-const units={brightness:'%',night_brightness:'%',alert_seconds:' s',home_seconds:' s',night_start:':00',night_end:':00',obd_rpm_max:'00 rpm'};
+const wheel=(h,s)=>{const x=h*6/256,i=Math.floor(x),r=255*(x-i),f=255-r,c=[[255,r,0],[f,255,0],[0,255,r],[0,f,255],[r,0,255],[255,0,f]][i];return 'rgb('+c.map(v=>Math.round(255-(255-v)*s/100)).join()+')';};
+const custom=k=>{const g=n=>{const i=el('setting-'+k+n);return i?Number(i.value):100;};return wheel(g('_hue'),g('_sat'));};
+const palettes={color:'eye',ui_color:'ui',text_color:'text',card_color:'card'};
+const percent=['brightness','night_brightness','sound_level'];
+const units={eye_sat:'%',ui_sat:'%',text_sat:'%',card_sat:'%',alert_seconds:' s',home_seconds:' s',night_start:':00',night_end:':00',obd_rpm_max:'00 rpm'};
 let schema=[],revision='',dirty=false,busy=false,loaded=false,original={};
 const pad=n=>String(n).padStart(2,'0');
 function controls(value){
@@ -130,7 +134,8 @@ function actions(state){
 const value=f=>{const input=el('setting-'+f.key);return f.toggle?(input.checked?1:0):Number(input.value);};
 function tint(){
  const eye=schema.find(f=>f.key==='color'),ui=schema.find(f=>f.key==='ui_color');if(!eye)return;
- const c=ui&&value(ui)?colors[value(ui)-1]:colors[value(eye)];document.documentElement.style.setProperty('--ink',c||'#a9e4ca');
+ for(const [k,p] of Object.entries(palettes)){const row=el('setting-'+k)?.closest('.field').querySelector('.swatches');if(row)row.lastElementChild.style.background=custom(p);}
+ const c=ui&&value(ui)?colors[value(ui)-1]||custom('ui'):colors[value(eye)]||custom('eye');document.documentElement.style.setProperty('--ink',c||'#a9e4ca');
 }
 function mark(){
  let count=0;
@@ -140,13 +145,13 @@ function mark(){
 }
 function slider(f,input){
  const row=document.createElement('div'),out=document.createElement('output');row.className='row';
- const show=()=>out.textContent=(f.key.startsWith('night_')&&!f.key.endsWith('brightness')?pad(input.value):input.value)+(units[f.key]||'');
+ const show=()=>out.textContent=percent.includes(f.key)?Math.round((input.value-f.min)*100/(f.max-f.min))+'%':(f.key.startsWith('night_')&&!f.key.endsWith('brightness')?pad(input.value):input.value)+(units[f.key]||'');
  input.addEventListener('input',show);show();row.append(input,out);return row;
 }
 function swatches(f,input){
  const row=document.createElement('div');row.className='swatches';
  f.options.forEach((o,index)=>{const b=document.createElement('button');b.type='button';b.title=o.label;b.setAttribute('aria-label',o.label);
-  if(f.key==='ui_color'&&index===0){b.className='follow';b.title=w.follow;}else b.style.background=colors[f.key==='ui_color'?index-1:index];
+  if(f.key!=='color'&&index===0){b.className='follow';b.title=o.label;}else b.style.background=colors[f.key==='color'?index:index-1];
   b.onclick=()=>{input.value=String(index);input.dispatchEvent(new Event('input'));};row.append(b);});
  const sync=()=>[...row.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(String(i)===input.value)));
  input.addEventListener('input',sync);sync();return row;
@@ -160,9 +165,12 @@ function field(f){
  else if(f.toggle){input.type='checkbox';input.checked=Boolean(f.value);input.setAttribute('role','switch');}
  else{input.type='range';input.min=f.min;input.max=f.max;input.step=1;input.value=f.value;input.required=true;}
  reset.onclick=()=>{if(f.toggle)input.checked=Boolean(original[f.key]);else input.value=String(original[f.key]);input.dispatchEvent(new Event('input'));};
+ const part=/^(eye|ui|text|card)_(hue|sat)$/.exec(f.key);
+ // Moving a custom color slider selects the custom color; Reset (untrusted event) does not.
+ if(part)input.addEventListener('input',e=>{const pick=el('setting-'+(part[1]==='eye'?'color':part[1]+'_color'));if(e.isTrusted&&pick.selectedIndex!==pick.options.length-1){pick.selectedIndex=pick.options.length-1;pick.dispatchEvent(new Event('input'));}});
  input.addEventListener('input',()=>{dirty=schema.some(g=>value(g)!==original[g.key]);controls(false);mark();});
  if(f.toggle){label.className='switch';label.append(input);box.append(label,reset);}
- else if(f.options.length){box.append(label,input,reset);if(f.key==='color'||f.key==='ui_color')box.append(swatches(f,input));}
+ else if(f.options.length){box.append(label,input,reset);if(palettes[f.key])box.append(swatches(f,input));}
  else box.append(label,slider(f,input),reset);
  if(f.key==='auto_rotate'){const note=document.createElement('small');note.textContent=w.sessionOnly;box.append(note);}
  return box;

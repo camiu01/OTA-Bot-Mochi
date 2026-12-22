@@ -3,6 +3,7 @@
  * @brief Scheduled brightness/mute, manual override, legacy migration and explicit persistence.
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
+#include "../OTA-bot-Mochi/src/power/standby.h"
 #include "../OTA-bot-Mochi/src/settings/settings.h"
 #include "../OTA-bot-Mochi/src/settings/night_policy.h"
 #include "../OTA-bot-Mochi/src/settings/settings_menu.h"
@@ -59,12 +60,15 @@ void migration_checks() {
 	assert(settings_init());
 	assert(settings_get().sound_sd && settings_get().phone_ios && !settings_get().night_auto);
 	assert(settings_get().night_start == 22 && settings_get().night_end == 7);
-	assert(settings_dirty() && settings_save() && test_profile.size() == SETTINGS_BYTES && test_profile[0] == 16);
+	assert(settings_dirty() && settings_save() && test_profile.size() == SETTINGS_BYTES && test_profile[0] == 18);
 	p = settings_get(); p.night_auto = true; p.night_start = 21; p.night_end = 8;
 	assert(settings_update(p) && settings_save() && settings_init());
 	assert(settings_get().night_auto && settings_get().night_start == 21 && settings_get().night_end == 8);
 	assert(!settings_night());
 }
+
+/** @brief Press + in the open slider, then DONE. */
+void edit_plus() { settings_menu_tap(180, 195); settings_menu_tap(120, 250); }
 
 /** @brief Display rows and USB setters edit the same bounded schedule without saving. */
 void controls_checks() {
@@ -72,15 +76,18 @@ void controls_checks() {
 	unsigned writes = test_flash_writes;
 	settings_menu_tap(210, 65);
 	settings_menu_tap(20, 202); assert(settings_get().night_auto);	// Third Display row.
-	assert(settings_menu_scroll(1)); settings_menu_tap(20, 202); assert(settings_get().night_start == 23);
-	assert(settings_menu_scroll(1)); settings_menu_tap(20, 202); assert(settings_get().night_end == 8);
+	assert(settings_menu_scroll(1)); settings_menu_tap(20, 202); edit_plus(); assert(settings_get().night_start == 23);
+	assert(settings_menu_scroll(1)); settings_menu_tap(20, 202); edit_plus(); assert(settings_get().night_end == 8);
 	settings_menu_draw(&gfx);
 	assert(std::find(gfx.text.begin(), gfx.text.end(), "08:00") != gfx.text.end());
 	// Alert and back-to-Eyes timings close the Display tab.
 	for (uint8_t i = 0; i < 3; ++i) { assert(settings_menu_scroll(1)); }
-	settings_menu_tap(20, 202); assert(settings_get().alert_seconds == 120);
-	assert(settings_menu_scroll(1)); settings_menu_tap(20, 202); assert(settings_get().home_seconds == 120);
-	assert(!settings_menu_scroll(1)); for (uint8_t i = 0; i < 3; ++i) { settings_menu_scroll(-1); } settings_menu_draw(&gfx);
+	settings_menu_tap(20, 202); edit_plus(); assert(settings_get().alert_seconds == 65);
+	assert(settings_menu_scroll(1)); settings_menu_tap(20, 202); edit_plus(); assert(settings_get().home_seconds == 65);
+	assert(settings_menu_scroll(1) && settings_menu_scroll(1) && !settings_menu_scroll(1));
+	settings_menu_tap(20, 202); assert(standby().active); standby().wake();	// Last row: Standby.
+	for (uint8_t i = 0; i < 5; ++i) { settings_menu_scroll(-1); }
+	settings_menu_draw(&gfx);
 	assert(std::find(gfx.text.begin(), gfx.text.end(), "23:00") != gfx.text.end());
 	assert(std::find(gfx.text.begin(), gfx.text.end(), "08:00") != gfx.text.end());
 	assert(test_flash_writes == writes && settings_dirty());

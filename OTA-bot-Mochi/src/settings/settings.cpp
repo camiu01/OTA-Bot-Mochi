@@ -56,7 +56,7 @@ bool settings_init() {
 	uint8_t bytes[SETTINGS_BYTES] = {};
 	size_t length = storage_ready ? storage.getBytesLength("profile") : 0;
 	if ((length == 8 || length == SETTINGS_V4_BYTES || length == SETTINGS_LEGACY_BYTES ||
-		length == SETTINGS_V9_BYTES || length == SETTINGS_V10_BYTES || length == SETTINGS_V12_BYTES || length == sizeof(bytes)) &&
+		length == SETTINGS_V9_BYTES || length == SETTINGS_V10_BYTES || length == SETTINGS_V12_BYTES || length == SETTINGS_V15_BYTES || length == SETTINGS_V17_BYTES || length == sizeof(bytes)) &&
 		storage.getBytes("profile", bytes, length) == length &&
 		settings_decode(bytes, length, profile)) {
 		memcpy(saved, bytes, sizeof(saved));	// Older layouts stay unsaved until SAVE migrates them.
@@ -74,13 +74,13 @@ const CompanionSettings &settings_get() { return profile; }
 
 /** @brief Apply preset eye colors on black and the selected backlight profile. */
 void settings_apply() {
-	ui_theme_color(settings_ui_rgb(profile.color, profile.ui_color));
+	ui_theme_color(settings_ui_rgb(profile), settings_text_rgb(profile), settings_card_rgb(profile));
 	if (drive_meter().swap != profile.lean_swap) { drive_meter().swap = profile.lean_swap; drive_meter().zero(); }
 	ui_font::select(profile.font);
 	eyes_set_style(static_cast<EyeStyle>(profile.style));
 	if (!profile.shake || !face_filter().allows(DIZZY)) { eyes_state().dizzyUntilMs = 0; }
 	eyes_set_expression(static_cast<Expression>(profile.mood));
-	eyes_set_eye_colors(0x0000, settings_color_rgb(profile.color), 0x0000, 0xFFFF);
+	eyes_set_eye_colors(0x0000, settings_eye_rgb(profile), 0x0000, 0xFFFF);
 	eyes_state().dirtyInit = false;
 	backlight_configure(settings_night() ? profile.night_brightness : profile.brightness, profile.dim,
 		uint32_t(settings_dim_seconds(profile.dim_delay)) * 1000);

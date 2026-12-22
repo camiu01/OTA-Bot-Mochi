@@ -5,6 +5,7 @@
  */
 #include "eyes_faces.h"
 #include "face_policy.h"
+#include "talk_policy.h"
 #include "eyes_api.h"
 #include "eye_life.h"
 #include "../settings/settings.h"
@@ -13,7 +14,19 @@
 
 static FacePolicy policy;
 
-void eyes_face_sound(Expression face, uint32_t now) { sound_request_face(eyes_face_tone(face), now, uint8_t(face)); }
+namespace {
+TalkPolicy s_talk;
+bool s_car = false;
+/** @brief Fresh random input covering the longest talk window. @return Milliseconds. */
+uint32_t talk_choice() { return uint32_t(random(1000000L)); }
+}
+
+void eyes_faces_car(bool driving) { s_car = driving; }
+
+void eyes_face_sound(Expression face, uint32_t now) {
+	sound_request_face(eyes_face_tone(face), now, uint8_t(face));
+	s_talk.plan(now, settings_get().talk, talk_choice(), true);
+}
 
 /** @brief Reset automatic reactions after an explicit mood change. @param base Mood. */
 void eyes_faces_base(Expression base) { policy.reset(base, millis(), uint32_t(random(1000000L))); }
@@ -110,8 +123,12 @@ void eyes_faces_step(uint32_t now) {
 	EyeState &state = eyes_state();
 	if (state.dizzyUntilMs != 0) { state.savedExpr = face; }
 	else {
-		if (eyes_config().expression != face && (policy.automatic() || s_hold_until)) {
-			eyes_face_sound(face, now);
+		if (eyes_config().expression != face) {
+			// Movement and held reactions always answer; the rest speaks now and then.
+			if (s_hold_until || policy.moved()) { eyes_face_sound(face, now); }
+			else if (policy.automatic() && s_talk.speak(now, p.talk, s_car && !p.talk_car, talk_choice())) {
+				sound_request_face(eyes_face_tone(face), now, uint8_t(face));
+			}
 		}
 		eyes_config().expression = face;
 	}

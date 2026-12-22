@@ -23,6 +23,8 @@
 #include "../OTA-bot-Mochi/src/sound/sound.h"
 #include "../OTA-bot-Mochi/src/play/bubbles.h"
 #include "../OTA-bot-Mochi/src/settings/settings_menu.h"
+#include "../OTA-bot-Mochi/src/settings/value_editor.h"
+#include "../OTA-bot-Mochi/src/settings/quick_page.h"
 #include "../OTA-bot-Mochi/src/vehicle/obd_state.h"
 #include <cstdio>
 #include <string>
@@ -148,6 +150,38 @@ int main(int argc, char **argv) {
 	screens_invalidate();
 	screens_draw(&gfx, watch, UiPage::Settings, 90000, gfx.pixels.data());
 	if (!write_ppm(folder + "/settings-sections.ppm")) { ++failures; }
+	// Every settings row, a slider, the color picker and an explanation.
+	auto settings_shot = [&](const std::string &name) {
+		screens_invalidate();
+		screens_draw(&gfx, watch, UiPage::Settings, 90500, gfx.pixels.data());
+		if (!write_ppm(folder + "/settings-" + name + ".ppm")) { ++failures; }
+	};
+	settings_menu_tap(LCD_WIDTH / 2, LCD_HEIGHT - 20);	// Close the picker.
+	for (uint8_t section = 0; section < 7; ++section) {
+		for (uint8_t page = 0; page < 3; ++page) {
+			settings_shot(std::to_string(section) + "-" + std::to_string(page));
+			bool moved = false;
+			for (uint8_t i = 0; i < 3; ++i) { moved = settings_menu_scroll(1) || moved; }
+			if (!moved) { break; }
+		}
+		settings_menu_tap(ui_s(210), ui_s(60));
+	}
+	settings_shot("0-0");	// Hold and taps address the rows painted last.
+	settings_menu_hold(ui_s(60), ui_s(110)); settings_shot("help"); settings_menu_tap(20, 20);
+	settings_menu_tap(ui_s(60), ui_s(155)); value_editor::drag(true, ui_s(150), ui_s(155)); value_editor::drag(false, 0, 0); settings_shot("color");
+	settings_menu_tap(20, LCD_HEIGHT - 20); settings_menu_scroll(1);
+	settings_menu_tap(ui_s(60), ui_s(200)); settings_shot("menucolor"); settings_menu_tap(20, LCD_HEIGHT - 20);
+	{
+		const CompanionSettings plain = settings_get();
+		settings_menu_scroll(1); settings_menu_scroll(1);
+		settings_menu_tap(ui_s(60), ui_s(200)); value_editor::drag(true, ui_s(150), ui_s(155)); value_editor::drag(false, 0, 0); settings_shot("boxcolor");
+		settings_menu_tap(20, LCD_HEIGHT - 20); settings_shot("boxrows"); settings_update(plain);
+		value_editor::begin(Text::ObdSlot1); settings_shot("list"); value_editor::scroll(1); value_editor::scroll(1); settings_shot("list2"); value_editor::close();
+		value_editor::begin(Text::EyesLabel); settings_shot("styles"); value_editor::begin(Text::IdleDim); settings_shot("dimlist"); value_editor::begin(Text::ObdGauge); settings_shot("gauges"); value_editor::close();
+		quick_page::begin(); settings_shot("quickpage"); quick_page::tap(ui_s(60), ui_s(88)); settings_shot("quickput"); quick_page::state().open = false;
+	}
+	settings_menu_tap(ui_s(210), ui_s(60)); settings_menu_tap(ui_s(60), ui_s(110)); settings_shot("slider");
+	settings_menu_tap(20, LCD_HEIGHT - 20);
 	failures += extras(folder);
 	return failures ? 1 : 0;
 }

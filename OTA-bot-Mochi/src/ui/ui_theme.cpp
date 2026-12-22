@@ -32,16 +32,19 @@ int16_t ui_scale() {
  * Text stays near-white and secondary text neutral grey on every eye color, so
  * contrast no longer depends on the selected hue. Surfaces are neutral grey;
  * warnings use a fixed amber.
- * @param color Selected eye color (RGB565).
+ * @param color Accent (RGB565).
+ * @param text Primary ink; secondary text is a dimmer version.
+ * @param box Bright tint of the surfaces, darkened here; 0 keeps the neutral grey.
  */
-void ui_theme_color(uint16_t color) {
+void ui_theme_color(uint16_t color, uint16_t text, uint16_t box) {
 	UI_ACCENT = color;
-	UI_TEXT = 0xEF5D;	// RGB565 greys keep green at exactly twice red/blue: no green cast.
-	UI_MUTED = 0x8C51;
+	UI_TEXT = text;
+	UI_MUTED = text == 0xEF5D ? 0x8C51 : ui_mix(UI_BG, text, 156);
 	UI_WARM = color == 0xFD6C ? 0xF9D6 : 0xFD20;	// Amber eyes warn in pink.
 	// Tonal surfaces: a faint accent tint lifts cards off the black without a visible hue cast.
 	UI_CARD = ui_mix(0x18E3, color, 18);
 	UI_LINE = ui_mix(0x31A6, color, 36);
+	if (box) { UI_CARD = ui_mix(UI_BG, box, 48); UI_LINE = ui_mix(UI_BG, box, 88); }
 }
 
 void ui_box(Arduino_GFX *gfx, int16_t x, int16_t y, int16_t w, int16_t h, uint16_t fill, bool outline) {

@@ -9,6 +9,7 @@
 #include "power_sounds.h"
 #include "buzzer_output.h"
 #include "../settings/settings.h"
+#include "../power/standby.h"
 #include "../../pin_config.h"
 #include <Arduino.h>
 #if OTABOT_HAS_ES8311
@@ -73,7 +74,8 @@ Sequence sequence(SoundCue cue) {
 /** @brief Check latest switches, including night mute. @param cue Cue. @return Allowed. */
 bool allowed(SoundCue cue) {
 	const auto &p = settings_get();
-	if (!p.sound || (settings_night() && p.sound_night_mute)) { return false; }
+	if (standby().active) { return false; }
+	if (!p.sound || !p.sound_level || (settings_night() && p.sound_night_mute)) { return false; }
 	if (cue == SoundCue::Test || cue == SoundCue::Startup) { return true; }
 	if (power_cue(cue)) { return p.sound_charging; }
 	if (cue == SoundCue::Ambient) { return p.sound_ambient; }

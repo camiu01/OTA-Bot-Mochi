@@ -21,6 +21,12 @@ int main() {
 		assert(test_pwm[2].frequency == hz && test_pwm[2].duty == 102);
 	}
 	assert(!buzzer_write(299, 10) && !buzzer_write(4001, 10) && !buzzer_write(2000, 31));
+	backlight_standby(true);
+	assert(test_pwm[0].duty == 0);
+	backlight_configure(60, false, 60000); backlight_update(0, false, false); backlight_cap(50); backlight_cap(100);
+	assert(test_pwm[0].duty == 0);	// Settings and caps never light a sleeping screen.
+	backlight_configure(30, false, 60000); backlight_standby(false);
+	assert(test_pwm[0].duty == 76);
 	backlight_suspend();
 	assert(test_pwm[0].duty == 0 && test_pwm[2].duty == 102);
 	assert(backlight_brightness() == 30);

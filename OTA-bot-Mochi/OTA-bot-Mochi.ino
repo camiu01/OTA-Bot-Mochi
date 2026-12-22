@@ -36,6 +36,8 @@
 #include "src/ui/ui_font.h"
 #include "src/ui/startup.h"
 #include "src/ui/boot_button.h"
+#include "src/power/standby.h"
+#include "src/play/drive_meter.h"
 #include "src/power/backlight.h"
 #include "src/power/battery.h"
 #include "src/power/battery_chronos.h"
@@ -43,6 +45,7 @@
 #include "src/power/power_button_shutdown.h"
 #include "src/settings/settings.h"
 #include "src/ui/quick_panel.h"
+#include "src/settings/quick_page.h"
 #include "src/settings/settings_menu.h"
 #include "src/settings/usb_commands.h"
 #include "src/update/ota_screen.h"
@@ -280,6 +283,8 @@ void switch_screen(UiPage page, uint32_t now, int8_t direction) {
 		page_slide.request(gfx->getFramebuffer(), direction);
 	} else { page_slide.reset(); }
 	current_screen = page;
+	if (value_editor::open()) { value_editor::close(); }
+	quick_page::state().open = false;
 	if (page != UiPage::Eyes) { quick_panel::state().open = false; }
 	gfx->fillScreen(UI_BG);
 	screens_invalidate();
@@ -329,6 +334,7 @@ bool wizard_dirty = true;	/**< The first-boot guide needs a redraw. */
 void quick_close() {
 	if (!quick_panel::state().open) { return; }
 	quick_panel::state().open = false;
+	if (value_editor::open()) { value_editor::close(); }
 	gfx->fillScreen(UI_BG); eyes_state().dirtyInit = false;
 }
 
@@ -343,6 +349,20 @@ void wizard_touch(bool tap, int16_t x, int16_t y, uint32_t now) {
 	screens_invalidate(); switch_screen(UiPage::Eyes, now);
 }
 
+/** @brief Give every gesture to the open slider or color picker. @param scroll Vertical swipe. @param tap Released tap. @param x Tap X. @param y Tap Y. */
+void editor_touch(int8_t scroll, bool tap, int16_t x, int16_t y) {
+	int16_t at_x = 0, at_y = 0;
+	const bool pressed = touch_position(at_x, at_y);
+	bool changed = value_editor::drag(pressed, at_x, at_y);
+	if (scroll) { changed = value_editor::scroll(scroll) || changed; }
+	if (tap) { changed = value_editor::tap(x, y) || changed; }
+	if (!changed) { return; }
+	if (current_screen == UiPage::Settings) { screens_invalidate(); return; }
+	if (!value_editor::open()) {	// Back to the quick panel: repaint the eyes, then frost them again.
+		gfx->fillScreen(UI_BG); eyes_state().dirtyInit = false; quick_panel::state().frosted = false;
+	}
+}
+
 /** @brief Open, close and use the quick panel over Eyes. @return Gesture consumed. */
 bool quick_touch(int8_t scroll, int8_t step, bool tap, bool hold, int16_t x, int16_t y, uint32_t now) {
 	auto &quick = quick_panel::state();
@@ -352,11 +372,7 @@ bool quick_touch(int8_t scroll, int8_t step, bool tap, bool hold, int16_t x, int
 		quick.open = true; quick.frosted = false; return true;	// The canvas already holds the eyes to frost.
 	}
 	if (scroll > 0 || step) { quick_close(); return step == 0; }	// A horizontal swipe also changes page.
-	if (hold) {
-		int16_t hx = 0, hy = 0;
-		if (touch_position(hx, hy) && quick_panel::hold(hx, hy)) { screens_invalidate(); }
-		return true;
-	}
+	if (hold) { return true; }	// Tiles are chosen in Settings.
 	if (tap) {
 		UiPage target = quick_panel::tap(x, y);
 		if (target != UiPage::Eyes) { switch_screen(target, now); }
@@ -382,11 +398,13 @@ void handle_touch(uint32_t now) {
 	if (touch_pressed() || tap || hold || dbl || pet || scroll || step) { last_input = now; }
 	UiPage boot_target = boot_button.poll(now, current_screen,
 		starting || shutting_down || touch_pressed() || screens_calling());
+	if (standby().blocks(now, touch_pressed() || boot_target != current_screen)) { return; }
 	if (boot_target != current_screen) {
 		last_input = now; backlight_activity(now); switch_screen(boot_target, now); return;
 	}
 	if (starting || shutting_down) { return; }
 	if (setup_wizard::state().active) { wizard_touch(tap, x, y, now); return; }
+	if (value_editor::open() && !screens_calling()) { editor_touch(scroll, tap, x, y); return; }
 	if (tap && banner.alert && banner.active(now) && y < track_banner::Banner::rows() && !screens_calling()) {
 		banner.live = false; switch_screen(UiPage::Notification, now); return;
 	}
@@ -456,6 +474,7 @@ void break_reminder(uint32_t now) {
 	if (view_timer().reminders == seen) { return; }
 	seen = view_timer().reminders;
 	Notification item;
+	standby().wake();
 	item.app = "OTA BOT"; item.title = tr(Text::BreakTitle); item.message = tr(Text::BreakHint); item.time = "";
 	ui_notification(item); backlight_activity(now);
 	sound_request(SoundCue::Notification, now);
@@ -469,6 +488,7 @@ void break_ack(uint32_t now) {
 		if (view_timer().acknowledge(now)) { screens_invalidate(); }
 	}
 	eyes_faces_tired(view_timer().due);
+	eyes_faces_car(screens_car_mode);
 }
 
 /** @brief Follow new Chronos events without changing screens from BLE callbacks, and return idle pages to Eyes. @param now Timestamp. */
@@ -486,6 +506,30 @@ void handle_auto_page(uint32_t now) {
 		last_input = now;
 		switch_screen(UiPage::Eyes, now);
 	}
+}
+
+/** @brief Follow standby: darken once, wake for calls and finished timers, repaint on return. @param now Timestamp. @return Nothing must be drawn. */
+bool standby_poll(uint32_t now) {
+	static bool dark = false, finished = false;
+	const bool rang = view_timer().finished && !finished;
+	finished = view_timer().finished;
+	// Drawing stops in standby, so the call is read from the events, not from the last painted page.
+	const bool ringing = ui_page_events().call_active && !settings_get().dashboard;
+	if (rang || ringing || shutting_down || starting || setup_wizard::state().active) { standby().wake(); }
+	if (standby().active == dark) { return dark; }
+	dark = standby().active;
+	if (dark) {
+		quick_close();
+		drive_meter().active = false; obd_want(false, 0);
+		switch_screen(UiPage::Eyes, now); page_slide.reset();
+		present_frame();	// Black pixels first: an AMOLED then draws almost nothing.
+	} else {
+		last_input = now; backlight_activity(now);
+		switch_screen(current_screen, now); page_slide.reset();
+		eyes_life_wake(now);
+	}
+	backlight_standby(dark);
+	return dark;
 }
 
 /** @brief Initialize display, snapshot lock, BLE, eyes, and touch before opening the OTA health window. */
@@ -628,6 +672,7 @@ void loop() {
 	view_timer().tick(now);
 	break_reminder(now);
 	break_ack(now);
+	const bool asleep = standby_poll(now);
 	const auto events = ui_page_events();
 	sound_poll(now, events, current_screen == UiPage::Eyes && !screens_calling(),
 		view_timer().resting, view_timer().finished);
@@ -636,6 +681,7 @@ void loop() {
 	const bool dimmed = backlight_dimmed(now);
 	if (was_dimmed && !dimmed) { eyes_life_wake(now); }
 	was_dimmed = dimmed;
+	if (asleep) { delay(20); return; }	// Touch, phone and timers are still polled 50 times a second.
 	// The power saver slows frames to 20 fps; an idle-dimmed screen needs only 10 fps.
 	const uint32_t interval = backlight_dimmed(now) ? 100u : (local_alerts::state().battery.saver ? 50u : FRAME_INTERVAL_MS);
 	if ((uint32_t)(now - last_frame_ms) < interval) { return; }

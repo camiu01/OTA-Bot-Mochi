@@ -9,56 +9,32 @@
 #pragma once
 
 namespace {
-/** @brief Cycle to the next bounded brightness preset. @param value Current. @param night Night range. @return Next. */
-uint8_t next_brightness(uint8_t value, bool night) {
-	static const uint8_t day[] = {5, 10, 20, 30, 50, 70, 90};
-	static const uint8_t dark[] = {1, 3, 5, 8, 12, 20};
-	const uint8_t *choices = night ? dark : day;
-	uint8_t count = night ? 6 : 7;
-	for (uint8_t i = 0; i < count; ++i) { if (choices[i] > value) { return choices[i]; } }
-	return choices[0];
-}
-
-/** @brief Cycle a schedule endpoint without creating a zero-length interval. @param current Hour. @param other Other endpoint. @return Next hour. */
-uint8_t next_hour(uint8_t current, uint8_t other) {
-	uint8_t next = (current + 1) % 24;
-	return next == other ? (next + 1) % 24 : next;
-}
-/** @brief Next value in a six-step cycle, wrapping; unknown values restart it. @param steps Ascending values. @param value Current. @return Next. */
-uint8_t next_step(const uint8_t (&steps)[6], uint8_t value) {
-	for (uint8_t step : steps) { if (step > value) { return step; } }
-	return steps[0];
-}
-/** @brief Edit display comfort and schedule fields in RAM. @param p Candidate. @param index Row. */
+/** @brief Edit display comfort and schedule toggles in RAM. @param p Candidate. @param index Row. */
 void change_light(CompanionSettings &p, uint8_t index) {
-	if (index == 0) { p.brightness = next_brightness(p.brightness, false); }
 	if (index == 6) { p.night = !p.night; }
-	if (index == 5) { p.night_brightness = next_brightness(p.night_brightness, true); }
-	if (index == 1) {	// OFF -> 30 S -> 1 MIN -> 2 MIN -> 5 MIN -> OFF.
-		if (!p.dim) { p.dim = true; p.dim_delay = 0; }
-		else if (p.dim_delay + 1 < DIM_DELAYS) { ++p.dim_delay; }
-		else { p.dim = false; p.dim_delay = 1; }
-	}
 	if (index == 2) { p.night_auto = !p.night_auto; }
-	if (index == 3) { p.night_start = next_hour(p.night_start, p.night_end); }
-	if (index == 4) { p.night_end = next_hour(p.night_end, p.night_start); }
-	static const uint8_t alerts[] = {5, 10, 15, 30, 60, 120}, homes[] = {0, 15, 30, 60, 120, 240};
-	if (index == 7) { p.alert_seconds = next_step(alerts, p.alert_seconds); }
-	if (index == 8) { p.home_seconds = next_step(homes, p.home_seconds); }
 }
-/** @brief Format a schedule endpoint with room for the full parameter range. @param hour 24-hour value. @return HH:00. */
-String schedule_hour(uint8_t hour) {
-	char text[7]; snprintf(text, sizeof(text), "%02u:00", unsigned(hour));
-	return String(text);
+/** @brief Open the slider, list or color picker of a row that has one. @param index Row. @return Editor opened. */
+bool edit_row(uint8_t index) {
+	if (tab == TAB_LOOK) {
+		static const Text colors[] = {Text::EyesLabel, Text::ColorLabel, Text::Count, Text::UiColorLabel, Text::TextColor, Text::CardColor};
+		return index < 6 && value_editor::begin(colors[index]);
+	}
+	if (tab == TAB_AUDIO) { return !sound_options && index == 1 && value_editor::begin(Text::Level); }
+	if (tab == TAB_LIGHT) {
+		static const Text rows[] = {Text::DayLevel, Text::IdleDim, Text::Count, Text::NightStart, Text::NightEnd,
+			Text::NightLevel, Text::Count, Text::AlertSeconds, Text::HomeSeconds};
+		return index < 9 && value_editor::begin(rows[index]);
+	}
+	static const Text drive[] = {Text::ObdGauge, Text::ObdRpmMax, Text::ObdSlot1, Text::ObdSlot2, Text::ObdSlot3, Text::ObdSlot4};
+	return tab == TAB_DRIVE && index >= 1 && index < 7 && value_editor::begin(drive[index - 1]);
 }
 
 /** @brief Apply one row tap. @param index Row index. */
 void change_row(uint8_t index) {
+	if (edit_row(index)) { return; }
 	CompanionSettings p = settings_get();
 	if (tab == 0) {
-		if (index == 0) { p.style = (p.style + 1) % EYE_STYLE_COUNT; }
-		if (index == 1) { p.color = (p.color + 1) % 6; }
-		if (index == 3) { p.ui_color = uint8_t((p.ui_color + 1) % 7); }
 		if (index == 2) {
 			uint8_t focus = uint8_t(p.mood / GRID_COLS);
 			grid_open = true;
@@ -67,6 +43,8 @@ void change_row(uint8_t index) {
 			return;
 		}
 	} else if (tab == 1) {
+		if (index == 9) { quick_page::begin(); return; }
+		if (index == 10) { standby().enter(millis()); return; }
 		change_light(p, index);
 	} else if (tab == 2) {
 		if (index == 0) { p.animation = (p.animation + 1) % 3; }
@@ -91,10 +69,6 @@ void change_row(uint8_t index) {
 		if (index == SYS_PHONE) { p.phone_ios = !p.phone_ios; }
 	} else if (tab == TAB_DRIVE) {
 		if (index == 0) { p.obd_scan = !p.obd_scan; }
-		if (index == 1) { p.obd_gauge = uint8_t((p.obd_gauge + 1) % OBD_GAUGES); }
-		if (index == 2) { p.obd_rpm_max = uint8_t(p.obd_rpm_max >= 120 ? 30 : p.obd_rpm_max + 5); }
-		uint8_t *slots[] = {&p.obd_slot1, &p.obd_slot2, &p.obd_slot3, &p.obd_slot4};
-		if (index >= 3 && index < 7) { uint8_t &slot = *slots[index - 3]; slot = uint8_t((slot + 1) % OBD_SLOT_CHOICES); }
 		if (index == 7) { p.lean_swap = !p.lean_swap; }
 	} else if (sound_options) {
 		if (index == 0) { p.sound_faces = !p.sound_faces; }
@@ -104,10 +78,11 @@ void change_row(uint8_t index) {
 		if (index == 4) { p.sound_charging = !p.sound_charging; }
 	} else {
 		if (index == 0) { p.sound = !p.sound; }
-		if (index == 1) { p.sound_level = settings_next_volume(p.sound_level); }
-		if (index == 2) { p.sound_night_mute = !p.sound_night_mute; }
+		if (index == 2) { p.talk = uint8_t((p.talk + 1) % TALK_LEVELS); }
+		if (index == 3) { p.talk_car = !p.talk_car; }
+		if (index == 4) { p.sound_night_mute = !p.sound_night_mute; }
 #if OTABOT_HAS_SD_AUDIO
-		if (index == 3) { p.sound_sd = !p.sound_sd; }
+		if (index == 5) { p.sound_sd = !p.sound_sd; }
 #endif
 		if (index == SOUND_OPTIONS_ROW) { sound_options = true; first_row = 0; return; }
 		if (index == SOUND_TEST_ROW) { sound_request(SoundCue::Test, millis()); return; }
@@ -118,28 +93,18 @@ void change_row(uint8_t index) {
 }
 
 /**
- * @brief Step a light or drive row back to its previous value by cycling forward to the predecessor.
+ * @brief Explain the held row in plain words.
  * @param x Held X (unused: rows span the width).
  * @param y Held Y.
- * @return True if a value changed.
+ * @return True when the explanation opened.
  */
 bool settings_menu_hold(int16_t x, int16_t y) {
 	(void)x;
-	if (grid_open || diagnostics_open || (tab != TAB_LIGHT && tab != TAB_DRIVE)) { return false; }
+	if (grid_open || diagnostics_open || sections_open || painted_tab != tab || painted_first != first_row) { return false; }
 	const int16_t design = int16_t(int32_t(y) * 100 / ui_scale());
 	if (design < 90 || design >= 90 + 3 * 44) { return false; }
-	const uint8_t index = uint8_t(first_row + (design - 90) / 44);
-	const CompanionSettings start = settings_get();
-	uint8_t origin[SETTINGS_BYTES], before[SETTINGS_BYTES], after[SETTINGS_BYTES];
-	settings_encode(start, origin);
-	for (uint8_t step = 0; step < 40; ++step) {
-		const CompanionSettings previous = settings_get();
-		settings_encode(previous, before);
-		change_row(index);
-		settings_encode(settings_get(), after);
-		if (memcmp(after, origin, sizeof(after)) == 0) { settings_update(previous); save_failed = false; return true; }
-		if (memcmp(after, before, sizeof(after)) == 0) { break; }
-	}
-	settings_update(start);
-	return false;
+	const uint8_t visible = uint8_t((design - 90) / 44);
+	if (first_row + visible >= row_count()) { return false; }
+	help_row = visible;
+	return settings_help::find(painted_labels[visible].c_str()) != nullptr || (help_row = NO_ROW, false);
 }

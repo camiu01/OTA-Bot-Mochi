@@ -11,6 +11,7 @@
 #include "../sound/sound.h"
 #include "../power/battery.h"
 #include "../power/charging.h"
+#include "../power/standby.h"
 #include "../diagnostics/error_log.h"
 #include "../update/release_check.h"
 #include "usb_tools.h"
@@ -51,11 +52,19 @@ bool assign_choice(const char *field, const char *value, CompanionSettings &prof
 		index = choice(value, EYE_STYLE_COUNT, settings_style_name);
 		if (index >= 0) { profile.style = index; return true; }
 	} else if (strcmp(field, "color") == 0) {
-		index = choice(value, 6, settings_color_name);
+		index = choice(value, COLOR_PRESETS + 1, settings_color_name);
 		if (index >= 0) { profile.color = index; return true; }
 	} else if (strcmp(field, "ui-color") == 0) {
-		index = choice(value, 7, settings_ui_color_name);
+		index = choice(value, COLOR_PRESETS + 2, settings_ui_color_name);
 		if (index >= 0) { profile.ui_color = index; return true; }
+	} else if (strcmp(field, "text-color") == 0 || strcmp(field, "box-color") == 0) {
+		index = strcmp(value, "default") == 0 ? 0 : choice(value, COLOR_PRESETS + 1, settings_color_name) + 1;
+		if (!index && strcmp(value, "default")) { return false; }
+		(field[0] == 't' ? profile.text_color : profile.card_color) = uint8_t(index);
+		return true;
+	} else if (strcmp(field, "talk") == 0) {
+		index = choice(value, TALK_LEVELS, settings_talk_name);
+		if (index >= 0) { profile.talk = index; return true; }
 	} else if (strcmp(field, "lean-axis") == 0) {
 		if (strcmp(value, "side") == 0 || strcmp(value, "front") == 0) { profile.lean_swap = value[0] == 'f'; return true; }
 	} else if (strcmp(field, "mood") == 0) {
@@ -97,10 +106,24 @@ bool assign(const char *field, const char *value, CompanionSettings &profile) {
 		else { profile.night_end = uint8_t(hour); }
 		return settings_valid(profile);
 	}
+	static const struct { const char *name; uint8_t CompanionSettings::*member; } wheels[] = {
+		{"eye-hue", &CompanionSettings::eye_hue}, {"eye-intensity", &CompanionSettings::eye_sat},
+		{"ui-hue", &CompanionSettings::ui_hue}, {"ui-intensity", &CompanionSettings::ui_sat},
+		{"text-hue", &CompanionSettings::text_hue}, {"text-intensity", &CompanionSettings::text_sat},
+		{"box-hue", &CompanionSettings::card_hue}, {"box-intensity", &CompanionSettings::card_sat},
+	};
+	for (const auto &wheel : wheels) {
+		if (strcmp(field, wheel.name)) { continue; }
+		char *end = nullptr; const long number = strtol(value, &end, 10);
+		if (!*value || *end || number < 0 || number > 255) { return false; }
+		profile.*(wheel.member) = uint8_t(number);
+		return settings_valid(profile);
+	}
+	if (strcmp(field, "talk-car") == 0) { return toggle(value, profile.talk_car); }
 	if (strcmp(field, "brightness") == 0 || strcmp(field, "night-brightness") == 0 || strcmp(field, "sound-level") == 0) {
 		char *end;
 		long number = strtol(value, &end, 10);
-		if (!*value || *end || number < 1 || number > 90) { return false; }
+		if (!*value || *end || number < 0 || number > 90) { return false; }
 		if (strcmp(field, "brightness") == 0) { profile.brightness = number; }
 		else if (strcmp(field, "night-brightness") == 0) { profile.night_brightness = number; }
 		else { profile.sound_level = number; }
@@ -142,6 +165,11 @@ void show() {
 	Serial.printf("animation=%s language=%s sound=%s sound-level=%u night-mute=%s\n",
 		settings_animation_name(p.animation), settings_language_name(p.language),
 		p.sound ? "on" : "off", p.sound_level, p.sound_night_mute ? "on" : "off");
+	Serial.printf("talk=%s talk-car=%s eye-hue=%u eye-intensity=%u ui-hue=%u ui-intensity=%u\n", settings_talk_name(p.talk),
+		p.talk_car ? "on" : "off", p.eye_hue, p.eye_sat, p.ui_hue, p.ui_sat);
+	Serial.printf("text-color=%s text-hue=%u text-intensity=%u box-color=%s box-hue=%u box-intensity=%u\n",
+		p.text_color ? settings_color_name(uint8_t(p.text_color - 1)) : "default", p.text_hue, p.text_sat,
+		p.card_color ? settings_color_name(uint8_t(p.card_color - 1)) : "default", p.card_hue, p.card_sat);
 	Serial.printf("sound-faces=%s sound-timer=%s sound-alerts=%s sound-ambient=%s sound-charging=%s\n",
 		p.sound_faces ? "on" : "off", p.sound_timer ? "on" : "off",
 		p.sound_alerts ? "on" : "off", p.sound_ambient ? "on" : "off",
@@ -201,7 +229,7 @@ void help() {
 	Serial.println("sound/sound-faces/sound-timer/sound-alerts/sound-ambient/sound-charging/sound-night-mute on/off");
 	Serial.println("weather: packet counters only; weather sync: request app synchronization");
 	Serial.println("log: error log; log clear; battery: 4 h history; update: firmware and release check");
-	Serial.println("update check: check now; alarm HH:MM/off; stats: alarm and today; export / import <hex>: settings backup");
+	Serial.println("update check: check now; alarm HH:MM/off; stats: alarm and today; export / import <hex>: settings backup; standby: screen off / on");
 	Serial.println("sound: mute/PWM status; sound test: two bench tones (master/night mute respected)");
 	Serial.println("sound charging/unplugged: preview a power variant (category/mute/cooldown respected)");
 }
@@ -267,6 +295,10 @@ void execute(const UsbCommand &command) {
 			Serial.println(local_alerts::alarm_set(command.alarm_minute) ? "OK, alarm saved" : "ERROR, alarm not saved");
 			break;
 		case UsbAction::Stats: usb_tools::print_stats(); break;
+		case UsbAction::Standby:
+			if (standby().active) { standby().wake(); } else { standby().enter(millis()); }
+			Serial.println(standby().active ? "OK, standby" : "OK, awake");
+			break;
 		case UsbAction::Export: usb_tools::print_export(settings_get()); break;
 		default: Serial.println("ERROR, invalid command; type help"); break;
 	}
@@ -302,6 +334,7 @@ UsbCommand settings_parse(const char *input, const CompanionSettings &current) {
 		if (strcmp(verb, "battery") == 0) { result.action = UsbAction::Battery; }
 		if (strcmp(verb, "update") == 0) { result.action = UsbAction::Update; }
 		if (strcmp(verb, "stats") == 0) { result.action = UsbAction::Stats; }
+		if (strcmp(verb, "standby") == 0) { result.action = UsbAction::Standby; }
 		if (strcmp(verb, "export") == 0) { result.action = UsbAction::Export; }
 	} else if (tokens == 3 && strcmp(verb, "set") == 0 &&
 		assign(field, value, result.profile) && settings_valid(result.profile)) {

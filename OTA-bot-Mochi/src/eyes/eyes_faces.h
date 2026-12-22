@@ -33,6 +33,8 @@ void eyes_faces_pet(uint32_t now, int16_t x, int16_t y);
 void eyes_faces_greet(uint32_t now);
 /** @brief Apply automatic mood unless dizzy has priority. @param now Timestamp. */
 void eyes_faces_step(uint32_t now);
+/** @brief Tell whether car mode is on; automatic faces stay silent there unless allowed in Settings. @param driving Car mode. */
+void eyes_faces_car(bool driving);
 /** @brief Hold a tired face while a break is due, without touching the selected mood. @param tired Break pending. */
 void eyes_faces_tired(bool tired);
 /** @brief Show an allowed face until a deadline, above automatic moods; refresh to keep it. @param face Face. @param until Expiry timestamp. */

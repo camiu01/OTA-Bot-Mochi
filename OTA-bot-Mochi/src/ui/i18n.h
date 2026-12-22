@@ -22,7 +22,12 @@
 	X(Weather, "WEATHER", "METEO") \
 	X(Settings, "SETTINGS", "IMPOSTAZIONI") \
 	X(QuickTitle, "QUICK SETTINGS", "IMPOSTAZIONI RAPIDE") \
-	X(QuickHint, "HOLD: CHANGE - UP: CLOSE", "TIENI: CAMBIA - SU: CHIUDI") \
+	X(QuickHint, "SWIPE UP: CLOSE", "SCORRI SU: CHIUDI") \
+	X(QuickRow, "QUICK PANEL", "PANNELLO RAPIDO") \
+	X(Standby, "STANDBY", "STANDBY") \
+	X(StandbyNow, "SCREEN OFF", "SPEGNI SCHERMO") \
+	X(QuickPick, "TAP A TILE TO CHANGE IT", "TOCCA UN RIQUADRO") \
+	X(QuickPut, "WHAT GOES HERE?", "COSA METTO QUI?") \
 	X(QuickLight, "BRIGHTNESS", "LUCE") \
 	X(QuickNight, "NIGHT MODE", "NOTTE") \
 	X(QuickDim, "DIM WHEN IDLE", "ATTENUA") \
@@ -109,14 +114,14 @@
 	X(ObdIntake, "AIR ", "ARIA ") \
 	X(ObdLoad, "LOAD ", "CARICO ") \
 	X(ObdMap, "MAP ", "MAP ") \
-	X(ObdRpmMax, "MAX RPM x100", "GIRI MAX x100") \
+	X(ObdRpmMax, "MAX RPM", "GIRI MASSIMI") \
 	X(ObdSlot1, "OBD VALUE 1", "VALORE OBD 1") \
 	X(ObdSlot2, "OBD VALUE 2", "VALORE OBD 2") \
 	X(ObdSlot3, "OBD VALUE 3", "VALORE OBD 3") \
 	X(ObdSlot4, "OBD VALUE 4", "VALORE OBD 4") \
 	X(ObdGauge, "RPM GAUGE", "STILE CONTAGIRI") \
-	X(AlertSeconds, "ALERT ON SCREEN", "AVVISO A SCHERMO") \
-	X(HomeSeconds, "BACK TO EYES AFTER", "TORNA AGLI OCCHI DOPO") \
+	X(AlertSeconds, "ALERT STAYS", "DURATA AVVISO") \
+	X(HomeSeconds, "BACK TO EYES", "TORNA AGLI OCCHI") \
 	X(ObdMil, "CHECK ENGINE ", "SPIA MOTORE ") \
 	X(ObdNoFaults, "NO STORED FAULTS", "NESSUN GUASTO") \
 	X(ObdOff, "OBD SCAN OFF (SETTINGS)", "OBD SPENTO (IMPOSTAZ.)") \
@@ -155,7 +160,7 @@
 	X(Calibrating, "KEEP STILL", "FERMO") \
 	X(Calibrate, "CALIBRATE", "CALIBRA") \
 	X(Calibrated, "READY", "PRONTO") \
-	X(AutoRotate, "AUTO ROTATE", "ROTAZIONE AUTOMATICA") \
+	X(AutoRotate, "AUTO ROTATE", "RUOTA DA SOLO") \
 	X(Phone, "PHONE", "TELEFONO") \
 	X(Incoming, "INCOMING CALL", "CHIAMATA IN ARRIVO") \
 	X(UnknownCaller, "UNKNOWN CALLER", "NUMERO SCONOSCIUTO") \
@@ -222,14 +227,32 @@
 	X(DriveTab, "DRIVE", "AUTO") \
 	X(MoveTab, "MOVE", "ANIM") \
 	X(AudioTab, "AUDIO", "AUDIO") \
-	X(EyesLabel, "EYES", "OCCHI") \
-	X(ColorLabel, "COLOR", "COLORE") \
-	X(UiColorLabel, "UI COLOR", "COLORE GRAFICA") \
+	X(EyesLabel, "EYE SHAPE", "FORMA OCCHI") \
+	X(ColorLabel, "EYE COLOR", "COLORE OCCHI") \
+	X(UiColorLabel, "MENU COLOR", "COLORE MENU") \
+	X(CustomColor, "CUSTOM", "TUO") \
+	X(ColorSample, "SAMPLE", "ESEMPIO") \
+	X(TextColor, "TEXT COLOR", "COLORE TESTO") \
+	X(CardColor, "BOX COLOR", "COLORE RIQUADRI") \
+	X(TextHue, "TEXT COLOR: CUSTOM HUE", "COLORE TESTO: TINTA") \
+	X(TextIntensity, "TEXT COLOR: INTENSITY", "COLORE TESTO: INTENSITA") \
+	X(CardHue, "BOX COLOR: CUSTOM HUE", "COLORE RIQUADRI: TINTA") \
+	X(CardIntensity, "BOX COLOR: INTENSITY", "COLORE RIQUADRI: INTENSITA") \
+	X(ColorHue, "COLOR", "TINTA") \
+	X(ColorIntensity, "INTENSITY", "INTENSITA") \
+	X(EyeHue, "EYE COLOR: CUSTOM HUE", "COLORE OCCHI: TINTA") \
+	X(EyeIntensity, "EYE COLOR: INTENSITY", "COLORE OCCHI: INTENSITA") \
+	X(UiHue, "MENU COLOR: CUSTOM HUE", "COLORE MENU: TINTA") \
+	X(UiIntensity, "MENU COLOR: INTENSITY", "COLORE MENU: INTENSITA") \
+	X(EditorDone, "DONE", "FATTO") \
+	X(HelpHint, "HOLD A ROW: HELP", "TIENI UNA RIGA: AIUTO") \
+	X(Talk, "TALKS BY ITSELF", "PARLA DA SOLO") \
+	X(TalkCar, "TALKS IN CAR", "PARLA IN AUTO") \
 	X(LeanAxis, "LEAN AXIS", "ASSE PIEGA") \
 	X(LeanLeftRight, "LEFT/RIGHT", "SX/DX") \
 	X(LeanFrontBack, "FRONT/BACK", "AVANTI/DIETRO") \
 	X(SameAsEyes, "AS EYES", "COME OCCHI") \
-	X(MoodLabel, "MOOD", "ESPRESSIONE") \
+	X(MoodLabel, "FACE", "ESPRESSIONE") \
 	X(RouteDefault, "ROUTE VIEW", "VISTA NAVIGATORE") \
 	X(Large, "LARGE", "GRANDE") \
 	X(Details, "DETAILS", "DETTAGLI") \
@@ -240,26 +263,26 @@
 	X(NightManual, "NIGHT MODE NOW", "MODALITA NOTTE ORA") \
 	X(Night, "NIGHT", "NOTTE") \
 	X(NightLevel, "NIGHT BRIGHTNESS", "LUMINOSITA NOTTE") \
-	X(IdleDim, "DIM WHEN IDLE", "ATTENUA SE INATTIVO") \
+	X(IdleDim, "DIM WHEN IDLE", "ABBASSA SE FERMO") \
 	X(DimDelay, "DIM AFTER (0=30S 1=1M 2=2M 3=5M)", "ATTENUA DOPO (0=30S 1=1M 2=2M 3=5M)") \
 	X(ScreenFlip, "UPSIDE DOWN", "SCHERMO CAPOVOLTO") \
-	X(Dashboard, "DASHBOARD", "DASHBOARD") \
+	X(Dashboard, "CALM MODE", "MODALITA CALMA") \
 	X(Shake, "SHAKE = DIZZY", "SCUOTI = STORDITO") \
-	X(RandomMood, "RANDOM MOOD", "FACCE CASUALI") \
-	X(ImuMood, "REACT TO MOVEMENT", "REAGISCI AI MOVIMENTI") \
-	X(Animation, "ANIMATION", "ANIMAZIONE") \
+	X(RandomMood, "CHANGES BY ITSELF", "CAMBIA DA SOLO") \
+	X(ImuMood, "REACT TO MOVEMENT", "SENTE I MOVIMENTI") \
+	X(Animation, "EYE MOVEMENT", "MOVIMENTO OCCHI") \
 	X(Language, "LANGUAGE", "LINGUA") \
 	X(MotionHint, "DASHBOARD/NIGHT: CALMER", "AUTO/NOTTE: MOVIMENTI RIDOTTI") \
 	X(SoundSd, "SD SOUNDS", "SUONI DA SD") \
 	X(Sound, "SOUND", "SUONI") \
 	X(Level, "VOLUME", "VOLUME") \
 	X(NightMute, "MUTE AT NIGHT", "MUTO DI NOTTE") \
-	X(SoundOptions, "SOUND OPTIONS", "OPZIONI SUONI") \
+	X(SoundOptions, "WHICH SOUNDS", "QUALI SUONI") \
 	X(TestSound, "TEST SOUND", "PROVA SUONI") \
 	X(Test, "TEST", "PROVA") \
 	X(Open, "OPEN", "APRI") \
 	X(Faces, "FACES", "FACCE") \
-	X(FaceLibrary, "FACE LIBRARY", "LIBRERIA FACCE") \
+	X(FaceLibrary, "ALLOWED FACES", "FACCE ATTIVE") \
 	X(Favorites, "FAVORITES", "PREFERITE") \
 	X(EditFavorites, "EDIT FAVORITES", "MODIFICA PREFERITE") \
 	X(NoFavorites, "NO FAVORITES ENABLED", "NESSUNA PREFERITA ATTIVA") \
@@ -267,7 +290,7 @@
 	X(Enabled, "ENABLED", "ATTIVE") \
 	X(FacesWifi, "WI-FI SETTINGS", "IMPOSTAZIONI WI-FI") \
 	X(FacesReady, "SETTINGS IN BROWSER", "MODIFICA DAL BROWSER") \
-	X(WebSettings, "WI-FI SETTINGS", "IMPOSTAZIONI WI-FI") \
+	X(WebSettings, "SET FROM PHONE", "IMPOSTA DA WEB") \
 	X(WebScan, "SCAN TO OPEN SETTINGS", "SCANSIONA PER IMPOSTAZIONI") \
 	X(WebSameWifi, "USE THE SAME WI-FI", "USA LO STESSO WI-FI") \
 	X(WebAuthorize, "SCAN QR TO AUTHORIZE", "SCANSIONA QR PER ACCEDERE") \
@@ -275,7 +298,7 @@
 	X(WeatherStaleWifi, "STALE / CHECK WI-FI", "DATI VECCHI / WI-FI") \
 	X(TimerLabel, "TIMER", "TIMER") \
 	X(CallsAlerts, "ALERTS / CALLS", "AVVISI / TEL.") \
-	X(Ambient, "SPONTANEOUS", "SPONTANEI") \
+	X(Ambient, "RANDOM CHIRPS", "VERSI CASUALI") \
 	X(Charging, "CHARGING", "RICARICA") \
 	X(On, "ON", "SI") \
 	X(Off, "OFF", "NO") \
@@ -576,8 +599,8 @@
 	X(SoundArmed, "SOUND: ARMED", "SUONI: ABILITATI") \
 	X(SoundReady, "SOUND: PWM READY", "SUONI: PWM PRONTO") \
 		X(SoundError, "SOUND: PWM FAILED", "SUONI: ERRORE PWM") \
-	X(FaceFlow, "FACE FLOW", "CICLO FACCE") \
-	X(PhoneMode, "PHONE MODE (RESTART)", "TELEFONO (RIAVVIO)") \
+	X(FaceFlow, "HOW IT CHANGES", "COME CAMBIA") \
+	X(PhoneMode, "PHONE TYPE", "TIPO TELEFONO") \
 	X(AndroidMode, "ANDROID / CHRONOS", "ANDROID / CHRONOS") \
 	X(IphoneMode, "IPHONE / ANCS", "IPHONE / ANCS") \
 	X(Diagnostics, "DIAGNOSTICS", "DIAGNOSTICA") \

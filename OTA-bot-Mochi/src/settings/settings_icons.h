@@ -22,11 +22,11 @@ enum class Icon : uint8_t { Eye, Sun, Star, Tilt, Speaker, Car, Gear, Moon, Bell
 inline Icon pick(uint8_t tab, const char *label) {
 	struct Rule { Text text; Icon icon; };
 	static const Rule rules[] = {
-		{Text::NightManual, Icon::Moon}, {Text::NightLevel, Icon::Moon}, {Text::NightAuto, Icon::Moon},
+		{Text::NightManual, Icon::Moon}, {Text::Standby, Icon::Moon}, {Text::NightLevel, Icon::Moon}, {Text::NightAuto, Icon::Moon},
 		{Text::NightStart, Icon::Moon}, {Text::NightEnd, Icon::Moon}, {Text::AlertSeconds, Icon::Bell},
 		{Text::HomeSeconds, Icon::Home}, {Text::ColorLabel, Icon::Dot}, {Text::UiColorLabel, Icon::Dot}, {Text::Language, Icon::Globe},
 		{Text::PhoneMode, Icon::Phone}, {Text::FirmwareUpdate, Icon::Arrow}, {Text::ObdGauge, Icon::Gauge},
-		{Text::ObdRpmMax, Icon::Gauge},
+		{Text::ObdRpmMax, Icon::Gauge}, {Text::TalkCar, Icon::Car},
 	};
 	for (const Rule &rule : rules) { if (std::strcmp(tr(rule.text), label) == 0) { return rule.icon; } }
 	static const Icon tabs[] = {Icon::Eye, Icon::Sun, Icon::Star, Icon::Tilt, Icon::Speaker, Icon::Car, Icon::Gear};
