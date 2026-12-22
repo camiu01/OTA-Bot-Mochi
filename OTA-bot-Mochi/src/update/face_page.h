@@ -7,7 +7,7 @@
 static const char FACE_PAGE[] = R"HTML(<!doctype html>
 <html lang="%LANG%"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mochi · Face library</title>
+<title>OTA bot · Face library</title>
 <style>
 :root{color-scheme:dark;font-family:system-ui,sans-serif;background:#101615;color:#eef5f2;accent-color:#a9e4ca}
 *{box-sizing:border-box}body{max-width:44rem;margin:auto;padding:1.5rem 1.25rem 14rem;line-height:1.6}
@@ -35,17 +35,17 @@ footer{position:fixed;bottom:0;left:0;right:0;background:#101615;border-top:1px 
 <script>
 const token='%TOKEN%'||location.hash.slice(1),it=document.documentElement.lang==='it';
 const words=it?{
- title:'Le facce di Mochi',intro:'Scegli quali facce mostrare, anche per tocco, movimento e saluto. Tienine almeno una attiva. La sessione Wi-Fi dura 5 minuti.',
+ title:'Le facce di OTA bot',intro:'Scegli quali facce mostrare, anche per tocco, movimento e saluto. Tienine almeno una attiva. La sessione Wi-Fi dura 5 minuti.',
  search:'Cerca una faccia',all:'Attiva tutte',reload:'Ricarica',save:'Salva facce',loading:'Caricamento…',
- saved:'Facce salvate su Mochi.',changed:'Modifiche non salvate.',one:'Devi tenere almeno una faccia attiva.',
+ saved:'Facce salvate su OTA bot.',changed:'Modifiche non salvate.',one:'Devi tenere almeno una faccia attiva.',
  failed:'Connessione non riuscita. Controlla il Wi-Fi e riapri la libreria sul display se la sessione è scaduta.',
  conflict:'La lista è cambiata in un altro browser. Ricarica prima di salvare.',
  storage:'Salvataggio fallito. Le modifiche sono attive solo fino al riavvio. Riprova Salva facce.',
  empty:'Nessuna faccia trovata.',count:(a,b)=>`${a} di ${b} attive`,discard:'Scartare le modifiche non salvate?'
 }:{
- title:"Mochi's face library",intro:'Choose which faces can appear, including touch, motion and greetings. Keep at least one enabled. This Wi-Fi session lasts 5 minutes.',
+ title:"OTA bot's face library",intro:'Choose which faces can appear, including touch, motion and greetings. Keep at least one enabled. This Wi-Fi session lasts 5 minutes.',
  search:'Search faces',all:'Enable all',reload:'Reload',save:'Save faces',loading:'Loading…',
- saved:'Faces saved on Mochi.',changed:'Unsaved changes.',one:'Keep at least one face enabled.',
+ saved:'Faces saved on OTA bot.',changed:'Unsaved changes.',one:'Keep at least one face enabled.',
  failed:'Connection failed. Check Wi-Fi and reopen the library on the display if the session expired.',
  conflict:'Another browser changed this list. Reload before saving.',
  storage:'Save failed. Changes are active only until restart. Try Save faces again.',
@@ -86,7 +86,7 @@ function filter(){
 }
 async function request(options={}){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
- try{return await fetch('/faces',{...options,headers:{'X-Mochi-Token':token,...options.headers},signal:controller.signal,cache:'no-store'});}
+ try{return await fetch('/faces',{...options,headers:{'X-Otabot-Token':token,...options.headers},signal:controller.signal,cache:'no-store'});}
  finally{clearTimeout(timer);}
 }
 async function load(){
@@ -104,7 +104,7 @@ el('save').onclick=async()=>{
  const bytes=new Uint8Array(Math.ceil(names.length/8));enabled.forEach((on,id)=>{if(on)bytes[id>>3]|=1<<(id%8);});
  const body=Array.from(bytes,v=>v.toString(16).padStart(2,'0')).join('');
  try{
-  const response=await request({method:'POST',headers:{'Content-Type':'text/plain','X-Mochi-Faces-Revision':String(revision)},body});
+  const response=await request({method:'POST',headers:{'Content-Type':'text/plain','X-Otabot-Faces-Revision':String(revision)},body});
   if(response.status===409){statusNode.textContent=words.conflict;return;}
   if(response.status!==200&&response.status!==507)throw Error();
   const state=await response.json();revision=state.revision;dirty=!state.saved;
@@ -115,5 +115,5 @@ el('all').onclick=()=>{enabled.fill(true);render();changed();};
 el('reload').onclick=load;el('search').oninput=filter;
 window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
 if(/^[a-f0-9]{32}$/.test(token))load();
-else statusNode.textContent=it?'Scansiona il QR sul display di Mochi per autorizzare questa pagina.':'Scan the QR on Mochi to authorize this page.';
+else statusNode.textContent=it?'Scansiona il QR sul display di OTA bot per autorizzare questa pagina.':'Scan the QR on OTA bot to authorize this page.';
 </script></html>)HTML";

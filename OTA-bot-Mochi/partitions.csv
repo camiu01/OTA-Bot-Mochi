@@ -1,4 +1,4 @@
-# Mochi 16MB OTA layout v1. First installation requires USB; never migrate by OTA.
+# OTA bot 16MB OTA layout v1. First installation requires USB; never migrate by OTA.
 # Name,   Type, SubType, Offset,   Size,     Flags
 nvs,      data, nvs,     0x9000,   0x5000,
 otadata,  data, ota,     0xe000,   0x2000,

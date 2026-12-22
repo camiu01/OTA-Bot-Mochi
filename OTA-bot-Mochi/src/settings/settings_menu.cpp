@@ -52,7 +52,7 @@ enum SystemRow : uint8_t {
 };
 
 /** SD sounds only appears on the board with an SD slot and codec. */
-#if MOCHI_HAS_SD_AUDIO
+#if OTABOT_HAS_SD_AUDIO
 constexpr bool HAS_SD_ROW = true;
 #else
 constexpr bool HAS_SD_ROW = false;
@@ -152,7 +152,7 @@ void extra_rows(Arduino_GFX *gfx, const CompanionSettings &p) {
 		row(gfx, SYS_UPDATE, tr(Text::FirmwareUpdate), tr(Text::Open));
 		row(gfx, SYS_WEB, tr(Text::WebSettings), tr(Text::Open));
 		row(gfx, SYS_DIAGNOSTICS, tr(Text::Diagnostics), tr(Text::Open));
-#if MOCHI_HAS_SD_AUDIO
+#if OTABOT_HAS_SD_AUDIO
 		row(gfx, SYS_SD, tr(Text::SdFirmware), tr(Text::Open));
 #endif
 	} else if (tab == TAB_DRIVE) {
@@ -173,7 +173,7 @@ void extra_rows(Arduino_GFX *gfx, const CompanionSettings &p) {
 		row(gfx, 0, tr(Text::Sound), on_off(p.sound));
 		row(gfx, 1, tr(Text::Level), String(p.sound_level) + "%");
 		row(gfx, 2, tr(Text::NightMute), on_off(p.sound_night_mute));
-#if MOCHI_HAS_SD_AUDIO
+#if OTABOT_HAS_SD_AUDIO
 		row(gfx, 3, tr(Text::SoundSd), on_off(p.sound_sd));
 #endif
 		row(gfx, SOUND_OPTIONS_ROW, tr(Text::SoundOptions), tr(Text::Open));

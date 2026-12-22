@@ -117,7 +117,7 @@ static void invoke(WebServer &server, const char *path) {
 static void form(WebServer &server) {
 	const auto &v = network_config();
 	server.headers["Content-Type"] = "application/x-www-form-urlencoded";
-	server.headers["X-Mochi-Network-Revision"] = String(network_config_revision());
+	server.headers["X-Otabot-Network-Revision"] = String(network_config_revision());
 	server.arguments = {{"enabled","1"},{"ssid",v.ssid},{"password",""},{"password_mode","keep"},
 		{"server",v.server},{"zone","1"},{"weather","1"},{"city",v.city},
 		{"latitude",String(v.latitude)},{"longitude",String(v.longitude)}};
@@ -136,7 +136,7 @@ static void routes() {
 	std::string url = ota_status().url, token = url.substr(url.find('#') + 1);
 	assert(s.code == 200 && token.size() == 32 && std::string(s.body.c_str()).find(token) == std::string::npos);
 	assert(!ota_status().password[0]);
-	s.headers["X-Mochi-Token"] = token;
+	s.headers["X-Otabot-Token"] = token;
 	for (const char *route : {"GET /network", "GET /locations"}) { invoke(s, route); assert(s.code == 200); }
 	assert(std::string(s.body.c_str()).find("fixture-secret") == std::string::npos);
 	form(s); s.arguments["zone"] = "2"; invoke(s, "POST /network"); assert(s.code == 400);
@@ -148,11 +148,11 @@ static void routes() {
 	assert(strcmp(network_config().password, "fixture-secret") == 0); test_save_fails = false;
 	form(s); invoke(s, "POST /network"); assert(s.code == 200);
 	invoke(s, "POST /network"); assert(s.code == 409);
-	s.headers["X-Mochi-Token"] = "bad";
+	s.headers["X-Otabot-Token"] = "bad";
 	for (const char *route : {"GET /network", "POST /network", "POST /network/forget", "GET /locations", "POST /locations", "POST /weather/refresh"}) {
 		invoke(s, route); assert(s.code == 403);
 	}
-	s.headers["X-Mochi-Token"] = token; s.host = "192.168.4.1"; s.get(); assert(s.code == 403);
+	s.headers["X-Otabot-Token"] = token; s.host = "192.168.4.1"; s.get(); assert(s.code == 403);
 	s.host = "192.168.1.42"; s.local_address = IPAddress(192,168,4,1); s.get(); assert(s.code == 403);
 	s.local_address = WiFi.ip; s.arguments = {{"revision",String(network_config_revision())}};
 	s.headers["Content-Type"] = "application/x-www-form-urlencoded";

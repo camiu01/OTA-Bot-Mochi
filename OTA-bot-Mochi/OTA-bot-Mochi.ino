@@ -69,17 +69,17 @@
 
 ChronosESP32 watch("OTA bot");
 bool ios_mode_boot = false;
-#if MOCHI_DISPLAY_ST7789
+#if OTABOT_DISPLAY_ST7789
 Arduino_DataBus *bus = new Arduino_ESP32SPI(LCD_DC, LCD_CS, LCD_SCK, LCD_MOSI);
 Arduino_GFX *display = new Arduino_ST7789(bus, LCD_RST, 0, true,
-	LCD_WIDTH, LCD_HEIGHT, MOCHI_PANEL_OFFSET_X, MOCHI_PANEL_OFFSET_Y, 0, 0);
+	LCD_WIDTH, LCD_HEIGHT, OTABOT_PANEL_OFFSET_X, OTABOT_PANEL_OFFSET_Y, 0, 0);
 #else
 Arduino_DataBus *bus = new Arduino_ESP32QSPI(
 	LCD_CS, LCD_SCLK, LCD_SDIO0, LCD_SDIO1, LCD_SDIO2, LCD_SDIO3);
 // CO5300: the visible area starts at RAM column 16; the panel reset is held by
 // the TCA9554 expander, which init_screen() releases before the first command.
 Arduino_CO5300 *display = new Arduino_CO5300(bus, LCD_RST, 0,
-	LCD_WIDTH, LCD_HEIGHT, MOCHI_PANEL_OFFSET_X, MOCHI_PANEL_OFFSET_Y, 0, 0);
+	LCD_WIDTH, LCD_HEIGHT, OTABOT_PANEL_OFFSET_X, OTABOT_PANEL_OFFSET_Y, 0, 0);
 #endif
 Arduino_Canvas *gfx = new Arduino_Canvas(LCD_WIDTH, LCD_HEIGHT, display);
 UiPage current_screen = UiPage::Eyes;
@@ -143,7 +143,7 @@ void companion_data_callback(uint8_t *data, int length) {
 /** @brief Install callbacks after the UI lock is ready and start BLE. */
 void init_chronos() {
 	// Profile selects the nearest Chronos metadata preset.
-	watch.setScreen(MOCHI_CHRONOS_SCREEN);
+	watch.setScreen(OTABOT_CHRONOS_SCREEN);
 	watch.setConnectionCallback(connection_callback);
 	watch.setNotificationCallback(notification_callback);
 	watch.setConfigurationCallback(config_callback);
@@ -152,7 +152,7 @@ void init_chronos() {
 	watch.begin();
 }
 
-#if MOCHI_PANEL_EXPANDER
+#if OTABOT_PANEL_EXPANDER
 /** @brief Read one TCA9554 register. @param wire Shared bus. @param reg Register. @param value Output value. @return Success. */
 bool expander_read(TwoWire &wire, uint8_t reg, uint8_t &value) {
 	wire.beginTransmission(IO_EXPANDER_ADDR);
@@ -204,7 +204,7 @@ void release_panel_reset() {
 
 #endif
 
-#if MOCHI_DISPLAY_CO5300
+#if OTABOT_DISPLAY_CO5300
 /** @brief Route the shared brightness policy into the AMOLED controller. @param percent Brightness percentage. */
 void apply_display_brightness(uint8_t percent) {
 	display->setBrightness(uint8_t(uint32_t(percent) * 255 / 100));
@@ -216,13 +216,13 @@ void apply_display_brightness(uint8_t percent) {
  * the last presented frame is sent, using a PSRAM copy; without that copy the whole canvas goes.
  */
 void present_frame() {
-#if MOCHI_DISPLAY_CO5300
+#if OTABOT_DISPLAY_CO5300
 	static uint16_t *shown = nullptr;
 	static bool primed = false;
 	uint16_t *pixels = gfx->getFramebuffer();
 	if (!shown && pixels) {
 		shown = static_cast<uint16_t *>(psram_alloc(size_t(LCD_WIDTH) * LCD_HEIGHT * sizeof(uint16_t)));
-#if MOCHI_RUNTIME_DIAGNOSTICS
+#if OTABOT_RUNTIME_DIAGNOSTICS
 		Serial.printf("diag present_copy=%s\n", shown ? "psram" : "none");
 #endif
 	}
@@ -232,7 +232,7 @@ void present_frame() {
 		if (band.empty()) { return; }
 		display->draw16bitRGBBitmap(0, band.top, pixels + int32_t(band.top) * LCD_WIDTH, LCD_WIDTH, band.bottom - band.top);
 		dirty_rows::keep(pixels, shown, LCD_WIDTH, band);
-#if MOCHI_RUNTIME_DIAGNOSTICS
+#if OTABOT_RUNTIME_DIAGNOSTICS
 		static uint32_t frames = 0, rows = 0;
 		rows += uint32_t(band.bottom - band.top);
 		if (++frames == 300) { Serial.printf("diag present_rows_avg=%lu of %d\n", (unsigned long)(rows / frames), LCD_HEIGHT); frames = rows = 0; }
@@ -247,10 +247,10 @@ void present_frame() {
 
 /** @brief Initialize the buffered canvas; never draw after an allocation failure. */
 void init_screen() {
-#if MOCHI_PANEL_EXPANDER
+#if OTABOT_PANEL_EXPANDER
 	release_panel_reset();
 #endif
-#if MOCHI_DISPLAY_CO5300
+#if OTABOT_DISPLAY_CO5300
 	backlight_bind_display(apply_display_brightness);
 #endif
 	if (!gfx->begin()) {
@@ -456,12 +456,12 @@ void break_reminder(uint32_t now) {
 	if (view_timer().reminders == seen) { return; }
 	seen = view_timer().reminders;
 	Notification item;
-	item.app = "MOCHI"; item.title = tr(Text::BreakTitle); item.message = tr(Text::BreakHint); item.time = "";
+	item.app = "OTA BOT"; item.title = tr(Text::BreakTitle); item.message = tr(Text::BreakHint); item.time = "";
 	ui_notification(item); backlight_activity(now);
 	sound_request(SoundCue::Notification, now);
 }
 
-/** @brief Confirm a due break when Mochi is lifted or shaken, and keep the eyes tired until then. @param now Timestamp. */
+/** @brief Confirm a due break when OTA bot is lifted or shaken, and keep the eyes tired until then. @param now Timestamp. */
 void break_ack(uint32_t now) {
 	static uint16_t seen = eyes_imu_handled();
 	if (eyes_imu_handled() != seen) {
@@ -603,7 +603,7 @@ void loop() {
 		backlight_activity(now);
 		switch_screen(current_screen, now);
 	}
-#if MOCHI_RUNTIME_DIAGNOSTICS
+#if OTABOT_RUNTIME_DIAGNOSTICS
 	runtime_diagnostics::poll(now);
 #endif
 	handle_touch(now);
@@ -656,7 +656,7 @@ void loop() {
 		if (wizard_dirty) { setup_wizard::draw(gfx); present_frame(); wizard_dirty = false; }
 		return;
 	}
-#if MOCHI_RUNTIME_DIAGNOSTICS
+#if OTABOT_RUNTIME_DIAGNOSTICS
 	uint32_t draw_started = micros();
 #endif
 	auto *pixels = gfx->getFramebuffer();
@@ -674,7 +674,7 @@ void loop() {
 		}
 		if (changed) { page_slide.after_draw(pixels, now, applied_flip); }
 	}
-#if MOCHI_RUNTIME_DIAGNOSTICS
+#if OTABOT_RUNTIME_DIAGNOSTICS
 	uint32_t draw_finished = micros();
 #endif
 	banner.update(events.tracks, current_screen != UiPage::Music && !screens_calling(), now);
@@ -688,7 +688,7 @@ void loop() {
 		ripple.restore(pixels, applied_flip);
 		banner.restore(pixels, applied_flip);
 	}
-#if MOCHI_RUNTIME_DIAGNOSTICS
+#if OTABOT_RUNTIME_DIAGNOSTICS
 	runtime_diagnostics::metrics.record(draw_started, draw_finished, present ? micros() : draw_finished);
 #endif
 }

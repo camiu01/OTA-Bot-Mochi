@@ -34,7 +34,7 @@ static const char NETWORK_FORM[] = R"FORM(
 )FORM";
 static const char NETWORK_SCRIPT[] = R"JS(
 const nw=it?{
- netTitle:'Wi-Fi, ora e meteo',netNote:'Salva la rete per riconnettere Mochi all’avvio. La configurazione Wi-Fi si apre solo dalle impostazioni. La pagina impostazioni resta aperta solo per questa sessione.',
+ netTitle:'Wi-Fi, ora e meteo',netNote:'Salva la rete per riconnettere OTA bot all’avvio. La configurazione Wi-Fi si apre solo dalle impostazioni. La pagina impostazioni resta aperta solo per questa sessione.',
  netEnabledLabel:'Connessione automatica al Wi-Fi',netSsidLabel:'Nome della rete (2,4 GHz)',netModeLabel:'Password della rete',
  modes:['Mantieni la password salvata','Imposta una nuova password','Rete aperta, senza password'],netPasswordLabel:'Nuova password Wi-Fi',
  netPrivacy:'SSID e password vengono salvati sulla scheda, in memoria non cifrata. La password non viene mostrata nel browser né inviata al servizio meteo.',
@@ -42,14 +42,14 @@ const nw=it?{
  netCityLabel:'Città salvata:',none:'Nessuna città selezionata',netSave:'Salva rete, ora e meteo',netReload:'Ricarica rete',netForget:'Dimentica rete',
  cityQueryLabel:'Cerca la città per il meteo',cityNote:'Prima salva il Wi-Fi e attendi la connessione e l’ora NTP. Cerca per nome (anche “Roma, Italia”), scegli un risultato e salva di nuovo.',
  cityFind:'Cerca città',cityChoiceLabel:'Risultati: scegli la città, poi salva',choose:'Scegli una città…',empty:'Nessuna città trovata. Prova un nome più preciso.',
- sync:'Sincronizza ora',weatherRefresh:'Aggiorna meteo',saved:'Rete salvata. Mochi aggiorna la connessione; se il browser perde il collegamento, scansiona di nuovo il QR sul display.',
+ sync:'Sincronizza ora',weatherRefresh:'Aggiorna meteo',saved:'Rete salvata. OTA bot aggiorna la connessione; se il browser perde il collegamento, scansiona di nuovo il QR sul display.',
  invalid:'Controlla nome rete, modalità password, server NTP e città selezionata.',storage:'Salvataggio non riuscito. La rete precedente è rimasta intatta; reinserisci la nuova password e riprova.',
  failed:'Collegamento perso o sessione scaduta. Apri Impostazioni Wi-Fi sul display e scansiona il nuovo QR.',
  conflict:'La configurazione è cambiata. Premi Ricarica rete prima di salvare.',changed:'Modifiche alla rete non salvate.',discard:'Scartare le modifiche alla rete?',
  forget:'Dimenticare la rete e disattivare ora e meteo automatici? Le altre impostazioni resteranno intatte.',
- forgotten:'Rete dimenticata. La riconnessione automatica è disattivata.',busy:'Attendi che Mochi sia connesso e che l’operazione in corso termini, poi riprova.',
+ forgotten:'Rete dimenticata. La riconnessione automatica è disattivata.',busy:'Attendi che OTA bot sia connesso e che l’operazione in corso termini, poi riprova.',
  queued:'Aggiornamento richiesto.',limited:'Attendi almeno 30 secondi tra gli aggiornamenti.',searching:'Ricerca della città…',selected:'Città selezionata. Premi Salva rete, ora e meteo.',
- scan:'Scansiona il QR sul display di Mochi per autorizzare questa pagina.',time:'Ora',weather:'Meteo',
+ scan:'Scansiona il QR sul display di OTA bot per autorizzare questa pagina.',time:'Ora',weather:'Meteo',
  states:{unconfigured:'Rete non configurata',disabled:'Wi-Fi automatico disattivato',updating:'Applicazione della nuova rete…',connecting:'Connessione al Wi-Fi…',connected:'Connesso',offline:'Rete non disponibile; nuovo tentativo automatico',wifi_failed:'Wi-Fi non disponibile',idle:'In attesa',querying:'Richiesta NTP…',synced:'Sincronizzata',timeout:'Tempo scaduto; riproverà',invalid_time:'Ora non valida; riproverà',cancelled:'Annullata',ready:'Aggiornato',loading:'Aggiornamento…',failed:'Aggiornamento fallito; dati precedenti mantenuti',unavailable:'Servizio non disponibile'}
 }:{
  netTitle:'Wi-Fi, time and weather',netNote:'Save a network to reconnect at startup. Open Wi-Fi configuration manually from Settings. This settings page is available only during this session.',
@@ -60,14 +60,14 @@ const nw=it?{
  netCityLabel:'Saved city:',none:'No city selected',netSave:'Save network, time and weather',netReload:'Reload network',netForget:'Forget network',
  cityQueryLabel:'Search for the weather city',cityNote:'First save Wi-Fi and wait for connection and NTP time. Search by name (for example “Rome, Italy”), choose a result and save again.',
  cityFind:'Search cities',cityChoiceLabel:'Results: choose a city, then save',choose:'Choose a city…',empty:'No city found. Try a more specific name.',
- sync:'Sync time now',weatherRefresh:'Refresh weather',saved:'Network saved. Mochi is updating the connection; if the browser disconnects, scan the QR on its display again.',
+ sync:'Sync time now',weatherRefresh:'Refresh weather',saved:'Network saved. OTA bot is updating the connection; if the browser disconnects, scan the QR on its display again.',
  invalid:'Check the network name, password mode, NTP server and selected city.',storage:'Storage failed. The previous network is intact; re-enter the new password and retry.',
- failed:'Connection lost or session expired. Open Wi-Fi settings on Mochi and scan its new QR.',
+ failed:'Connection lost or session expired. Open Wi-Fi settings on OTA bot and scan its new QR.',
  conflict:'Configuration changed. Reload network before saving.',changed:'Unsaved network changes.',discard:'Discard unsaved network changes?',
  forget:'Forget this network and disable automatic time and weather? Other preferences will stay intact.',
- forgotten:'Network forgotten. Automatic reconnection is disabled.',busy:'Wait for Mochi to connect and finish the current operation, then retry.',
+ forgotten:'Network forgotten. Automatic reconnection is disabled.',busy:'Wait for OTA bot to connect and finish the current operation, then retry.',
  queued:'Refresh requested.',limited:'Wait at least 30 seconds between refreshes.',searching:'Searching for cities…',selected:'City selected. Press Save network, time and weather.',
- scan:'Scan the QR on Mochi to authorize this page.',time:'Time',weather:'Weather',
+ scan:'Scan the QR on OTA bot to authorize this page.',time:'Time',weather:'Weather',
  states:{unconfigured:'Network not configured',disabled:'Automatic Wi-Fi disabled',updating:'Applying new network…',connecting:'Connecting to Wi-Fi…',connected:'Connected',offline:'Network unavailable; retrying automatically',wifi_failed:'Wi-Fi unavailable',idle:'Waiting',querying:'Requesting NTP…',synced:'Synced',timeout:'Timed out; will retry',invalid_time:'Invalid time; will retry',cancelled:'Cancelled',ready:'Updated',loading:'Updating…',failed:'Refresh failed; previous data retained',unavailable:'Service unavailable'}
 };
 for(const id of ['netTitle','netNote','netEnabledLabel','netSsidLabel','netModeLabel','netPasswordLabel','netPrivacy','netServerLabel','netZoneLabel','netWeatherLabel','netCityLabel','netSave','netReload','netForget','cityQueryLabel','cityNote','cityFind','sync','weatherRefresh'])el(id).textContent=nw[id];
@@ -126,7 +126,7 @@ el('netForm').onsubmit=async event=>{
  const form=new URLSearchParams({enabled:el('netEnabled').checked?'1':'0',ssid:el('netSsid').value,password:el('netPassword').value,password_mode:el('netMode').value,server:el('netServer').value,zone:el('netZone').value,weather:el('netWeather').checked?'1':'0',city:chosen?.name||'',latitude:String(chosen?.latitude||0),longitude:String(chosen?.longitude||0)});
  netBusy=true;netControls();el('netPassword').value='';
  try{
-  const response=await request('/network',{method:'POST',headers:{'X-Mochi-Network-Revision':String(netRevision)},body:form.toString()});
+  const response=await request('/network',{method:'POST',headers:{'X-Otabot-Network-Revision':String(netRevision)},body:form.toString()});
   if(response.status===409){el('netResult').textContent=nw.conflict;return;}
   if(!response.ok){el('netResult').textContent=response.status===507?nw.storage:nw.invalid;return;}
   netState(await response.json(),true);el('netResult').textContent=nw.saved;el('cityResult').textContent='';

@@ -1,22 +1,22 @@
 /** @file amoled-18-v2.h @brief Hardware profile; preserve verified wiring and persistent identities. */
 #pragma once
-#define MOCHI_BOARD_NAME "AMOLED 1.8 V2"
-#define MOCHI_BOARD_ID "amoled-18-v2"
-#define MOCHI_BATTERY_EMPTY_PERCENT 3
-#define MOCHI_BATTERY_FULL_PERCENT 92
-#define MOCHI_IMU_CALIBRATION_ID 2
-#define MOCHI_DISPLAY_ST7789 0
-#define MOCHI_DISPLAY_CO5300 1
-#define MOCHI_HAS_AXP2101 1
-#define MOCHI_HAS_ES8311 1
-#define MOCHI_HAS_SD_AUDIO 1
-#define MOCHI_POWER_LATCH 0
-#define MOCHI_PANEL_EXPANDER 1
-#define MOCHI_CHRONOS_SCREEN CS_410x494_200_RTF
-#define MOCHI_PANEL_OFFSET_X 16
-#define MOCHI_PANEL_OFFSET_Y 0
-#define MOCHI_OTA_MARKER "MOCHI-OTA-v1:amoled-18-v2:16m-v1:END"
-#define MOCHI_OTA_FILENAME "mochi-amoled-18-v2-app.bin"
+#define OTABOT_BOARD_NAME "AMOLED 1.8 V2"
+#define OTABOT_BOARD_ID "amoled-18-v2"
+#define OTABOT_BATTERY_EMPTY_PERCENT 3
+#define OTABOT_BATTERY_FULL_PERCENT 92
+#define OTABOT_IMU_CALIBRATION_ID 2
+#define OTABOT_DISPLAY_ST7789 0
+#define OTABOT_DISPLAY_CO5300 1
+#define OTABOT_HAS_AXP2101 1
+#define OTABOT_HAS_ES8311 1
+#define OTABOT_HAS_SD_AUDIO 1
+#define OTABOT_POWER_LATCH 0
+#define OTABOT_PANEL_EXPANDER 1
+#define OTABOT_CHRONOS_SCREEN CS_410x494_200_RTF
+#define OTABOT_PANEL_OFFSET_X 16
+#define OTABOT_PANEL_OFFSET_Y 0
+#define OTABOT_OTA_MARKER "MOCHI-OTA-v1:amoled-18-v2:16m-v1:END"
+#define OTABOT_OTA_FILENAME "mochi-amoled-18-v2-app.bin"
 #define LCD_SDIO0 4   /**< QSPI bidirectional data 0 */
 #define LCD_SDIO1 5   /**< QSPI data 1 */
 #define LCD_SDIO2 6   /**< QSPI data 2 */

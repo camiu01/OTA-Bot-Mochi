@@ -44,7 +44,7 @@ foreach ($file in @('include\SDL2\SDL.h', 'lib\libSDL2.dll.a', 'bin\SDL2.dll')) 
 		throw "SDL2 development files missing in $prefix. Install SDL2 for this compiler; see docs/TESTING.md."
 	}
 }
-$output = Join-Path ([System.IO.Path]::GetTempPath()) 'mochi-emulator'
+$output = Join-Path ([System.IO.Path]::GetTempPath()) 'otabot-emulator'
 New-Item -ItemType Directory -Path $output -Force | Out-Null
 $suffix = if ($Size) { "-$Size" } else { '' }
 if ($TestInput) { $suffix += '-input-test' }
@@ -124,7 +124,7 @@ try {
 			$width, $height = $Size.Split('x')
 			$flags += @("-DLCD_WIDTH=$width", "-DLCD_HEIGHT=$height")
 		}
-		if ($TestInput) { $flags += '-DMOCHI_EMULATOR_INPUT_TEST' }
+		if ($TestInput) { $flags += '-DOTABOT_EMULATOR_INPUT_TEST' }
 		Write-Host 'Building Windows LCD emulator...'
 		& $compilerPath @flags @sources -o $binary '-L' (Join-Path $prefix 'lib') '-lSDL2'
 		if ($LASTEXITCODE -ne 0) { throw 'LCD emulator build failed.' }

@@ -180,5 +180,5 @@ bool obd_begin() {
 	chunks = xQueueCreate(16, sizeof(Chunk));
 	if (!chunks) { return false; }
 	(void)obd_snapshot();	// Create the shared lock on the main task.
-	return xTaskCreatePinnedToCore(worker, "mochi-obd", 6144, nullptr, 1, nullptr, 0) == pdPASS;
+	return xTaskCreatePinnedToCore(worker, "otabot-obd", 6144, nullptr, 1, nullptr, 0) == pdPASS;
 }

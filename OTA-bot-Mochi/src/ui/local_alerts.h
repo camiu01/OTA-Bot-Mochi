@@ -84,7 +84,7 @@ struct SitReminder {
 	}
 };
 
-/** @brief Mochi dozes after half an hour without phone link and without touch; any touch or link wakes it. */
+/** @brief OTA bot dozes after half an hour without phone link and without touch; any touch or link wakes it. */
 struct Doze {
 	static constexpr uint32_t AFTER_MS = 1800000;
 	static constexpr uint8_t BRIGHTNESS = 5;	/**< Brightness cap while dozing, percent. */

@@ -47,7 +47,7 @@ sources=(
 )
 for board in LCD_169 AMOLED_18; do
 	mkdir -p "$out/$board"
-	g++ -std=c++17 -O1 -Wall -Wextra -Werror -I "$root/tests/stubs" "-DMOCHI_BOARD_$board" "${sources[@]}" -o "$out/ui-shots-$board"
+	g++ -std=c++17 -O1 -Wall -Wextra -Werror -I "$root/tests/stubs" "-DOTABOT_BOARD_$board" "${sources[@]}" -o "$out/ui-shots-$board"
 	"$out/ui-shots-$board" "$out/$board" "$language"
 done
 python3 "$root/tools/ui_sheet.py" "$out" || python "$root/tools/ui_sheet.py" "$out"

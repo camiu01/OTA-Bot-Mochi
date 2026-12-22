@@ -1,10 +1,11 @@
 /**
  * @file export-sounds.cpp
- * @brief Export 100 eye and 40 power melodies as microSD-ready mono PCM WAVs.
+ * @brief Export 100 eye, 40 power and 254 expression melodies as microSD-ready mono PCM WAVs.
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #include "../OTA-bot-Mochi/src/sound/face_sounds.h"
 #include "../OTA-bot-Mochi/src/sound/power_sounds.h"
+#include "../OTA-bot-Mochi/src/eyes/face_tones.h"
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -43,8 +44,8 @@ static void export_wav(const std::filesystem::path &path, const SoundNote (&note
 int main(int argc, char **argv) {
 	if (argc != 2) { std::cerr << "Usage: export-sounds <output-directory>\n"; return 1; }
 	try {
-		std::filesystem::path folder = std::filesystem::path(argv[1]) / "mochi" / "sounds";
-		std::filesystem::create_directories(folder);
+		std::filesystem::path folder = std::filesystem::path(argv[1]) / "otabot" / "sounds";
+		std::filesystem::create_directories(folder / "faces");
 		const char *families[] = {"bright", "warm", "soft", "bounce", "flat"};
 		for (uint8_t family = 0; family < uint8_t(FaceTone::Count); ++family) {
 			for (uint8_t variant = 0; variant < SOUND_FACE_VARIANTS; ++variant) {
@@ -61,6 +62,10 @@ int main(int argc, char **argv) {
 				export_wav(folder / (std::string(connected ? "charging-" : "unplugged-") + number + ".wav"), notes);
 			}
 		}
-		std::cout << "Exported 140 eye/power WAVs to " << folder << '\n';
+		for (uint8_t face = 0; face < EXPRESSION_COUNT; ++face) {
+			SoundNote notes[3]; face_expression_notes(eyes_face_tone(Expression(face)), face, notes);
+			export_wav(folder / "faces" / (std::string(eyes_expression_name(Expression(face))) + ".wav"), notes);
+		}
+		std::cout << "Exported 140 eye/power and 254 expression WAVs to " << folder << '\n';
 	} catch (const std::exception &error) { std::cerr << error.what() << '\n'; return 1; }
 }

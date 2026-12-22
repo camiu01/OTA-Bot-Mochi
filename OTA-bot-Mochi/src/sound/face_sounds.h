@@ -21,6 +21,19 @@ inline void face_sound_notes(FaceTone tone, uint8_t variant, SoundNote (&out)[3]
 		uint16_t((tone == FaceTone::Bounce ? 50 : 70) + contour * 10)};
 }
 
+/**
+ * @brief Build an expression's own two-note melody: 16 pitches inside its family by 16 intervals, falling for Flat.
+ * @param tone Family. @param face Expression ordinal. @param out Three notes, including a pause.
+ */
+inline void face_expression_notes(FaceTone tone, uint8_t face, SoundNote (&out)[3]) {
+	face_sound_notes(tone, uint8_t(face % SOUND_FACE_VARIANTS), out);
+	static const uint16_t base[] = {2300, 1600, 1000, 2600, 800};
+	static const uint16_t step[] = {40, 30, 18, 40, 15};
+	const uint8_t family = uint8_t(tone) < uint8_t(FaceTone::Count) ? uint8_t(tone) : 0, interval = face / 16;
+	out[0].hz = uint16_t(base[family] + step[family] * (face % 16));
+	out[2].hz = uint16_t(tone == FaceTone::Flat ? out[0].hz - 60 - interval * 20 : out[0].hz + 100 + interval * 40);
+}
+
 /** @brief Encode a family and zero-based variant for the SD worker. @param tone Valid family. @param variant Valid variant. @return Fixed file ID. */
 constexpr uint8_t face_sound_file(FaceTone tone, uint8_t variant) {
 	return SOUND_SD_FACE_BASE + uint8_t(tone) * SOUND_FACE_VARIANTS + variant;

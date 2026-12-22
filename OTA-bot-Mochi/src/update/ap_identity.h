@@ -10,7 +10,7 @@
 #include <string.h>
 
 namespace ap_identity {
-/** @brief Load a 60-bit password, upgrading valid legacy identities without changing their SSID. */
+/** @brief Load a 60-bit password, upgrading valid legacy identities without changing their network suffix. */
 inline bool load(char *ssid, char *password) {
 	static constexpr char alphabet[] = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 	char record[26] = {};
@@ -36,7 +36,7 @@ inline bool load(char *ssid, char *password) {
 	}
 	storage.end();
 	if (valid) {
-		snprintf(ssid, 33, "Mochi-%.12s", record + 1);
+		snprintf(ssid, 33, "Otabot-%.12s", record + 1);
 		memcpy(password, record + 13, 13);
 	}
 	memset(record, 0, sizeof(record));

@@ -29,8 +29,8 @@ void draw(uint32_t now) {
 	backlight_update(now, false, true);
 	canvas->fillScreen(UI_BG);
 	line(tr(Text::SdFirmware), 12, UI_TEXT);
-	line("/mochi/update/", 48, UI_MUTED);
-	line(MOCHI_OTA_FILENAME, 66, UI_TEXT);
+	line("/otabot/update/", 48, UI_MUTED);
+	line(OTABOT_OTA_FILENAME, 66, UI_TEXT);
 	Text label = Text::SdChecking;
 	if (s.phase == SdUpdatePhase::Ready) { label = Text::SdConfirm; }
 	if (s.phase == SdUpdatePhase::Writing) { label = Text::OtaWriting; }

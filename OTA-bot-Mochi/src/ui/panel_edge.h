@@ -8,7 +8,7 @@
 #include "../../pin_config.h"
 
 namespace panel_edge {
-constexpr bool Supported = MOCHI_DISPLAY_CO5300 && LCD_WIDTH == 368 && LCD_HEIGHT == 448;
+constexpr bool Supported = OTABOT_DISPLAY_CO5300 && LCD_WIDTH == 368 && LCD_HEIGHT == 448;
 
 /** @brief Sample straight edges and rounded corners in clockwise order from the lower left. */
 template<int Inset, int Radius, int InnerReach>

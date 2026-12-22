@@ -8,7 +8,7 @@
 #include "ui_font.h"
 
 namespace settings_effects {
-#if MOCHI_DISPLAY_CO5300 && LCD_WIDTH == 368 && LCD_HEIGHT == 448
+#if OTABOT_DISPLAY_CO5300 && LCD_WIDTH == 368 && LCD_HEIGHT == 448
 namespace detail {
 constexpr int Width = 276, Height = 66, Radius = 16;
 constexpr int X = (LCD_WIDTH - Width) / 2, Y = (LCD_HEIGHT - Height) / 2;

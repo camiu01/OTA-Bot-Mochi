@@ -7,7 +7,7 @@
 #include "network_page.h"
 static const char SETTINGS_PAGE[] = R"HTML(<!doctype html>
 <html lang="%LANG%"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mochi settings</title>
+<title>OTA bot settings</title>
 <style>
 :root{color-scheme:dark;font-family:system-ui,sans-serif;background:#101615;color:#eef5f2;accent-color:#a9e4ca;scrollbar-color:#79978a #101615;--ink:#a9e4ca;--card:#162120;--line:#34483f}
 *{box-sizing:border-box}body{max-width:64rem;margin:auto;padding:1.5rem 1.25rem 14rem;line-height:1.6}
@@ -70,10 +70,10 @@ output{min-width:4.5rem;text-align:right;font-variant-numeric:tabular-nums;color
 <script>
 const token='%TOKEN%'||location.hash.slice(1),it=document.documentElement.lang==='it',el=id=>document.getElementById(id);
 const w=it?{
- title:'Impostazioni di Mochi',intro:'Le stesse impostazioni del display. Salva per mantenerle al riavvio; l’autorotazione resta solo per la sessione. L’accesso web dura 5 minuti, la rete salvata rimane connessa.',
+ title:'Impostazioni di OTA bot',intro:'Le stesse impostazioni del display. Salva per mantenerle al riavvio; l’autorotazione resta solo per la sessione. L’accesso web dura 5 minuti, la rete salvata rimane connessa.',
  facesLink:'Libreria facce',ntpLink:'Wi-Fi, ora e meteo',reload:'Ricarica',save:'Salva impostazioni display',loading:'Caricamento…',
  saved:'Impostazioni salvate.',changed:'Modifiche non salvate: ',discard:'Scartare le modifiche non salvate?',
- failed:'Connessione non riuscita. Ricollegati al Wi-Fi di Mochi; se la sessione è scaduta, riaprila dal display.',
+ failed:'Connessione non riuscita. Ricollegati al Wi-Fi di OTA bot; se la sessione è scaduta, riaprila dal display.',
  conflict:'Le impostazioni sono cambiate. Ricarica prima di salvare.',
  storage:'Salvataggio fallito. Le modifiche restano in RAM: riprova Salva impostazioni.',
  invalid:'Valori non validi o faccia esclusa. Ricarica la lista e riprova.',
@@ -88,10 +88,10 @@ const w=it?{
  quickTitle:'Tendina rapida',quickNote:'Le otto caselle che scendono dal bordo in alto sugli occhi. Sul display: tieni premuta una casella per cambiarla.',quickSave:'Salva tendina',quickSlot:'Casella ',quickDup:'Ogni scorciatoia una volta sola.',quickSaved:'Tendina salvata.',
  alarm:'Sveglia',off:'spenta',errors:'Errori',none:'Nessuno',boot:'avvio ',last:'Ultime 4 ore',unknown:'n/d'
 }:{
- title:'Mochi settings',intro:'The same settings as the display. Save to keep them after restart; auto-rotation is session-only. Web access lasts 5 minutes; saved Wi-Fi stays connected.',
+ title:'OTA bot settings',intro:'The same settings as the display. Save to keep them after restart; auto-rotation is session-only. Web access lasts 5 minutes; saved Wi-Fi stays connected.',
  facesLink:'Face library',ntpLink:'Wi-Fi, time and weather',reload:'Reload',save:'Save display settings',loading:'Loading…',
  saved:'Settings saved.',changed:'Unsaved changes: ',discard:'Discard unsaved changes?',
- failed:'Connection failed. Rejoin Mochi Wi-Fi; reopen the session on the display if it expired.',
+ failed:'Connection failed. Rejoin OTA bot Wi-Fi; reopen the session on the display if it expired.',
  conflict:'Settings changed. Reload before saving.',
  storage:'Saving failed. Changes stay in RAM: try Save display settings again.',
  invalid:'Invalid values or an excluded face. Reload the list and try again.',
@@ -121,7 +121,7 @@ function controls(value){
 }
 async function request(path,options={}){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
- try{return await fetch(path,{...options,headers:{'X-Mochi-Token':token,...(options.method==='POST'?{'Content-Type':'application/x-www-form-urlencoded'}:{}),...options.headers},signal:controller.signal,cache:'no-store'});}
+ try{return await fetch(path,{...options,headers:{'X-Otabot-Token':token,...(options.method==='POST'?{'Content-Type':'application/x-www-form-urlencoded'}:{}),...options.headers},signal:controller.signal,cache:'no-store'});}
  finally{clearTimeout(timer);}
 }
 function actions(state){
@@ -207,7 +207,7 @@ async function save(){
  if(busy||!loaded||!el('preferences').reportValidity())return;controls(true);
  const form=new URLSearchParams();for(const f of schema)form.set(f.key,String(value(f)));
  try{
-  const response=await request('/settings',{method:'POST',headers:{'X-Mochi-Settings-Revision':revision},body:form.toString()});
+  const response=await request('/settings',{method:'POST',headers:{'X-Otabot-Settings-Revision':revision},body:form.toString()});
   if(response.status===409){el('status').textContent=w.conflict;return;}
   if(response.status===400){el('status').textContent=w.invalid;return;}
   if(response.status!==200&&response.status!==507)throw Error();

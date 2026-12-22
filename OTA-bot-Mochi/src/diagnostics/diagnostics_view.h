@@ -26,7 +26,7 @@ inline constexpr uint8_t DRAIN_ROW = 12;
 
 /** @brief Describe the last worker observation, never implying a card probe when disabled. @return Localized state. */
 inline const char *sd_label() {
-#if !MOCHI_HAS_SD_AUDIO
+#if !OTABOT_HAS_SD_AUDIO
 	return tr(Text::DiagUnsupported);
 #else
 	if (!settings_get().sound_sd) { return tr(Text::Off); }
@@ -70,7 +70,7 @@ inline String errors_value() {
 /** @brief Running version plus the release-check outcome. @return Bounded value. */
 inline String firmware_value() {
 	const auto &state = release_check::state();
-	String text = String(MOCHI_FIRMWARE_VERSION) + " ";
+	String text = String(OTABOT_FIRMWARE_VERSION) + " ";
 	switch (state.status) {
 		case release_check::Status::Available: return text + tr(Text::DiagNewVersion) + " " + state.tag;
 		case release_check::Status::Current: return text + tr(Text::DiagUpToDate);
@@ -103,7 +103,7 @@ inline void sparkline(Arduino_GFX *gfx, int16_t y) {
 /** @brief Format one live value without including phone content or network credentials. @param index Row. @param state Platform snapshot. @param connected BLE link. @return Bounded value. */
 inline String value(uint8_t index, const device_status::Snapshot &state, bool connected) {
 	switch (index) {
-		case 0: return MOCHI_BOARD_NAME;
+		case 0: return OTABOT_BOARD_NAME;
 		case 1: return tr(connected ? Text::Connected : Text::Offline);
 		case 2: return state.measured ? tr(state.wifi ? Text::Connected : Text::Offline) : "--";
 		case 3: return tr(eyes_imu_ready() ? Text::ImuReady : Text::ImuMissing);

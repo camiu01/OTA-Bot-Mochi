@@ -19,8 +19,8 @@
 #include <string.h>
 
 namespace quick_panel {
-/** @brief Shortcut catalog: settings toggles first, then pages. */
-enum class Item : uint8_t { Brightness, Night, Dim, Sound, Timer, Settings, Desk, Weather, Music, Drive, Games, Device, Count };
+/** @brief Shortcut catalog; saved layouts store these values, so append only. */
+enum class Item : uint8_t { Brightness, Night, Dim, Sound, Timer, Settings, Desk, Weather, Music, Drive, Games, Device, Volume, Count };
 constexpr uint8_t SLOTS = 8;
 constexpr uint32_t IDLE_CLOSE_MS = 15000;
 /** @brief Start band of the opening drag, in design pixels from the top edge. */
@@ -28,7 +28,7 @@ constexpr int16_t EDGE = 60;
 
 struct State {
 	Item slot[SLOTS] = {Item::Brightness, Item::Night, Item::Dim, Item::Sound,
-		Item::Timer, Item::Settings, Item::Desk, Item::Weather};
+		Item::Volume, Item::Timer, Item::Settings, Item::Desk};
 	bool open = false, loaded = false;
 	bool frosted = false;	/**< The backdrop is already blurred and shaded; only the tiles repaint. */
 };
@@ -68,13 +68,13 @@ inline bool save() {
 inline Text label(Item item) {
 	static const Text names[] = {Text::QuickLight, Text::QuickNight, Text::QuickDim, Text::QuickSound,
 		Text::QuickTimer, Text::Settings, Text::QuickDesk, Text::Weather, Text::Music, Text::Drive,
-		Text::Games, Text::QuickDevice};
+		Text::Games, Text::QuickDevice, Text::Level};
 	return names[uint8_t(item) < uint8_t(Item::Count) ? uint8_t(item) : 0];
 }
 /** @brief Destination page of a navigation tile. @param item Shortcut. @return Page, or Eyes for toggles. */
 inline UiPage target(Item item) {
 	static const UiPage pages[] = {UiPage::Eyes, UiPage::Eyes, UiPage::Eyes, UiPage::Eyes, UiPage::Timer,
-		UiPage::Settings, UiPage::Desk, UiPage::Weather, UiPage::Music, UiPage::Drive, UiPage::Games, UiPage::Device};
+		UiPage::Settings, UiPage::Desk, UiPage::Weather, UiPage::Music, UiPage::Drive, UiPage::Games, UiPage::Device, UiPage::Eyes};
 	return pages[uint8_t(item) < uint8_t(Item::Count) ? uint8_t(item) : 0];
 }
 /** @brief Current value of a toggle tile. @param item Shortcut. @return Value text, empty for pages. */
@@ -83,6 +83,7 @@ inline String value(Item item) {
 	if (item == Item::Brightness) { return String(p.brightness) + "%"; }
 	if (item == Item::Night) { return tr(p.night ? Text::On : Text::Off); }
 	if (item == Item::Sound) { return tr(p.sound ? Text::On : Text::Off); }
+	if (item == Item::Volume) { return String(p.sound_level) + "%"; }
 	if (item == Item::Dim) {
 		if (!p.dim) { return tr(Text::Off); }
 		const uint16_t s = settings_dim_seconds(p.dim_delay);
@@ -101,6 +102,7 @@ inline bool toggle(Item item) {
 		p.brightness = next;
 	} else if (item == Item::Night) { p.night = !p.night; }
 	else if (item == Item::Sound) { p.sound = !p.sound; }
+	else if (item == Item::Volume) { p.sound_level = settings_next_volume(p.sound_level); }
 	else if (item == Item::Dim) {	// OFF -> 30 S -> 1 -> 2 -> 5 MIN -> OFF, as in Settings.
 		if (!p.dim) { p.dim = true; p.dim_delay = 0; }
 		else if (p.dim_delay + 1 < DIM_DELAYS) { ++p.dim_delay; }
@@ -141,6 +143,9 @@ inline void icon(Arduino_GFX *g, Item item, int16_t x, int16_t y, int16_t s, uin
 			g->fillTriangle(x - r + q, y - q / 2, x - r + q, y + q / 2, x, y, c);
 			g->fillTriangle(x - r + q, y - r + d, x - r + q, y + r - d, x, y, c);
 			g->drawFastVLine(x + q, y - q, q * 2, c);
+			break;
+		case Item::Volume:	// Rising level bars.
+			for (int16_t i = 0; i < 4; ++i) { g->fillRect(x - r + i * q, y + r - (i + 1) * q, q - d, (i + 1) * q, c); }
 			break;
 		case Item::Settings:	// Gear: ring and four teeth.
 			g->drawCircle(x, y, q + d, c); g->fillCircle(x, y, d, c);

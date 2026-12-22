@@ -20,13 +20,13 @@ static WebServer &session() {
 	auto &s = *WebServer::instance; s.host = "192.168.4.1"; s.arguments.clear(); s.get();
 	std::string html = s.body.c_str(), marker = "const token='";
 	auto at = html.find(marker); assert(at != std::string::npos);
-	s.headers["X-Mochi-Token"] = html.substr(at + marker.size(), 32);
+	s.headers["X-Otabot-Token"] = html.substr(at + marker.size(), 32);
 	s.headers["Content-Type"] = "application/x-www-form-urlencoded"; return s;
 }
 static void form(WebServer &s) {
 	s.arguments.clear();
 	for (const auto &f : settings_web::fields) { s.arguments[f.key] = String(settings_web::value(f, settings_get())); }
-	s.headers["X-Mochi-Settings-Revision"] = settings_web::revision();
+	s.headers["X-Otabot-Settings-Revision"] = settings_web::revision();
 }
 /** @brief The schema exposes all permanent styles and saves only valid IDs. */
 static void style_edits(WebServer &s) {
@@ -43,12 +43,12 @@ static void style_edits(WebServer &s) {
 }
 /** @brief The quick panel layout round-trips and rejects duplicates or unknown shortcuts. */
 static void quick_edits(WebServer &s) {
-	call(s, "GET /quick"); assert(s.code == 200 && std::string(s.body.c_str()).find("\"slots\":[0,1,2,3,4,5,6,7]") != std::string::npos);
+	call(s, "GET /quick"); assert(s.code == 200 && std::string(s.body.c_str()).find("\"slots\":[0,1,2,3,12,4,5,6]") != std::string::npos);
 	s.arguments.clear();
 	for (uint8_t i = 0; i < 8; ++i) { s.arguments[std::string("s") + char('0' + i)] = String(11 - i); }
 	call(s, "POST /quick"); assert(s.code == 200 && uint8_t(quick_panel::state().slot[0]) == 11 && uint8_t(quick_panel::state().slot[7]) == 4);
 	s.arguments["s1"] = "11"; call(s, "POST /quick"); assert(s.code == 400 && uint8_t(quick_panel::state().slot[1]) == 10);
-	s.arguments["s1"] = "12"; call(s, "POST /quick"); assert(s.code == 400);
+	s.arguments["s1"] = "13"; call(s, "POST /quick"); assert(s.code == 400);
 	s.arguments["s1"] = "x"; call(s, "POST /quick"); assert(s.code == 400);
 	s.arguments.erase("s1"); call(s, "POST /quick"); assert(s.code == 400);
 }
@@ -58,7 +58,7 @@ static void edits(WebServer &s) {
 	call(s, "GET /settings"); assert(s.code == 200);
 	assert(std::string(s.body.c_str()).find("\"auto_rotate\"") != std::string::npos);
 	assert(std::string(s.body.c_str()).find("\"phone_ios\"") != std::string::npos);
-#if defined(MOCHI_BOARD_AMOLED_18)
+#if defined(OTABOT_BOARD_AMOLED_18)
 	assert(std::string(s.body.c_str()).find("\"sound_sd\"") != std::string::npos);
 	form(s); s.arguments["sound_sd"] = "1";
 	call(s, "POST /settings"); assert(s.code == 200 && settings_get().sound_sd);
@@ -83,7 +83,7 @@ static void edits(WebServer &s) {
 	form(s); s.arguments["mood"] = "1"; call(s, "POST /settings"); assert(s.code == 400 && settings_get().mood != HAPPY);
 	form(s); s.arguments["brightness"] = "50"; test_save_fails = true; call(s, "POST /settings");
 	assert(s.code == 507 && settings_dirty() && settings_get().brightness == 50);
-	test_save_fails = false; s.headers["X-Mochi-Settings-Revision"] = settings_web::revision();
+	test_save_fails = false; s.headers["X-Otabot-Settings-Revision"] = settings_web::revision();
 	call(s, "POST /settings"); assert(s.code == 200 && !settings_dirty());
 	s.arguments = {{"action", "calibrate"}}; call(s, "POST /settings/action");
 	assert(s.code == 200 && imu_orientation().status == ImuCalibration::Failed);
@@ -109,10 +109,10 @@ static void clock_set(const tm &) {}
 static void scans(WebServer &s) {
 	s.get(); assert(std::string(s.body.c_str()).find("netForm") != std::string::npos);
 	call(s, "GET /faces-ui"); assert(s.code == 200 && std::string(s.body.c_str()).find("id=\"faces\"") != std::string::npos);
-	String token = s.headers["X-Mochi-Token"];
-	s.arguments = {{"action", "scan"}}; s.headers["X-Mochi-Token"] = "bad";
+	String token = s.headers["X-Otabot-Token"];
+	s.arguments = {{"action", "scan"}}; s.headers["X-Otabot-Token"] = "bad";
 	int scans = WiFi.scan_starts; call(s, "POST /network/scan"); assert(s.code == 403 && scans == WiFi.scan_starts);
-	s.headers["X-Mochi-Token"] = token;
+	s.headers["X-Otabot-Token"] = token;
 	call(s, "POST /network/scan"); assert(s.code == 202);
 	call(s, "GET /network/scan"); assert(s.code == 200 && std::string(s.body.c_str()).find("scanning") != std::string::npos);
 	call(s, "POST /network/scan"); assert(s.code == 409);
@@ -130,11 +130,11 @@ static void clock_and_auth(WebServer &s) {
 	call(s, "POST /ntp"); assert(s.code == 202 && ntp_sync_busy());
 	call(s, "POST /ntp"); assert(s.code == 409);
 	call(s, "GET /ntp"); assert(s.code == 200 && std::string(s.body.c_str()).find("fixture") == std::string::npos);
-	String token = s.headers["X-Mochi-Token"]; s.headers["X-Mochi-Token"] = "bad";
+	String token = s.headers["X-Otabot-Token"]; s.headers["X-Otabot-Token"] = "bad";
 	for (const char *path : {"GET /settings", "POST /settings", "POST /settings/action", "GET /ntp", "POST /ntp"}) {
 		call(s, path); assert(s.code == 403);
 	}
-	s.headers["X-Mochi-Token"] = token; s.host = "other.example";
+	s.headers["X-Otabot-Token"] = token; s.host = "other.example";
 	call(s, "GET /settings-ui"); assert(s.code == 403);
 	s.host = "192.168.4.1"; s.arguments = {{"action", "firmware"}};
 	call(s, "POST /settings/action"); assert(s.code == 200 && !ota_status().faces && !ntp_sync_busy());
@@ -149,9 +149,9 @@ int main() {
 	assert(settings_init()); eyes_init(nullptr); assert(settings_save());
 	auto &s = session(); edits(s); schedule_edits(s); scans(s); clock_and_auth(s);
 	// Generate an offline schema fixture for browser testing, with no session credentials.
-	if (std::getenv("MOCHI_WEB_FIXTURE")) {
+	if (std::getenv("OTABOT_WEB_FIXTURE")) {
 		settings_web::state(s);
-		FILE *f = fopen(std::getenv("MOCHI_WEB_FIXTURE"), "wb"); assert(f);
+		FILE *f = fopen(std::getenv("OTABOT_WEB_FIXTURE"), "wb"); assert(f);
 		fputs(s.body.c_str(), f); fclose(f);
 	}
 	std::cout << "Settings schema, validation, atomic edits, exclusions, retries, actions, NTP auth and mode isolation passed\n";

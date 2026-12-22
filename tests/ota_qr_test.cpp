@@ -33,8 +33,8 @@ static void raster_check(int16_t side) {
 int main() {
 	Arduino_GFX gfx;
 	assert(!ota_qr_draw(&gfx, 0, 0, 124));
-	assert(ota_qr_prepare("Mochi-Update-abcdef", "ABCD2345EFGH"));
-	assert(test_qr_payload == "WIFI:T:WPA;S:Mochi-Update-abcdef;P:ABCD2345EFGH;;");
+	assert(ota_qr_prepare("Otabot-Update-abcdef", "ABCD2345EFGH"));
+	assert(test_qr_payload == "WIFI:T:WPA;S:Otabot-Update-abcdef;P:ABCD2345EFGH;;");
 	assert(test_qr_version == 4 && test_qr_ecc == ESP_QRCODE_ECC_MED);
 	raster_check(124);
 	raster_check(189);
@@ -52,7 +52,7 @@ int main() {
 	assert(!ota_qr_prepare("Mochi", "ABCD2345EFGH6"));
 	assert(!ota_qr_prepare("Mochi", "ABCD;345"));
 	assert(!ota_qr_prepare("Mochi", "ABCD2345"));
-	assert(ota_qr_prepare("Mochi-Update-123456", "Z8765432ABCD"));
+	assert(ota_qr_prepare("Otabot-Update-123456", "Z8765432ABCD"));
 	assert(test_qr_payload.find("abcdef") == std::string::npos);
 	test_qr_result = 1;
 	assert(!ota_qr_prepare("Mochi", "ABCD2345EFGH") && !ota_qr_draw(&gfx, 0, 0, 124));

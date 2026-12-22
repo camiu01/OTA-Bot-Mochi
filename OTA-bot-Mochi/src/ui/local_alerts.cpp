@@ -21,7 +21,7 @@ constexpr uint8_t SAVER_BRIGHTNESS = 20;
 /** @brief Post one local alert like the break reminder does. @param title Title. @param hint Message. @param now Milliseconds. */
 void post(Text title, Text hint, uint32_t now) {
 	Notification item;
-	item.app = "MOCHI"; item.title = tr(title); item.message = tr(hint); item.time = "";
+	item.app = "OTA BOT"; item.title = tr(title); item.message = tr(hint); item.time = "";
 	ui_notification(item); backlight_activity(now);
 	sound_request(SoundCue::Notification, now);
 }

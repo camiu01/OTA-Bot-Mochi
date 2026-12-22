@@ -49,7 +49,7 @@ void fail(const char *message) {
 
 /** @brief Require a per-session header unavailable to cross-origin HTML forms. @return Authorized. */
 bool authorized() {
-	const String provided = server.header("X-Mochi-Token");
+	const String provided = server.header("X-Otabot-Token");
 	return state.active && wifi_started && !state.success &&
 		local_host() &&
 		provided.length() == 32 && session_token_equal(provided.c_str(), token) &&
@@ -102,7 +102,7 @@ void settings_action() {
 bool settings_authorized_page() {
 	if (state.active && state.faces && wifi_started && local_host() &&
 		uint32_t(millis() - started) < SESSION_MS) { return true; }
-	server.send(403, "text/plain", "Use the active Mochi settings session."); return false;
+	server.send(403, "text/plain", "Use the active OTA bot settings session."); return false;
 }
 /** @brief Install settings routes alongside the unchanged face and firmware contracts. */
 void settings_page() {
@@ -148,12 +148,12 @@ void settings_routes() {
 
 /** @brief Board-specific release asset name. @return Filename. */
 const char *filename() {
-	return MOCHI_OTA_FILENAME;
+	return OTABOT_OTA_FILENAME;
 }
 
 /** @brief Serve the local form without caching its session token. */
 void page() {
-	if (!local_host()) { server.send(403, "text/plain", "Use the address shown on Mochi."); return; }
+	if (!local_host()) { server.send(403, "text/plain", "Use the address shown on OTA bot."); return; }
 	if (!state.active || !wifi_started || uint32_t(millis() - started) >= SESSION_MS) {
 		server.send(403, "text/plain", "Session expired."); return;
 	}
@@ -172,7 +172,7 @@ void upload_start() {
 	attempted = true;
 	state.error = nullptr;
 	state.received = 0;
-	state.total = target ? ota_image_size(server.header("X-Mochi-Size").c_str(), target->size) : 0;
+	state.total = target ? ota_image_size(server.header("X-Otabot-Size").c_str(), target->size) : 0;
 	image = OtaImageCheck{};
 	if (!state.total || !(server.upload().filename == filename()) || !(server.upload().name == "firmware")) {
 		fail("Invalid file or size. Choose the matching release app.bin."); return;
@@ -234,7 +234,7 @@ void finish() {
 	if (state.error) { server.send(400, "text/plain", state.error); return; }
 	state.success = true;
 	server.sendHeader("Connection", "close");
-	server.send(200, "text/plain", "Firmware verified. Mochi is restarting.");
+	server.send(200, "text/plain", "Firmware verified. OTA bot is restarting.");
 	reboot_at = millis();
 }
 
@@ -251,7 +251,7 @@ bool random_hex(char (&out)[33]) {
 /** @brief Register shared handlers once, retaining their existing authorization boundaries. */
 void install_routes() {
 	if (routes_ready) { return; }
-	const char *headers[] = {"X-Mochi-Token", "X-Mochi-Size", "X-Mochi-Faces-Revision", "X-Mochi-Settings-Revision", "Content-Type", "X-Mochi-Network-Revision"};
+	const char *headers[] = {"X-Otabot-Token", "X-Otabot-Size", "X-Otabot-Faces-Revision", "X-Otabot-Settings-Revision", "Content-Type", "X-Otabot-Network-Revision"};
 	server.collectHeaders(headers, 6);
 	server.on("/", HTTP_GET, page);
 	server.on("/update", HTTP_POST, finish, upload);
@@ -286,7 +286,7 @@ void ota_begin(uint32_t now, void (*progress)(), bool faces) {
 		  (target->address == 0x650000 && running->address == 0x10000)))) {
 		fail("Install the OTA layout using USB first."); return;
 	}
-	if (!random_hex(token)) { fail("Bluetooth entropy source unavailable. Restart Mochi."); return; }
+	if (!random_hex(token)) { fail("Bluetooth entropy source unavailable. Restart OTA bot."); return; }
 	state.lan = network_connected();
 	if (!state.lan && !ap_identity::load(state.ssid, state.password)) {
 		fail("Cannot load saved Wi-Fi identity. Close and retry."); return;

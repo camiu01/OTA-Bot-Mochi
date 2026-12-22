@@ -1,22 +1,22 @@
 /** @file lcd-169.h @brief Hardware profile; preserve verified wiring and persistent identities. */
 #pragma once
-#define MOCHI_BOARD_NAME "LCD 1.69 OLD"
-#define MOCHI_BOARD_ID "lcd-169"
-#define MOCHI_BATTERY_EMPTY_PERCENT 0
-#define MOCHI_BATTERY_FULL_PERCENT 100
-#define MOCHI_IMU_CALIBRATION_ID 0
-#define MOCHI_DISPLAY_ST7789 1
-#define MOCHI_DISPLAY_CO5300 0
-#define MOCHI_HAS_AXP2101 0
-#define MOCHI_HAS_ES8311 0
-#define MOCHI_HAS_SD_AUDIO 0
-#define MOCHI_POWER_LATCH 1
-#define MOCHI_PANEL_EXPANDER 0
-#define MOCHI_CHRONOS_SCREEN CS_240x283_172_RTF
-#define MOCHI_PANEL_OFFSET_X 0
-#define MOCHI_PANEL_OFFSET_Y 20
-#define MOCHI_OTA_MARKER "MOCHI-OTA-v1:lcd-169:16m-v1:END"
-#define MOCHI_OTA_FILENAME "mochi-lcd-169-app.bin"
+#define OTABOT_BOARD_NAME "LCD 1.69 OLD"
+#define OTABOT_BOARD_ID "lcd-169"
+#define OTABOT_BATTERY_EMPTY_PERCENT 0
+#define OTABOT_BATTERY_FULL_PERCENT 100
+#define OTABOT_IMU_CALIBRATION_ID 0
+#define OTABOT_DISPLAY_ST7789 1
+#define OTABOT_DISPLAY_CO5300 0
+#define OTABOT_HAS_AXP2101 0
+#define OTABOT_HAS_ES8311 0
+#define OTABOT_HAS_SD_AUDIO 0
+#define OTABOT_POWER_LATCH 1
+#define OTABOT_PANEL_EXPANDER 0
+#define OTABOT_CHRONOS_SCREEN CS_240x283_172_RTF
+#define OTABOT_PANEL_OFFSET_X 0
+#define OTABOT_PANEL_OFFSET_Y 20
+#define OTABOT_OTA_MARKER "MOCHI-OTA-v1:lcd-169:16m-v1:END"
+#define OTABOT_OTA_FILENAME "mochi-lcd-169-app.bin"
 #define LCD_DC     4   /**< LCD Data/Command pin */
 #define LCD_CS     5   /**< LCD Chip Select pin */
 #define LCD_SCK    6   /**< LCD SPI Clock pin */

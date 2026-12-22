@@ -20,9 +20,9 @@ class BuildVersionsTests(unittest.TestCase):
 		config = configparser.ConfigParser(interpolation=None)
 		config.read(ROOT / 'platformio.ini')
 		self.assertEqual(config['platformio']['extra_configs'], 'versions.ini')
-		self.assertEqual(config['env']['platform'], 'espressif32 @ ${mochi_versions.platform}')
+		self.assertEqual(config['env']['platform'], 'espressif32 @ ${otabot_versions.platform}')
 		for key in ('nimble', 'chronos', 'gfx', 'esp32time'):
-			self.assertIn('${mochi_versions.' + key + '}', config['env']['lib_deps'])
+			self.assertIn('${otabot_versions.' + key + '}', config['env']['lib_deps'])
 		exported = VERSIONS.export_versions(ROOT / 'versions.ini')
 		self.assertIn('ESP32_CORE_VERSION=3.3.12', exported)
 		self.assertIn('NIMBLE_VERSION=2.5.2', exported)

@@ -7,16 +7,16 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-SHELL = os.environ.get("MOCHI_TEST_SHELL") or shutil.which("sh")
+SHELL = os.environ.get("OTABOT_TEST_SHELL") or shutil.which("sh")
 
 
-@unittest.skipUnless(SHELL, "A POSIX shell is required; optionally set MOCHI_TEST_SHELL")
+@unittest.skipUnless(SHELL, "A POSIX shell is required; optionally set OTABOT_TEST_SHELL")
 class GifLauncherTests(unittest.TestCase):
 	"""Check quoted argument forwarding, guided mode, and failure propagation."""
 
 	def invoke(self, launcher, arguments=(), status=0, missing=False):
 		"""Use a tiny interpreter substitute so wrapper checks need no compiler or Pillow."""
-		with tempfile.TemporaryDirectory(prefix="mochi launcher ") as temporary:
+		with tempfile.TemporaryDirectory(prefix="otabot launcher ") as temporary:
 			stub = Path(temporary) / "python stub.sh"
 			stub.write_bytes(("#!/bin/sh\nprintf '%s\\n' \"$@\"\nexit " + str(status) + "\n").encode())
 			stub.chmod(0o755)

@@ -67,7 +67,7 @@ inline bool candidate(WebServer &s, NetworkConfig &next) {
 }
 /** @brief Preserve old connection and configuration on flash failure; expose stale edits explicitly. */
 inline void save(WebServer &s) {
-	if (!(s.header("X-Mochi-Network-Revision") == String(network_config_revision()))) {
+	if (!(s.header("X-Otabot-Network-Revision") == String(network_config_revision()))) {
 		s.send(409, "application/json", "{\"error\":\"Reload network settings\"}"); return;
 	}
 	NetworkConfig next;

@@ -56,7 +56,7 @@ inline void page(WebServer &server, const char *token) {
 /** @brief Reject invalid input before changing RAM or writing the separate NVS record. */
 inline void save(WebServer &server) {
 	if (!(server.header("Content-Type") == "text/plain")) { server.send(400, "application/json", "{\"error\":\"Invalid content type\"}"); return; }
-	if (!(server.header("X-Mochi-Faces-Revision") == String(settings_faces_revision()))) {
+	if (!(server.header("X-Otabot-Faces-Revision") == String(settings_faces_revision()))) {
 		server.send(409, "application/json", "{\"error\":\"Reload current face list\"}"); return;
 	}
 	String body = server.arg("plain");

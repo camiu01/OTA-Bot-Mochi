@@ -3,7 +3,7 @@
 # Requires: g++ (C++17), pkg-config, and the SDL2 development package.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
-output="${TMPDIR:-/tmp}/mochi-emulator"
+output="${TMPDIR:-/tmp}/otabot-emulator"
 mkdir -p "$output"
 
 if ! pkg-config --exists sdl2; then
@@ -79,7 +79,7 @@ runtime=(
 
 if [[ "$test_input" == 1 ]]; then
 	size_suffix+="-input-test"
-	size_flags+=(-DMOCHI_EMULATOR_INPUT_TEST)
+	size_flags+=(-DOTABOT_EMULATOR_INPUT_TEST)
 	runtime+=("$root/tests/emulator_input_test.cpp")
 fi
 

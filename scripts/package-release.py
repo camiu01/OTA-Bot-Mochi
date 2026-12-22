@@ -5,7 +5,7 @@ import hashlib
 from pathlib import Path
 import shutil
 
-FLASHING_NOTES = """Mochi ESP32-S3 firmware
+FLASHING_NOTES = """OTA bot ESP32-S3 firmware
 
 Choose the files for your board:
 - lcd-169: Waveshare ESP32-S3-Touch-LCD-1.69 OLD, PSRAM disabled.
@@ -18,7 +18,7 @@ Use it for first installation or recovery; it is not a settings-preserving updat
 Never flash an app-only image at address 0x0.
 Wireless updates: install this OTA-capable version and its 16MB OTA layout by
 USB first. Then choose Settings > SYSTEM > Firmware update, connect to the
-temporary Mochi-Update Wi-Fi using the displayed QR or manual password, and open
+temporary Otabot-Update Wi-Fi using the displayed QR or manual password, and open
 http://192.168.4.1 in a browser. Upload only the matching *-app.bin.
 Download the release before joining the device Wi-Fi (it has no Internet).
 Keep stable USB power connected. The session closes after five minutes.

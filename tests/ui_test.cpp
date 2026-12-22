@@ -516,7 +516,7 @@ static void quick_panel_tests(Arduino_GFX &gfx) {
 	using namespace quick_panel;
 	test_nvs["mochi-quick/slots"] = {0, 0, 1, 2, 3, 4, 5, 6};	// Duplicate: defaults stay.
 	load();
-	assert(state().slot[0] == Item::Brightness && state().slot[7] == Item::Weather);
+	assert(state().slot[0] == Item::Brightness && state().slot[4] == Item::Volume && state().slot[7] == Item::Desk);
 	const CompanionSettings before = settings_get();
 	const unsigned writes = test_flash_writes;
 	state().open = true;
@@ -525,13 +525,17 @@ static void quick_panel_tests(Arduino_GFX &gfx) {
 	assert(test_flash_writes == writes && settings_dirty());
 	tile(0, x, y); tap(x + 4, y + 4);
 	assert(settings_get().brightness > before.brightness || settings_get().brightness == 5);
-	tile(4, x, y);	// TIMER opens its page and closes the panel.
+	for (uint8_t expected : {15, 20, 25, 30, 5, 10}) {	// VOLUME steps from the default 10% and wraps.
+		tile(4, x, y); assert(tap(x + 4, y + 4) == UiPage::Eyes && settings_get().sound_level == expected && state().open);
+	}
+	assert(value(Item::Volume) == "10%");
+	tile(5, x, y);	// TIMER opens its page and closes the panel.
 	assert(tap(x + 4, y + 4) == UiPage::Timer && !state().open);
 	assert(tap(ui_s(120), ui_s(250)) == UiPage::Eyes && slot_at(ui_s(116), ui_s(60)) == -1);
-	assert(hold(x + 4, y + 4) && state().slot[4] == Item::Music);	// Next shortcut not already shown.
-	assert(test_nvs["mochi-quick/slots"][4] == uint8_t(Item::Music));
+	assert(hold(x + 4, y + 4) && state().slot[5] == Item::Weather);	// Next shortcut not already shown.
+	assert(test_nvs["mochi-quick/slots"][5] == uint8_t(Item::Weather));
 	state().loaded = false; state().slot[4] = Item::Timer; load();
-	assert(state().slot[4] == Item::Music);
+	assert(state().slot[5] == Item::Weather);
 	static uint16_t pixels[LCD_WIDTH * LCD_HEIGHT] = {0xFFFF, 0xF800, 0x07E0, 0x0000};
 	shade(pixels);
 	assert(pixels[0] == 0x39E7 && pixels[1] == 0x3800 && pixels[2] == 0x01E0 && pixels[3] == 0);

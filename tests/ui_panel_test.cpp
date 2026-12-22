@@ -96,7 +96,7 @@ static void charge_badge_checks() {
 
 /** @brief Charging transitions repaint a stationary header without a phone event or timer tick. */
 static void charging_header_checks(Arduino_GFX &gfx, ChronosESP32 &watch) {
-#if defined(MOCHI_BOARD_AMOLED_18)
+#if defined(OTABOT_BOARD_AMOLED_18)
 	auto &bus = i2c_bus();
 	bus.present[0x34] = true;
 	auto &registers = bus.registers[0x34];

@@ -11,7 +11,7 @@ class PageSlide {
 public:
 	using Allocate = void *(*)(size_t);
 	static constexpr uint32_t Duration = 200;
-	static constexpr bool Supported = MOCHI_DISPLAY_CO5300 && LCD_WIDTH == 368 && LCD_HEIGHT == 448;
+	static constexpr bool Supported = OTABOT_DISPLAY_CO5300 && LCD_WIDTH == 368 && LCD_HEIGHT == 448;
 
 	explicit PageSlide(Allocate allocate) : allocate_(allocate) {}
 	~PageSlide() { std::free(frames_); }

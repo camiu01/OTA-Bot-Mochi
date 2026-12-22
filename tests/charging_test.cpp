@@ -30,7 +30,7 @@ void policy_checks() {
 
 /** @brief Read only PMU identity/status, rejecting missing devices and reserved states. */
 void hardware_checks() {
-#if defined(MOCHI_BOARD_AMOLED_18)
+#if defined(OTABOT_BOARD_AMOLED_18)
 	auto &bus = i2c_bus();
 	assert(!charging_poll(0));
 	bus.present[0x34] = true;
@@ -82,7 +82,7 @@ void hardware_checks() {
 
 /** @brief Charge completion is not unplugging; missing/invalid reads cannot manufacture a falling edge. */
 void unplug_checks() {
-#if defined(MOCHI_BOARD_AMOLED_18)
+#if defined(OTABOT_BOARD_AMOLED_18)
 	auto &bus = i2c_bus();
 	auto &registers = bus.registers[0x34];
 	registers[0x00] = 0x20; registers[0x01] = 0;

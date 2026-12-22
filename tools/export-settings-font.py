@@ -1,4 +1,4 @@
-"""Rasterize UI fonts into compact, 2-bit faces for Mochi's display."""
+"""Rasterize UI fonts into compact, 2-bit faces for OTA bot's display."""
 # SPDX-License-Identifier: GPL-3.0-or-later
 import argparse
 from pathlib import Path
@@ -54,10 +54,10 @@ if __name__ == "__main__":
     if args.dm_sans:
         for name, size, weight in faces:
             face = name.lower()
-            export(output / f"mochi_dm_sans_{face}.h", "Google Fonts DM Sans", "OFL-DM-Sans.txt",
+            export(output / f"otabot_dm_sans_{face}.h", "Google Fonts DM Sans", "OFL-DM-Sans.txt",
                    [raster(args.dm_sans, f"dm_{face}", size, weight)])
     else:
         for name, size, _ in faces:
             face = name.lower()
-            export(output / f"mochi_sans_{face}.h", "the Inter 4.1 release", "OFL-Inter.txt",
+            export(output / f"otabot_sans_{face}.h", "the Inter 4.1 release", "OFL-Inter.txt",
                    [raster(args.source / f"Inter-{name}.otf", face, size)])

@@ -1,4 +1,4 @@
-/** @file notification_glow.h @brief Animated, multicolor perimeter light for Mochi alerts. */
+/** @file notification_glow.h @brief Animated, multicolor perimeter light for OTA bot alerts. */
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
@@ -50,7 +50,7 @@ public:
 	}
 };
 
-#if MOCHI_DISPLAY_CO5300 && LCD_WIDTH == 368 && LCD_HEIGHT == 448
+#if OTABOT_DISPLAY_CO5300 && LCD_WIDTH == 368 && LCD_HEIGHT == 448
 namespace detail {
 using Path = panel_edge::Path<4, 36, 15>;
 

@@ -12,9 +12,9 @@
 #include <string.h>
 
 /** @brief Running firmware version; bump with every release tag. */
-#define MOCHI_FIRMWARE_VERSION "1.13.0"
+#define OTABOT_FIRMWARE_VERSION "1.13.0"
 /** @brief Public redirect whose Location names the newest release tag. */
-#define MOCHI_RELEASES_LATEST_URL "https://github.com/camiu01/OTA-Bot-Mochi/releases/latest"
+#define OTABOT_RELEASES_LATEST_URL "https://github.com/camiu01/OTA-Bot-Mochi/releases/latest"
 
 namespace release_check {
 /** @brief Check outcome shown in diagnostics and over USB. */

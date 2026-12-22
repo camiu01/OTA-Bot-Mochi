@@ -24,7 +24,7 @@ def export_versions(path: Path) -> str:
 		'platform': 'PLATFORM_VERSION', 'esp32time': 'ESP32TIME_VERSION',
 		'nimble': 'NIMBLE_VERSION', 'chronos': 'CHRONOS_VERSION', 'gfx': 'GFX_VERSION',
 	}
-	values = dict(config['mochi_versions'])
+	values = dict(config['otabot_versions'])
 	if values.keys() != keys.keys():
 		raise ValueError('Unexpected build version keys')
 	if any(not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', value) for value in values.values()):

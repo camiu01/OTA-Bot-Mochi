@@ -177,7 +177,7 @@ void print_battery() {
 void print_update() {
 	static const char *names[] = {"unchecked", "checking", "current", "available", "failed"};
 	const auto &state = release_check::state();
-	Serial.printf("firmware=%s release-check=%s latest=%s\n", MOCHI_FIRMWARE_VERSION,
+	Serial.printf("firmware=%s release-check=%s latest=%s\n", OTABOT_FIRMWARE_VERSION,
 		names[uint8_t(state.status)], state.tag[0] ? state.tag : "-");
 }
 
@@ -196,7 +196,7 @@ void help() {
 	Serial.println("dashboard/night/shake/dim/random/imu-face/flip on/off. Use controls only while parked.");
 	Serial.println("face-flow return/group5/sequence/continuous; requires random on");
 	Serial.println("set route large/details + save: default; route large/details/default: session only");
-	Serial.println("set phone android/iphone + save; restart Mochi to switch BLE mode");
+	Serial.println("set phone android/iphone + save; restart OTA bot to switch BLE mode");
 	Serial.println("animation calm/dasai/playful; language en/it; sound-level 1..30");
 	Serial.println("sound/sound-faces/sound-timer/sound-alerts/sound-ambient/sound-charging/sound-night-mute on/off");
 	Serial.println("weather: packet counters only; weather sync: request app synchronization");

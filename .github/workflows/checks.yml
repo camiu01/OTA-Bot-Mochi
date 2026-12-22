@@ -71,7 +71,7 @@ jobs:
           arduino-cli compile --jobs 4 --warnings all \
             --fqbn "$BOARD_FQBN" \
             --build-property "upload.maximum_size=6553600" \
-            --build-property "compiler.cpp.extra_flags=-DMOCHI_BOARD_LCD_169" \
+            --build-property "compiler.cpp.extra_flags=-DOTABOT_BOARD_LCD_169" \
             --build-path "$RUNNER_TEMP/arduino-build" \
             --output-dir "$RUNNER_TEMP/firmware" \
             OTA-bot-Mochi
@@ -82,7 +82,7 @@ jobs:
           arduino-cli compile --jobs 4 --warnings all \
             --fqbn "esp32:esp32:esp32s3:CDCOnBoot=cdc,PSRAM=opi,FlashSize=16M" \
             --build-property "upload.maximum_size=6553600" \
-            --build-property "compiler.cpp.extra_flags=-DMOCHI_BOARD_AMOLED_18" \
+            --build-property "compiler.cpp.extra_flags=-DOTABOT_BOARD_AMOLED_18" \
             --build-path "$RUNNER_TEMP/arduino-build-amoled" \
             --output-dir "$RUNNER_TEMP/firmware-amoled" \
             OTA-bot-Mochi
@@ -100,8 +100,8 @@ jobs:
             printf 'FQBN: %s\n' "$BOARD_FQBN"
             printf 'Libraries: ESP32Time %s; NimBLE-Arduino %s; ChronosESP32 %s; GFX Library for Arduino %s\n' "$ESP32TIME_VERSION" "$NIMBLE_VERSION" "$CHRONOS_VERSION" "$GFX_VERSION"
             printf 'Reference board: Waveshare ESP32-S3-Touch-LCD-1.69 OLD\n'
-            printf 'Profile: -DMOCHI_BOARD_LCD_169\n'
-            printf 'Partitions: sketch partitions.csv, Mochi 16MB OTA layout v1, two 0x640000-byte app slots\n'
+            printf 'Profile: -DOTABOT_BOARD_LCD_169\n'
+            printf 'Partitions: sketch partitions.csv, OTA bot 16MB OTA layout v1, two 0x640000-byte app slots\n'
             printf 'Confirm the 16MB flash profile; PSRAM must stay disabled on the OLD board.\n'
           } > BUILD-INFO.txt
           sha256sum -- *.bin > SHA256SUMS.txt
@@ -113,8 +113,8 @@ jobs:
             printf 'Arduino CLI: %s\n' "$ARDUINO_CLI_VERSION"
             printf 'ESP32 core: %s\n' "$ESP32_CORE_VERSION"
             printf 'Libraries: ESP32Time %s; NimBLE-Arduino %s; ChronosESP32 %s; GFX Library for Arduino %s\n' "$ESP32TIME_VERSION" "$NIMBLE_VERSION" "$CHRONOS_VERSION" "$GFX_VERSION"
-            printf 'Profile: -DMOCHI_BOARD_AMOLED_18 (Waveshare ESP32-S3-Touch-AMOLED-1.8 V2)\n'
-            printf 'Partitions: sketch partitions.csv, Mochi 16MB OTA layout v1, two 0x640000-byte app slots\n'
+            printf 'Profile: -DOTABOT_BOARD_AMOLED_18 (Waveshare ESP32-S3-Touch-AMOLED-1.8 V2)\n'
+            printf 'Partitions: sketch partitions.csv, OTA bot 16MB OTA layout v1, two 0x640000-byte app slots\n'
             printf 'FQBN: esp32:esp32:esp32s3:CDCOnBoot=cdc,PSRAM=opi,FlashSize=16M\n'
             printf 'The 8MB octal PSRAM holds the 368x448 frame canvas; see docs/BOARDS.md.\n'
           } > BUILD-INFO.txt
@@ -166,9 +166,9 @@ jobs:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           set -euo pipefail
-          version="$(sed -n 's/^#define MOCHI_FIRMWARE_VERSION "\(.*\)"$/\1/p' OTA-bot-Mochi/src/update/release_check.h)"
+          version="$(sed -n 's/^#define OTABOT_FIRMWARE_VERSION "\(.*\)"$/\1/p' OTA-bot-Mochi/src/update/release_check.h)"
           if [ "v$version" != "$RELEASE_TAG" ]; then
-            echo "::error::MOCHI_FIRMWARE_VERSION is '$version' but the release tag is '$RELEASE_TAG'"
+            echo "::error::OTABOT_FIRMWARE_VERSION is '$version' but the release tag is '$RELEASE_TAG'"
             exit 1
           fi
       - name: Download LCD firmware from this run

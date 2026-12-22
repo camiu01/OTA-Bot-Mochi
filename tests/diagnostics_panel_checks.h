@@ -28,7 +28,7 @@ inline void diagnostics_value_checks() {
 
 /** @brief Keep unsupported, disabled and last-attempt SD observations distinct. */
 inline void diagnostics_sd_checks() {
-#if MOCHI_BOARD_LCD_169
+#if OTABOT_BOARD_LCD_169
 	assert(strcmp(diagnostics_view::sd_label(), tr(Text::DiagUnsupported)) == 0);
 #else
 	const auto original = settings_get();
@@ -53,7 +53,7 @@ inline void diagnostics_panel_checks(Arduino_GFX &gfx) {
 		for (uint8_t tab = 0; tab < 6; ++tab) { settings_menu_tap(ui_s(200), ui_s(70)); }
 		for (uint8_t row = 0; row < 4; ++row) { assert(settings_menu_scroll(1)); }
 		if (ui_font::Supported) { assert(settings_menu_scroll(1)); }
-#if MOCHI_HAS_SD_AUDIO
+#if OTABOT_HAS_SD_AUDIO
 		assert(settings_menu_scroll(1));
 		gfx.text.clear(); settings_menu_draw(&gfx);
 		assert(std::find(gfx.text.begin(), gfx.text.end(), tr(Text::SdFirmware)) != gfx.text.end());
@@ -67,7 +67,7 @@ inline void diagnostics_panel_checks(Arduino_GFX &gfx) {
 		assert(settings_menu_tap(ui_s(120), ui_s(200)) == MenuAction::Changed);
 		assert(!settings_menu_scroll(-1));
 		gfx.text.clear(); settings_menu_draw(&gfx);
-		assert(std::find(gfx.text.begin(), gfx.text.end(), MOCHI_BOARD_LCD_169 ? "LCD 1.69 OLD" : "AMOLED 1.8 V2") != gfx.text.end());
+		assert(std::find(gfx.text.begin(), gfx.text.end(), OTABOT_BOARD_LCD_169 ? "LCD 1.69 OLD" : "AMOLED 1.8 V2") != gfx.text.end());
 		assert(settings_menu_tap(ui_s(200), ui_s(70)) == MenuAction::None);
 		assert(settings_menu_tap(ui_s(20), ui_s(110)) == MenuAction::None);
 		for (uint8_t row = 0; row < diagnostics_view::ROWS - 3; ++row) {

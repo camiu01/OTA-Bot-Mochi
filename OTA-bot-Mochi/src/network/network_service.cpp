@@ -58,7 +58,7 @@ void released(const WeatherReply &reply, uint32_t now) {
 	}
 	memcpy(state.tag, reply.tag, sizeof(state.tag));
 	state.tag[sizeof(state.tag) - 1] = 0;
-	state.status = release_check::newer(state.tag, MOCHI_FIRMWARE_VERSION)
+	state.status = release_check::newer(state.tag, OTABOT_FIRMWARE_VERSION)
 		? release_check::Status::Available : release_check::Status::Current;
 }
 /** @brief Ignore old-generation replies after any configuration change. */

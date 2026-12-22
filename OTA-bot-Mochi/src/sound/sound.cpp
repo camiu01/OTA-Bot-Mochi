@@ -5,18 +5,19 @@
  */
 #include "sound.h"
 #include "face_sounds.h"
+#include "../eyes/eyes_types.h"
 #include "power_sounds.h"
 #include "buzzer_output.h"
 #include "../settings/settings.h"
 #include "../../pin_config.h"
 #include <Arduino.h>
-#if MOCHI_HAS_ES8311
+#if OTABOT_HAS_ES8311
 #include "es8311_output.h"
 #endif
 
 namespace {
 using Note = SoundNote;
-#if MOCHI_HAS_ES8311
+#if OTABOT_HAS_ES8311
 bool playback_started = false, playback_sd = false;
 #endif
 struct Sequence { const Note *notes; uint8_t count; };
@@ -32,6 +33,7 @@ const Note test[] = {{1800, 250}, {0, 80}, {2400, 250}};
 Note face_notes[3] = {{2400, 55}, {0, 25}, {2800, 70}};
 Note queued_face_notes[3] = {{2400, 55}, {0, 25}, {2800, 70}};
 uint8_t queued_face_file = uint8_t(SoundCue::Face), active_face_file = uint8_t(SoundCue::Face);
+uint8_t queued_face = SOUND_NO_FACE, active_face = SOUND_NO_FACE;
 uint8_t last_face_variant[uint8_t(FaceTone::Count)] = {};
 Note power_notes[3] = {}, queued_power_notes[3] = {};
 uint8_t queued_power_file = 255, active_power_file = 255, last_power_variant[2] = {};
@@ -90,7 +92,7 @@ void stop() { queued = active = SoundCue::Count; buzzer_end(); attached = false;
 /** @brief Submit a complete AMOLED cue, or service the LCD's current PWM note. @param now Time. */
 void play(uint32_t now) {
 	Sequence s = sequence(active);
-#if MOCHI_HAS_ES8311
+#if OTABOT_HAS_ES8311
 	(void)now;
 	if (!playback_started) {
 		if (!attached) { attached = buzzer_begin(); }
@@ -99,7 +101,8 @@ void play(uint32_t now) {
 		playback_sd = settings_get().sound_sd;
 		uint8_t file = active == SoundCue::Face ? active_face_file : uint8_t(active);
 		if (power_cue(active)) { file = active_power_file; }
-		if (!attached || !es8311_play(s.notes, s.count, level, playback_sd ? file : 255)) { failed = true; stop(); return; }
+		if (!attached || !es8311_play(s.notes, s.count, level, playback_sd ? file : 255,
+			active == SoundCue::Face && active_face < EXPRESSION_COUNT ? eyes_expression_name(Expression(active_face)) : nullptr)) { failed = true; stop(); return; }
 		playback_started = true;
 	}
 	if (!es8311_playing()) { active = SoundCue::Count; }
@@ -143,7 +146,7 @@ bool sound_request(SoundCue cue, uint32_t now) {
 	if ((active != SoundCue::Count && priority(cue) < priority(active)) || (queued != SoundCue::Count && priority(cue) < priority(queued))) { return false; }
 	seen[index] = true; last[index] = now;
 	queued = cue; queued_at = now;
-	if (cue == SoundCue::Face) { queued_face_file = uint8_t(SoundCue::Face); }
+	if (cue == SoundCue::Face) { queued_face_file = uint8_t(SoundCue::Face); queued_face = SOUND_NO_FACE; }
 	if (power_cue(cue)) {
 		bool connected = cue == SoundCue::Charging;
 		uint8_t variant = choose_variant(last_power_variant[connected ? 0 : 1], SOUND_POWER_VARIANTS);
@@ -153,12 +156,15 @@ bool sound_request(SoundCue cue, uint32_t now) {
 	return true;
 }
 
-/** @brief Queue matching WAV/chirp variants without consecutive repeats or active-note mutation. @param tone Tone family. @param now Time. */
-void sound_request_face(FaceTone tone, uint32_t now) {
+/** @brief Queue matching WAV/chirp variants without consecutive repeats or active-note mutation. A charging cue is never cut short. @param tone Tone family. @param now Time. @param face Expression ordinal. */
+void sound_request_face(FaceTone tone, uint32_t now, uint8_t face) {
+	if (power_cue(active) || power_cue(queued)) { return; }
 	if (!sound_request(SoundCue::Face, now)) { return; }
 	uint8_t family = uint8_t(tone) < uint8_t(FaceTone::Count) ? uint8_t(tone) : uint8_t(FaceTone::Bright);
 	uint8_t variant = choose_variant(last_face_variant[family], SOUND_FACE_VARIANTS);
-	face_sound_notes(FaceTone(family), variant, queued_face_notes);
+	if (face < EXPRESSION_COUNT) { face_expression_notes(FaceTone(family), face, queued_face_notes); }
+	else { face_sound_notes(FaceTone(family), variant, queued_face_notes); }
+	queued_face = face;
 	queued_face_file = face_sound_file(FaceTone(family), variant);
 }
 /** @brief Service coherent events, keeping spontaneous sounds on idle eyes only. @param now Time. @param events Counters. @param eyesVisible Eyes context. @param resting Rest phase. @param done Timer end. */
@@ -171,7 +177,7 @@ void sound_poll(uint32_t now, const UiPageEvents &events, bool eyesVisible, bool
 	last_done = done; last_rest = resting;
 	const auto &p = settings_get();
 	if (!p.sound || (settings_night() && p.sound_night_mute)) { stop(); failed = false; ambient_since = now; return; }
-#if MOCHI_HAS_ES8311
+#if OTABOT_HAS_ES8311
 	if (playback_sd && !p.sound_sd) {
 		playback_sd = false;
 		active = SoundCue::Count; if (attached) { buzzer_write(0, 0); }
@@ -191,13 +197,13 @@ void sound_poll(uint32_t now, const UiPageEvents &events, bool eyesVisible, bool
 		active = queued; queued = SoundCue::Count; started = now;
 		if (active == SoundCue::Face) {
 			for (uint8_t i = 0; i < 3; ++i) { face_notes[i] = queued_face_notes[i]; }
-			active_face_file = queued_face_file;
+			active_face_file = queued_face_file; active_face = queued_face;
 		}
 		if (power_cue(active)) {
 			for (uint8_t i = 0; i < 3; ++i) { power_notes[i] = queued_power_notes[i]; }
 			active_power_file = queued_power_file;
 		}
-#if MOCHI_HAS_ES8311
+#if OTABOT_HAS_ES8311
 		playback_started = false;
 #endif
 	}
@@ -213,7 +219,7 @@ SoundStatus sound_status() {
 }
 
 const char *sound_status_name() {
-#if MOCHI_HAS_ES8311
+#if OTABOT_HAS_ES8311
 	static const char *names[] = {"off", "night-mute", "armed", "i2s-ready", "i2s-error"};
 #else
 	static const char *names[] = {"off", "night-mute", "armed", "pwm-ready", "pwm-error"};

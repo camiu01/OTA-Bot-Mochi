@@ -31,7 +31,7 @@ struct MusicLog {
 	}
 };
 
-/** @brief Alerts received per app today, unread count and apps that no longer wake Mochi. */
+/** @brief Alerts received per app today, unread count and apps that no longer wake OTA bot. */
 struct AlertLog {
 	static constexpr uint8_t APPS = 8, MUTED = 6;
 	String apps[APPS];

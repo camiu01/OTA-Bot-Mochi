@@ -50,7 +50,7 @@ void fetch(const WeatherJob &job, WeatherReply &reply) {
 	if (!weather_memory_ready()) { ESP_LOGW("weather", "HTTPS deferred: internal heap fragmented or low"); return; }
 	char url[512] = {};
 	if (job.release) {
-		snprintf(url, sizeof(url), "%s", MOCHI_RELEASES_LATEST_URL);
+		snprintf(url, sizeof(url), "%s", OTABOT_RELEASES_LATEST_URL);
 	} else if (job.search) {
 		char encoded[193]; query_value(job.query, encoded);
 		snprintf(url, sizeof(url), "https://geocoding-api.open-meteo.com/v1/search?name=%s&count=5&language=%s&format=json",
@@ -67,7 +67,7 @@ void fetch(const WeatherJob &job, WeatherReply &reply) {
 	esp_http_client_config_t config{};
 	config.url = url; config.timeout_ms = 8000; config.disable_auto_redirect = true;
 	config.crt_bundle_attach = esp_crt_bundle_attach; config.event_handler = receive;
-	config.user_data = &body; config.user_agent = "Mochi/1"; config.buffer_size = 1024;
+	config.user_data = &body; config.user_agent = "OtaBot/1"; config.buffer_size = 1024;
 	config.is_async = true;
 	esp_http_client_handle_t client = esp_http_client_init(&config);
 	if (client) {
@@ -98,7 +98,7 @@ void worker(void *) {
 bool weather_worker_begin() {
 	if (requests && replies) { return true; }
 	requests = xQueueCreate(1, sizeof(WeatherJob)); replies = xQueueCreate(1, sizeof(WeatherReply));
-	if (requests && replies && xTaskCreate(worker, "mochi-weather", 8192, nullptr, 1, nullptr) == pdPASS) { return true; }
+	if (requests && replies && xTaskCreate(worker, "otabot-weather", 8192, nullptr, 1, nullptr) == pdPASS) { return true; }
 	if (requests) { vQueueDelete(requests); }
 	if (replies) { vQueueDelete(replies); }
 	requests = replies = nullptr; return false;

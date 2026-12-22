@@ -13,32 +13,7 @@
 
 static FacePolicy policy;
 
-FaceTone eyes_face_tone(Expression expr) {
-	switch (expr) {
-		/** Affectionate faces get a warm mid-range warble. */
-		case LOVE: case SHY: case KISS: case FLIRT: case DAYDREAM: case HALO: case MERCIFUL:
-		case MUSIC:
-			return FaceTone::Warm;
-		/** Sleepy and calm faces get a slow, low chirp. */
-		case SLEEPY: case SLEEPY_EYES: case TIRED: case DOZE: case LAZY: case GROGGY:
-		case ZEN: case MELTING: case DEADPAN: case LOW_BATT: case POWER: case LOADING:
-		case PONG: case CLOCK_EYES: case GAUGE:
-			return FaceTone::Soft;
-		/** Excited and surprised faces get a quick high bounce. */
-		case SURPRISED: case SHOCKED: case EXCITED: case GLEE: case STAR: case SPARKLE:
-		case BOLT: case MANIC: case CHEEKY: case BEAMING: case WINK: case IDEA:
-		case HYPER: case SQUISH: case DERP: case SQUEEZED:
-			return FaceTone::Bounce;
-		/** Negative and uneasy faces get a short low blip. */
-		case SAD: case SAD_DOWN: case SAD_UP: case ANGRY: case ANNOYED: case FRUSTRATED:
-		case UNIMPRESSED: case FURIOUS: case SCARED: case TERRIFIED: case DISGUSTED:
-		case GLUM: case CRYING: case ZOMBIE: case POUT: case WORRIED: case NERVOUS:
-		case GRUMPY: case SKEPTIC: case SQUINT: case SUSPICIOUS: case GLITCH:
-		case TWITCH: case SNEEZE: case JUDGE: case QUESTION: case CALCULATING: case CYBORG: case ARC_SAD:
-			return FaceTone::Flat;
-		default: return FaceTone::Bright;
-	}
-}
+void eyes_face_sound(Expression face, uint32_t now) { sound_request_face(eyes_face_tone(face), now, uint8_t(face)); }
 
 /** @brief Reset automatic reactions after an explicit mood change. @param base Mood. */
 void eyes_faces_base(Expression base) { policy.reset(base, millis(), uint32_t(random(1000000L))); }
@@ -72,7 +47,7 @@ void eyes_faces_tap(uint32_t now, int16_t x, int16_t y) {
 	policy.tap(now, uint32_t(random(1000000L)));
 	eyes_glance(x, y, now);
 	eyes_faces_step(now);
-	sound_request_face(eyes_face_tone(eyes_config().expression), now);
+	eyes_face_sound(eyes_config().expression, now);
 }
 
 /**
@@ -86,7 +61,7 @@ void eyes_faces_double(uint32_t now, int16_t x, int16_t y) {
 	policy.play(now, uint32_t(random(1000000L)));
 	eyes_glance(x, y, now);
 	eyes_faces_step(now);
-	sound_request_face(eyes_face_tone(eyes_config().expression), now);
+	eyes_face_sound(eyes_config().expression, now);
 }
 
 /** @brief Trigger an affectionate temporary face and a heart marker unless dizzy is active. @param now Timestamp. @param x Stroke X. @param y Stroke Y. */
@@ -95,7 +70,7 @@ void eyes_faces_pet(uint32_t now, int16_t x, int16_t y) {
 	bool fresh = policy.pet(now, uint32_t(random(1000000L)));
 	eyes_glance(x, y, now);
 	eyes_faces_step(now);
-	if (fresh) { sound_request_face(eyes_face_tone(eyes_config().expression), now); }
+	if (fresh) { eyes_face_sound(eyes_config().expression, now); }
 	EyeState &state = eyes_state();
 	int16_t w = eyes_config().screenW, h = eyes_config().screenH;
 	state.petUntilMs = now + 1200; state.wakeUntilMs = 0;
@@ -117,7 +92,7 @@ void eyes_faces_flinch(uint32_t now, int16_t x, int16_t y) {
 	eyes_glance(int16_t(eyes_config().screenW - 1 - x), y, now);
 	s_look_x = x; s_look_y = y; s_look_at = now + 450;
 	eyes_faces_step(now);
-	sound_request_face(FaceTone::Bounce, now);
+	eyes_face_sound(SQUEEZED, now);
 }
 
 /** @brief Select a temporary expression, leaving DIZZY in the foreground. @param now Timestamp. */
@@ -135,8 +110,8 @@ void eyes_faces_step(uint32_t now) {
 	EyeState &state = eyes_state();
 	if (state.dizzyUntilMs != 0) { state.savedExpr = face; }
 	else {
-		if (eyes_config().expression != face && policy.automatic()) {
-			sound_request_face(eyes_face_tone(face), now);
+		if (eyes_config().expression != face && (policy.automatic() || s_hold_until)) {
+			eyes_face_sound(face, now);
 		}
 		eyes_config().expression = face;
 	}

@@ -11,7 +11,7 @@
 #include <Arduino.h>
 #include <cassert>
 #include <iostream>
-#if MOCHI_BOARD_LCD_169
+#if OTABOT_BOARD_LCD_169
 #include <driver/gpio.h>
 #include <esp_sleep.h>
 #endif
@@ -19,7 +19,7 @@
 /** @brief One BOOT release per page, no bounce/repeats/boot hold or blocked click, rollover safe. */
 static void boot_button_tests() {
 	BootPageButton button;
-#if defined(MOCHI_BOARD_AMOLED_18)
+#if defined(OTABOT_BOARD_AMOLED_18)
 	test_gpio_levels[BOOT_BUTTON] = LOW;
 	button.begin(0);
 	auto poll = [&](int level, uint32_t now, UiPage page = UiPage::Eyes, bool blocked = false) {
@@ -73,7 +73,7 @@ static void hold_tests() {
 	assert(!p.update(false, 4050) && p.update(false, 4080));
 }
 
-#if defined(MOCHI_BOARD_AMOLED_18)
+#if defined(OTABOT_BOARD_AMOLED_18)
 /** @brief Preserve PMU power/charging settings and fail closed on I2C errors. */
 static void board_tests() {
 	TwoWire &wire = i2c_bus();
@@ -167,7 +167,7 @@ int main() {
 	hold_tests();
 	boot_button_tests();
 	board_tests();
-#if defined(MOCHI_BOARD_AMOLED_18)
+#if defined(OTABOT_BOARD_AMOLED_18)
 	preview_tests();
 #endif
 	std::cout << "PWR configuration/preview, BOOT page clicks, rollover and wake failures passed\n";

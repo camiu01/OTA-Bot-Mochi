@@ -10,7 +10,7 @@
 
 /** @brief Export an explicitly requested native preview, without changing production code. */
 inline void dice_shape_preview(const Arduino_GFX &gfx, uint8_t sides) {
-	const char *folder = std::getenv("MOCHI_DICE_PREVIEW");
+	const char *folder = std::getenv("OTABOT_DICE_PREVIEW");
 	if (!folder) { return; }
 	std::string name = std::string(folder) + "/dice-" + std::to_string(sides) + "-" +
 		std::to_string(gfx.w) + "x" + std::to_string(gfx.h) + ".ppm";

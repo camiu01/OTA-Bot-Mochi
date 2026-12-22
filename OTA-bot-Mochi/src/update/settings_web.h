@@ -41,7 +41,7 @@ static const Field fields[] = {
 	{"auto_rotate", Text::AutoRotate, 3, 0, 1, -1, nullptr, nullptr},
 	{"flipped", Text::ScreenFlip, 3, 0, 1, -1, nullptr, &CompanionSettings::flipped},
 	{"sound", Text::Sound, 4, 0, 1, -1, nullptr, &CompanionSettings::sound},
-#if MOCHI_HAS_SD_AUDIO
+#if OTABOT_HAS_SD_AUDIO
 	{"sound_sd", Text::SoundSd, 4, 0, 1, -1, nullptr, &CompanionSettings::sound_sd},
 #endif
 	{"sound_level", Text::Level, 4, 1, 30, -1, &CompanionSettings::sound_level, nullptr},
@@ -108,7 +108,7 @@ inline void save(WebServer &s) {
 	if (!(s.header("Content-Type") == "application/x-www-form-urlencoded") || s.args() != int(COUNT)) {
 		s.send(400, "application/json", "{\"error\":\"Expected complete settings form\"}"); return;
 	}
-	if (!(s.header("X-Mochi-Settings-Revision") == revision())) { s.send(409, "application/json", "{\"error\":\"Reload settings\"}"); return; }
+	if (!(s.header("X-Otabot-Settings-Revision") == revision())) { s.send(409, "application/json", "{\"error\":\"Reload settings\"}"); return; }
 	auto next = settings_get(); bool rotate = imu_orientation().enabled;
 	for (const Field &f : fields) {
 		uint8_t n = 0;

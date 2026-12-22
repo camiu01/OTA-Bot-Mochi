@@ -4,10 +4,10 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #pragma once
-#ifndef MOCHI_RUNTIME_DIAGNOSTICS
-#define MOCHI_RUNTIME_DIAGNOSTICS 0
+#ifndef OTABOT_RUNTIME_DIAGNOSTICS
+#define OTABOT_RUNTIME_DIAGNOSTICS 0
 #endif
-#if MOCHI_RUNTIME_DIAGNOSTICS
+#if OTABOT_RUNTIME_DIAGNOSTICS
 #include <esp_heap_caps.h>
 #include <esp_system.h>
 #include "src/diagnostics/render_metrics.h"
