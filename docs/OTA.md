@@ -100,7 +100,7 @@ SD installation, card-removal/power-loss test or visual/touch check was performe
    bootloader, or partition-table image.
 3. Save any changed settings explicitly. Keep OTA bot on stable USB power.
 4. Open **Settings → SYSTEM → Firmware update**. Swipe the SYSTEM rows upward
-   to reach its fifth row, after Phone mode. The Italian label is **Aggiorna firmware**.
+   to reach the row after Phone type. The Italian label is **Aggiorna firmware**.
 5. If OTA bot is connected to saved Wi-Fi, keep the phone on that same private
    network and scan the displayed browser QR. It includes the current DHCP
    address and temporary authorization; do not share it.

@@ -10,11 +10,16 @@ Use a suitable regulated USB power supply, not the vehicle's 12V supply directly
 ## Touch menu
 
 Swipe to Settings, or hold a stationary finger on the eyes screen for 1.2 seconds.
-Release before tapping a row. Short taps cycle a choice; swipes do not also activate
-rows. Changes are live in RAM and do not write flash while browsing.
+Tap a row to change it. Numbers open a full-screen bar, colors a picker and
+settings with more than four choices a list;
+other rows move to the next choice. Swipes do not also activate rows. Changes are live in RAM and do not write flash while browsing.
 
-- Hold a DISPLAY or DRIVE row to step back to the previous value instead of
-  cycling all the way round.
+- **Bar:** slide along it, tap a point, or use − and + (5% per press on
+  percentages). The screen previews brightness while you slide. DONE closes it.
+- **Colors:** tap a preset, or slide COLOR and INTENSITY to mix your own. Menu
+  colors that are too dark to read are lightened. The eyes, or a sample row for the
+  menu colors, show the result above the presets; the eye shape list draws each shape.
+- **Help:** hold any row to read what it does. Tap to close.
 - SAVE lights up only with unsaved changes. While there are unsaved changes and a
   saved profile exists, the right footer button reads UNDO and restores the saved
   values; otherwise it returns to Eyes.
@@ -22,23 +27,27 @@ rows. Changes are live in RAM and do not write flash while browsing.
 
 | Tab | Row | Choices |
 | --- | --- | --- |
-| LOOK | Eyes | normal, mochi, bloub, trapez, anime, kitsune, headlight DRL, pixel, round, visor, kawaii; the row shows a small preview of the style in the eye color |
-| LOOK | Color | white, mint, cyan, amber, pink, blue |
-| LOOK | UI color | as eyes (default), white, mint, cyan, amber, pink, blue; accent of buttons, bars and highlights |
-| LOOK | Mood | opens a 2-column grid of all expressions/animated moods, three rows visible at a time; tap a cell, swipe to scroll |
-| DISPLAY | Day brightness | 5, 10, 20, 30, 50, 70, 90% |
-| DISPLAY | Dim when idle | off, 30 s, 1 min, 2 min, 5 min; each tap moves to the next value |
+| LOOK | Eye shape | list with a drawing of each: normal, mochi, bloub, trapez, anime, kitsune, headlight DRL, pixel, round, visor, kawaii; the row shows a small preview of the style in the eye color |
+| LOOK | Eye color | white, mint, cyan, amber, pink, blue, or a custom color |
+| LOOK | Menu color | as eyes (default), the same presets, or a custom color; accent of buttons, bars and highlights |
+| LOOK | Text color | default near-white, the same presets, or a custom color; dark picks are lightened |
+| LOOK | Box color | default grey, the same presets, or a custom color; shown darkened behind the text |
+| LOOK | Face | opens a 2-column grid of all expressions/animated moods, three rows visible at a time; tap a cell, swipe to scroll |
+| DISPLAY | Day brightness | 0–100% bar; 0% is the lowest readable level |
+| DISPLAY | Dim when idle | list: off, 30 s, 1 min, 2 min, 5 min |
 | DISPLAY | Night by schedule | off / on; requires synchronized local time |
 | DISPLAY | Night starts | 00:00-23:00, one-hour steps; default 22:00 |
 | DISPLAY | Night ends | 00:00-23:00, one-hour steps; default 07:00 |
-| DISPLAY | Night brightness | 1, 3, 5, 8, 12, 20% |
+| DISPLAY | Night brightness | 0–100% bar over the darker night range |
 | DISPLAY | Night mode now | off / on; ON overrides the schedule |
-| DISPLAY | Alert on screen | 5, 10, 15, 30, 60, 120 s; default 60 |
-| DISPLAY | Back to Eyes after | off, 15, 30, 60, 120, 240 s; default 60 |
-| FACES | Animation | Calm / Normal / Playful (USB values `calm` / `dasai` / `playful`) |
-| FACES | Random mood | off / on |
-| FACES | Face flow | return / group of 5 / sequence / continuous |
-| FACES | Face library | enable/exclude faces globally on display or in a temporary local Wi-Fi browser session; see [Face library](FACE_LIBRARY.md) |
+| DISPLAY | Alert stays | 5–120 s bar; default 60 |
+| DISPLAY | Back to eyes | off, or up to 240 s; default 60 |
+| DISPLAY | Quick panel | chooses the eight tiles of the [quick panel](UI.md#quick-panel) |
+| DISPLAY | Standby | screen and sounds off until touched; see [Standby](UI.md#standby) |
+| FACES | Eye movement | Calm / Normal / Playful (USB values `calm` / `dasai` / `playful`) |
+| FACES | Changes by itself | off / on |
+| FACES | How it changes | return / group of 5 / sequence / continuous |
+| FACES | Allowed faces | enable/exclude faces globally on display or in a temporary local Wi-Fi browser session; see [Face library](FACE_LIBRARY.md) |
 | FACES | Favorites | compact picker containing starred, enabled faces |
 | FACES | Edit favorites | tap cells to toggle `*` stars; an empty list is allowed |
 | SENSORS | React to movement | off / on |
@@ -47,30 +56,32 @@ rows. Changes are live in RAM and do not write flash while browsing.
 | SENSORS | Auto rotate | on / off, session-only, requires calibration |
 | SENSORS | Upside down | normal / flipped |
 | SOUND | Sound | off / on |
-| SOUND | Volume | 1–30% by USB: LCD PWM duty / AMOLED PCM amplitude, not measured loudness |
+| SOUND | Volume | 0–100% bar; 0% is silent, 100% is the 30% amplitude limit |
+| SOUND | Talks by itself | never, 5–15 min, 1–5 min (default) or 20–60 s; see [Sound](SOUND.md) |
+| SOUND | Talks in car | off (default) / on |
 | SOUND | Mute at night | on / off |
 | SOUND | SD sounds | on / off (AMOLED V2 only); optional recordings from the SD card |
-| SOUND | Sound options | open separate face/timer/alert/ambient/charging switches |
+| SOUND | Which sounds | open separate face/timer/alert/ambient/charging switches |
 | SOUND | Test sound | two short bench tones; reports off/night mute/PWM failure |
 | CAR / AUTO | OBD dongle scan | on / off; BLE ELM327 search while Drive is visible |
-| CAR / AUTO | RPM gauge | bar / shift light / dial / number only |
+| CAR / AUTO | RPM gauge | bar / shift light / dial / number only, each drawn on its tile |
 | CAR / AUTO | Max RPM | 3000–12000 in 500 steps; tachometer full scale |
-| CAR / AUTO | OBD value 1–4 | hidden or one of sixteen engine values |
+| CAR / AUTO | OBD value 1–4 | list: hidden or one of sixteen engine values |
 | SYSTEM | Diagnostics | read-only live device status; swipe vertically to browse, BACK returns to SYSTEM |
 | SYSTEM | Language | English / Italiano |
 | SYSTEM | Font | AMOLED V2 only; Default bitmap, Inter, or DM Sans across the on-device interface. Applies immediately and persists on SAVE. |
-| SYSTEM | Dashboard | on / off |
-| SYSTEM | Route default | large / details |
-| SYSTEM | Phone mode | Android/Chronos (default) or iPhone/ANCS; SAVE and restart to switch |
+| SYSTEM | Calm mode | on / off |
+| SYSTEM | Route view | large / details |
+| SYSTEM | Phone type | Android/Chronos (default) or iPhone/ANCS; SAVE and restart to switch |
 | SYSTEM | Firmware update | temporary Wi-Fi and browser upload of a matching release `*-app.bin`; see [OTA](OTA.md) |
 | SYSTEM | Firmware from SD | AMOLED V2 only; check `/otabot/update/mochi-amoled-18-v2-app.bin`, then explicitly confirm installation; see [microSD updates](OTA.md#update-from-microsd-amoled-v2) |
-| SYSTEM | Wi-Fi settings | temporary browser access to display settings, saved Wi-Fi, automatic NTP and city-based weather; see [Web settings](WEB_SETTINGS.md) and [Network](NETWORK.md) |
+| SYSTEM | Set from phone | temporary browser access to display settings, saved Wi-Fi, automatic NTP and city-based weather; see [Web settings](WEB_SETTINGS.md) and [Network](NETWORK.md) |
 
-Use previous/next arrows to cycle the six sections. Three 44-pixel row targets are visible at a time. Swipe up/down to reach the
+Use previous/next arrows to cycle the seven sections. Three 44-pixel row targets are visible at a time. Swipe up/down to reach the
 remaining rows; SOUND's test is the final row. Section arrows and bottom actions stay fixed.
 Each row places its label above its value, giving both the full text width.
-The six sections have localized titles; FACES keeps playback controls visible
-together; scroll down for Face library, Favorites and Edit favorites.
+The seven sections have localized titles; FACES keeps playback controls visible
+together; scroll down for Allowed faces, Favorites and Edit favorites.
 Scrolling does not edit or save preferences. Horizontal swipes still change the
 main page. Each row card is one unambiguous 44-pixel target aligned to its
 visible bounds, so the bottom of a card never activates the next row; grid rows
@@ -172,7 +183,7 @@ Their semantic colors do not change the saved palette.
 
 Tap SAVE to persist the whole profile. SAVED means the write succeeded; FAILED
 means it did not. EYES and swiping away do not save automatically.
-Phone mode selects Android/Chronos or iPhone/ANCS. After changing it, tap SAVE
+Phone type selects Android/Chronos or iPhone/ANCS. After changing it, tap SAVE
 and restart OTA bot manually; the active BLE mode changes only at boot.
 
 ## USB serial commands
@@ -197,6 +208,14 @@ export
 set style mochi
 set color mint
 set ui-color eyes
+set color custom
+set eye-hue 200
+set eye-intensity 80
+set text-color default
+set box-color custom
+set box-hue 170
+set talk normal
+set talk-car off
 set mood happy
 set brightness 30
 set night-brightness 5
@@ -220,7 +239,10 @@ save
 reboot
 ```
 
-`set brightness` accepts 5–90%; `set night-brightness` accepts 1–20%.
+USB levels are hardware values, not the percentages on screen: `set brightness`
+accepts 5–90, `set night-brightness` 1–20 and `set sound-level` 0–30. `talk` accepts
+`never`, `rare`, `normal` or `often`. Hues (`eye-hue`, `ui-hue`, `text-hue`,
+`box-hue`) accept 0–255 and the matching `-intensity` fields 0–100.
 Style/color/mood choices are the names listed in the table. All switches
 accept only `on` or `off`. Unknown commands, extra arguments, out-of-range numbers,
 and oversized lines are rejected without changing the active settings.
@@ -243,7 +265,7 @@ This is a session-only override, not an unsaved preference: SAVE for other field
 does not persist it. It survives route updates and page changes but resets on reboot.
 Hold a stationary finger on Route for 1.2 seconds to use the configured default again.
 
-In Settings → SYSTEM, **Route default** selects the preferred layout; SAVE writes
+In Settings → SYSTEM, **Route view** selects the preferred layout; SAVE writes
 it to NVS. USB equivalents:
 
 ```text
@@ -283,7 +305,7 @@ unless the saved profile is erased.
 Default firmware preferences:
 
 - MOCHI eyes, white on black, neutral mood.
-- Dashboard mode on: calls alone do not take over the current page.
+- Calm mode on: calls alone do not take over the current page.
 - New notifications open Alerts; starting phone navigation opens Route, in both
   dashboard and non-dashboard modes. Regular route updates do not repeat the switch.
 - Day brightness 30%; manual and automatic night off, night brightness 5%; schedule defaults 22:00-07:00.
@@ -296,7 +318,7 @@ Default firmware preferences:
 
 ## Automatic expressions
 
-Enable **Random mood** in FACES and/or **IMU mood** in SENSORS, then SAVE. They change
+Enable **Changes by itself** in FACES and/or **React to movement** in SENSORS, then SAVE. They change
 expressions only, not the selected eye style or saved color. Render-only mood
 colors follow the visible expression, including temporary reactions.
 
@@ -309,7 +331,7 @@ Neutral allows automatic reactions immediately. Touch reactions remain immediate
 decorative tilt/gaze keeps running while automatic mood changes wait.
 
 - **Random:** The first change waits a random 12–30 seconds, then the next safe
-  displayed cycle boundary. **Face flow** selects playback:
+  displayed cycle boundary. **How it changes** selects playback:
   **Return** shows one random face, then rests on the base for 12–30 seconds
   (counted from restoration so a long scene cannot accidentally chain);
   **Group of 5** chains five random faces, then rests on the
@@ -323,7 +345,7 @@ decorative tilt/gaze keeps running while automatic mood changes wait.
   playback. It does not restart the 12–30-second idle wait, which repeated
   sensor reactions could otherwise postpone indefinitely. Shake still uses
   its bounded two-second override; neither sensor option is disabled.
-  All four require Random mood on. USB: `set face-flow return|group5|sequence|continuous`.
+  All four require **Changes by itself** on. USB: `set face-flow return|group5|sequence|continuous`.
   SAVE persists the mode; older profiles default to Return.
   Each face keeps its complete cycle: ordinary faces three seconds, performances
   and the Moon/blink-to-symbol faces six seconds, Gauge/Pong twelve, Glow 9.6,
@@ -343,7 +365,7 @@ decorative tilt/gaze keeps running while automatic mood changes wait.
   100ms produces surprised. One isolated sample is not enough.
 - IMU reactions last 2.2 seconds with a five-second cooldown. Long automatic
   scenes finish before an ordinary IMU mood can replace them. IMU can interrupt
-  ordinary random faces. Disabling Random mood or choosing a manual mood restores
+  ordinary random faces. Disabling **Changes by itself** or choosing a manual mood restores
   the base. Shake-to-dizzy remains a separate opt-in and has the highest priority
   once the selected mood's visible cycle is complete.
 
@@ -387,7 +409,7 @@ A hold still opens Settings and a swipe does not also trigger a random face.
 These reactions remain available in dashboard mode, which only calms idle motion.
 
 The full profile is stored as a validated twenty-six-byte NVS blob with a
-checksum. Version sixteen (current) adds the idle-dim delay to version fifteen,
+checksum. Version sixteen adds the idle-dim delay to version fifteen,
 which added the interface color; version-fifteen profiles keep a one-minute
 delay, and firmware older than this release cannot read version sixteen.
 Twenty-five-byte profiles remain readable. Version twelve stores the OBD page settings and page timings with the
@@ -425,7 +447,7 @@ remain with the user. Native tests cover the logic with hardware substitutes.
 Version 8 retained the thirteen-byte layout and used bit 6 of byte 7 for
 `sound_sd`; bit 7 remains reserved. Versions 1-7 migrate with SD sounds off.
 Version 7 phone-mode flags and all older layouts remain readable. SD audio is
-available on the AMOLED V2 SOUND list, above **Sound options** and **Test sound**,
+available on the AMOLED V2 SOUND list, above **Which sounds** and **Test sound**,
 and requires master Sound.
 Persistence still requires explicit SAVE. See [Sound](SOUND.md).
 
@@ -479,9 +501,21 @@ are synthesized. SAVE must persist Sound before a startup cue can play at the
 next reboot. Names, fallback order, the
 silent charge baseline and cooldown are documented in [Sound](SOUND.md).
 
+### Versions seventeen and eighteen: talk and custom colors
+
+Version 17 is thirty-one bytes: bytes 0–24 as version sixteen, byte 25 the talk
+interval (bits 0–1) and talk in car (bit 2), bytes 26–29 custom eye and menu hue
+and intensity, byte 30 the checksum. Eye color 6 and menu color 7 mean custom.
+
+Version 18 (current) is thirty-seven bytes: bytes 0–29 as version seventeen, then
+bytes 30–32 text color, hue and intensity, bytes 33–35 box color, hue and
+intensity, and byte 36 the checksum. Text and box color are 0 (default), 1–6
+(preset) or 7 (custom). Older profiles migrate with the defaults; older firmware
+cannot read version eighteen.
+
 ### Automatic night schedule (version nine)
 
-In Settings / DISPLAY, enable **Auto night**, then set **Night starts** and
+In Settings / DISPLAY, enable **Night by schedule**, then set **Night starts** and
 **Night ends**. Endpoints are local hours, edited in one-hour steps; defaults
 are 22:00 and 07:00. The start is inclusive and the end exclusive. Intervals
 can cross midnight. Equal endpoints and hours outside 0-23 are rejected.
@@ -490,7 +524,7 @@ The schedule defaults off and waits for a trusted clock synchronized by the
 phone or the existing Wi-Fi/NTP path. Without synchronized time it applies only
 the manual Night setting. On iPhone/ANCS, configure Wi-Fi/NTP if phone time is
 not otherwise available. Manual night ON always forces night; switch it OFF to
-let the automatic interval determine day/night. Disabling Auto night returns to
+let the automatic interval determine day/night. Disabling the schedule returns to
 the manual setting immediately.
 
 Automatic night uses the existing night brightness, calmer motion and Night mute

@@ -5,6 +5,7 @@
 The living eyes remain the default screen. Utility screens use a black background,
 rounded tinted cards, eye-colored text and icons, and dimmer secondary labels.
 The eye color is the shared primary color, including controls, calls, and weather.
+Settings → LOOK can give menus, text and boxes their own color.
 Eight position dots indicate the selected
 screen; the header shows a speaker icon (crossed out while sound is off or
 night-muted), Bluetooth state, and the battery percentage (`--%` until a
@@ -44,20 +45,32 @@ Petting strokes that start lower on the face are unchanged.
 
 | Tile | Tap |
 | --- | --- |
-| BRIGHTNESS / LUCE | next day level: 5, 10, 20, 30, 50, 70, 90% |
+| BRIGHTNESS / LUCE | opens the 0–100% bar |
 | NIGHT MODE / NOTTE | manual night on or off |
 | DIM WHEN IDLE / ATTENUA | off, 30 s, 1, 2, 5 min |
 | SOUND / SUONO | master sound on or off |
-| VOLUME | 5, 10, 15, 20, 25, 30 %; same value as Settings → SOUND |
+| VOLUME | opens the 0–100% bar; same value as Settings → SOUND |
+| STANDBY | screen and sounds off, see [Standby](#standby) |
 | Timer, Settings, Desk, Weather, Music, Drive, Games, Device | open that page |
 
 Toggles change settings in RAM only, like the menu, so Settings shows them as
 unsaved until SAVE. Default tiles are Brightness, Night, Dim, Sound, Volume,
-Timer, Settings and Desk. A **hold** on a tile replaces it with the next
-shortcut not already shown; the layout is saved at once in NVS namespace
+Timer, Settings and Standby. Settings → DISPLAY → Quick panel changes them: tap a
+tile, then the shortcut to put there; one already shown swaps places. The
+layout is saved at once in NVS namespace
 `mochi-quick`, separate from the profile. A swipe up, a horizontal swipe (which
 also changes page) or 15 s without input closes the panel; opening a page closes
 it too.
+
+### Standby
+
+The STANDBY tile, Settings → DISPLAY → Standby and the USB command `standby` turn
+the screen black and mute every sound. OTA bot stays on: Bluetooth, clock, alarm
+and timers keep running, so it still uses battery; hold PWR to power it off.
+Touching the screen or pressing BOOT wakes it without triggering anything else.
+The alarm, a finished timer, a due break and calls that open the call screen (calm
+mode off) also wake it. Other notifications arrive silently and are there on waking.
+Standby is not saved: a restart always comes back awake.
 
 Android mode adds **Phone tools** as the sixth contextual desk tile. Find,
 camera, alarms, phone battery, reminders, app schedules, hourly forecasts,
@@ -333,9 +346,9 @@ actions. Calm disables them; dashboard/night reduce their intensity.
   parked-use target.
 - Use settings only while parked. The firmware cannot determine whether the
   vehicle is stationary and does not lock controls based on vehicle speed.
-- Use the section arrows for LOOK, DISPLAY, FACES, SENSORS, SOUND and SYSTEM.
+- Use the section arrows for LOOK, DISPLAY, FACES, SENSORS, SOUND, CAR and SYSTEM.
   Tap SAVE to persist them, then EYES to return. Changes apply immediately in RAM.
-- FACES → Face library lets you enable/exclude faces for every selection and
+- FACES → Allowed faces lets you enable/exclude faces for every selection and
   reaction. Keep at least one enabled. Its Wi-Fi button opens an offline browser
   editor for five minutes; see [Face library](FACE_LIBRARY.md). Excluded entries
   in LOOK → Mood are crossed out and cannot be selected.
@@ -412,7 +425,7 @@ See [Settings](SETTINGS.md) for all touch controls, USB commands, and persistenc
   guessed turn. Ending navigation or disconnecting shows an inactive state.
   The default large layout emphasizes a 96x96 icon, distance, and two larger
   instruction lines. DETAILS retains speed and ETA. The VIEW button is temporary;
-  the SYSTEM section's Route default is separately saved.
+  the SYSTEM section's Route view is separately saved.
 - **Calls:** Incoming caller label and amber emphasis on the Alerts page in
   dashboard mode. Dismissal or disconnection removes the call view.
 - **Settings:** Six parked-use sections for appearance, display, faces, sensors,
@@ -515,7 +528,7 @@ they do not establish battery calibration or measured standby behavior.
 
 ### iPhone notifications (ANCS)
 
-Select iPhone/ANCS under Phone mode, tap SAVE, and restart OTA bot manually. Pair `OTA bot` from iPhone Bluetooth settings and approve notification access when iOS asks. Incoming iPhone alerts appear in the existing Alerts history; the on-screen Dismiss control removes only OTA bot's local copy. If iOS does not offer notification access, remove the pairing and pair again. The user confirmed ANCS notification delivery on AMOLED V2 on 2026-10-29.
+Select iPhone/ANCS under Phone type, tap SAVE, and restart OTA bot manually. Pair `OTA bot` from iPhone Bluetooth settings and approve notification access when iOS asks. Incoming iPhone alerts appear in the existing Alerts history; the on-screen Dismiss control removes only OTA bot's local copy. If iOS does not offer notification access, remove the pairing and pair again. The user confirmed ANCS notification delivery on AMOLED V2 on 2026-10-29.
 Reconnect, permission-revocation and long-session checks remain separate; LCD
 hardware coverage is not implied. ANCS availability is controlled by iOS. Chronos is used only in Android mode; iPhone mode has no phone-provided navigation or call overlay.
 

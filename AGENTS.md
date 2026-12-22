@@ -88,21 +88,26 @@ native tests and attaches binaries to releases, without OTA deployment.
   restore the selected ink. The geometry source is authoritative;
   `src/eyes/README.md` has legacy geometry.
 - **Settings.** Changes update RAM and bump a renderer revision; only explicit
-  SAVE writes NVS. Profile v16 is 26 bytes: v12 layout plus byte 24 UI color
-  (0 = as eyes, 1–6 = preset), 25 checksum; v16 adds the idle-dim delay index
+  SAVE writes NVS. Profile v18 is 37 bytes: v17 with
+  bytes 30–35 text and box color/hue/intensity (0 = default, 1–6 preset, 7 custom)
+  and 36 checksum. v17 is 31 bytes: the v16 layout
+  with byte 25 talk level (bits 0–1) and talk-in-car (bit 2), 26–29 custom eye
+  and UI hue/intensity, 30 checksum; color 6 and UI color 7 mean custom. v16 is
+  26 bytes: v12 layout plus byte 24 UI color (0 = as eyes, 1–6 = preset), 25 checksum; v16 adds the idle-dim delay index
   (0–3 = 30 s, 1, 2, 5 min) in byte 23 bits 2–3 beside the gauge style, and v15
   (same size, no delay bits) decodes as one minute. v12/v14 (25 bytes) have byte 16 max
   RPM in hundreds (30–120), bytes 17–20 OBD slots (ObdValue 0–16), 21 alert
   seconds, 22 back-to-Eyes seconds (0 = never), 23 gauge style (0–3), 24
   checksum. Keep decoding v12/v14, v10/v11 (17 bytes; byte 15 bit 1 = OBD scan),
-  v9 (16), v5–v8 (13), v4 (12) and v1–v3 (8); older firmware cannot read v16. Route overrides, timers, counters and games are RAM-only.
+  v9 (16), v5–v8 (13), v4 (12) and v1–v3 (8); older firmware cannot read v18. Route overrides, timers, counters and games are RAM-only.
 - **UI.** `ui_theme.*` owns the minimal dark palette and primitives (`ui_card`,
   `ui_box`, `ui_button`, `ui_bar`, `ui_center`, `ui_status`); the accent is the
   eye color. `i18n.*` owns EN/IT labels; on-device labels are uppercase, USB
   vocabulary stays English and phone text is not translated.
 - **Touch.** Dedicated I2C probing plus portable gesture policies: released
   taps, stationary holds, horizontal page swipes and vertical scrolling are
-  separate; a gesture never also edits a setting.
+  separate; a gesture never also edits a setting. The one exception is
+  `settings/value_editor.h`: while its bar, list or color picker is open it owns every gesture.
 - **ESP-NOW.** `src/link` holds only the wire format, robot stop rules and peer record;
   no radio code yet. See `docs/ESPNOW.md`.
 - **Sound.** Each expression has its own chirp; `faces/<expression>.wav` on SD wins,

@@ -50,7 +50,7 @@ Wi-Fi task callbacks ── copy bounded bytes ── FreeRTOS queue (8 entries)
 No worker task is needed: `esp_now_send` only queues a frame, and the callbacks
 copy bytes and return. The main loop decodes, draws and decides everything.
 
-Peers and keys stay out of the settings profile, so v16 does not change.
+Peers and keys stay out of the settings profile, so the profile does not change.
 
 ## Radio ownership
 
