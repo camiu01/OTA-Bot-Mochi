@@ -4,7 +4,7 @@
 
 Open **Settings → SYSTEM → Wi-Fi settings** (sixth row, after Phone mode and Firmware update), or the face library's
 **Wi-Fi** button. When connected to a saved network, scan the display's web QR
-while your phone is on the same network. Otherwise join Mochi's displayed
+while your phone is on the same network. Otherwise join OTA bot's displayed
 configuration network and open `http://192.168.4.1`.
 Settings is the initial page; `/settings-ui` remains an alias. The face library
 opens at `/faces-ui`, while `/faces` remains the JSON API.
@@ -31,7 +31,7 @@ and answers 400 for a missing, unknown or repeated shortcut and 507 when the
 layout stays in RAM only. Both require the settings session like `/settings`.
 
 API routes require the exact displayed Host and receiving interface, the current
-`X-Mochi-Token`, a live settings session, no CORS, and no caching.
+`X-Otabot-Token`, a live settings session, no CORS, and no caching.
 The LAN HTML never contains the authorization secret: it comes from the QR URL
 fragment. Links preserve it; a new DHCP address rotates the token and updates
 the display's QR. The configuration AP embeds its token only for clients on
@@ -39,7 +39,7 @@ that password-protected interface.
 GET `/settings` returns a localized field schema,
 values, `revision` (opaque string) and `saved`. POST `/settings` uses
 `application/x-www-form-urlencoded`, every schema key exactly once, canonical
-decimal integers, and `X-Mochi-Settings-Revision`. Validation is atomic. Excluded
+decimal integers, and `X-Otabot-Settings-Revision`. Validation is atomic. Excluded
 moods are rejected. SAVE applies RAM settings then persists, like display SAVE.
 200 returns current state; 507 retains live unsaved settings for retry; 400 rejects
 invalid input; 409 means reload; 403 means wrong/expired session or mode.
@@ -77,10 +77,10 @@ asynchronous attempt and returns 202. GET `/ntp` returns `status` and `busy`.
 POST while busy returns 409; unavailable clock binding returns 503; invalid
 fields return 400. This legacy form never saves the supplied credentials.
 
-For that legacy form only, Mochi temporarily uses AP+station mode, disables automatic reconnection,
+For that legacy form only, OTA bot temporarily uses AP+station mode, disables automatic reconnection,
 and disconnects its home-network station after success, failure, cancellation or
 timeout. Changing the station channel can briefly interrupt the browser AP link.
-Reconnect to Mochi if necessary. The saved-network path does not disconnect
+Reconnect to OTA bot if necessary. The saved-network path does not disconnect
 the station when the temporary web session ends.
 
 NTP uses the core SNTP client with a 25-second overall limit, stopped after one

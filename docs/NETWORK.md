@@ -15,7 +15,7 @@ API calls still require the session token and exact local Host/interface.
 Do not share the QR URL. There is no permanent HTTP administration server.
 Local administration is HTTP, not HTTPS: use only a trusted private network.
 The configuration AP retains its Wi-Fi joining QR and its password protection.
-Its `Mochi-…` name and password are generated once per device, in an independent
+Its `Otabot-…` name and password are generated once per device, in an independent
 `mochi-ap/identity` NVS record, shared by settings and firmware mode. Only the
 web authorization token changes with each session. Forgetting the saved router
 does not reset this identity.
@@ -61,7 +61,7 @@ Authenticated form endpoints (no CORS/caching):
 
 - GET `/network`: revision, enabled, SSID, password-set boolean, server, zone,
   weather enabled, selected city/coordinates, link/IP and refresh states.
-- POST `/network`: revision in `X-Mochi-Network-Revision`;
+- POST `/network`: revision in `X-Otabot-Network-Revision`;
   the ten form fields are `enabled`,
   `ssid`, `password`, `password_mode`, `server`, `zone`, `weather`, `city`,
   `latitude` and `longitude` (coordinates are integer millionths of a degree).
@@ -94,7 +94,7 @@ When Internet weather is on, the HTTPS worker requests
 `https://github.com/camiu01/OTA-Bot-Mochi/releases/latest` once after
 connecting and then every 24 hours (hourly after a failure). It does not follow
 the redirect: it reads only the release tag from the `Location` header and
-compares it with `MOCHI_FIRMWARE_VERSION` in `src/update/release_check.h`,
+compares it with `OTABOT_FIRMWARE_VERSION` in `src/update/release_check.h`,
 which must be bumped with every release tag. This request reveals the device's
 public IP address to GitHub. Nothing is downloaded or installed; updates stay
 manual (browser OTA, SD or USB). Diagnostics and USB `update` show the result,

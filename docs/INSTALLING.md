@@ -70,7 +70,7 @@ and must **never** be written at `0x0`.
 
 For a conservative update, build the selected source tag and use the matching
 Arduino CLI or PlatformIO upload procedure in [Testing](TESTING.md) and the
-[README](../README.md#build-and-flash). Compare the existing and generated
+[README](../README.md#build-from-source). Compare the existing and generated
 partition layouts first. An unchanged NVS region normally retains preferences
 and calibration; full images, erase-flash and layout changes can destroy them.
 Settings migration is tested in software, not guaranteed by arbitrary flashing.

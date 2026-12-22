@@ -8,14 +8,14 @@
 ![ESP32-S3](https://img.shields.io/badge/ESP32--S3-E7352C?logo=espressif&logoColor=white)
 [![Firmware and host checks](https://github.com/camiu01/OTA-Bot-Mochi/actions/workflows/checks.yml/badge.svg)](https://github.com/camiu01/OTA-Bot-Mochi/actions/workflows/checks.yml)
 
-<img src="docs/images/dashboard-demo-1.gif" alt="Mochi running on a car dashboard at night" width="200" />
+<img src="docs/images/dashboard-demo-1.gif" alt="OTA bot running on a car dashboard at night" width="200" />
 <img src="docs/images/dashboard-demo-2.gif" alt="Mochi changing expressions on a car dashboard at night" width="200" />
 
 [Releases](https://github.com/camiu01/OTA-Bot-Mochi/releases) · [What it does](#what-it-does) · [Getting started](#getting-started) · [Usage](#usage) · [Configuration](#configuration) · [How it works](#how-it-works) · [Limitations](#limitations) · [Development](#development) · [License](#license)
 
 </div>
 
-OTA-Bot-Mochi is a small robot face for a desk or a car dashboard. It blinks, looks around, reacts to touch
+**OTA bot** is a small robot companion for a desk or a car dashboard; **Mochi** is the face that lives on it. It blinks, looks around, reacts to touch
 and tilt, and shows time, weather, notifications, navigation, music and live engine data from a phone or a BLE
 OBD-II dongle. The Eyes page is always home: every other page returns to it when left idle.
 
@@ -29,12 +29,13 @@ The firmware is an Arduino C++ sketch for two Waveshare boards: **ESP32-S3-Touch
 | Eyes | Eleven styles (`mochi`, `bloub`, `normal`, `trapez`, `anime`, `kitsune`, `drl`, `pixel`, `round`, `visor`, `kawaii`), 254 moods, blinking and idle gaze, touch/petting/tilt/shake reactions, 26 [colored performances](docs/ANIMATIONS.md) |
 | Clock | Weekday, two-tone digits with a pulsing colon and a seconds bar, plus big and analog clocks; synced by Chronos or NTP over saved Wi-Fi and kept while disconnected |
 | Desk tools | Overview, timer (5 / 15 min, Pomodoro 25/5, tea, pasta, break reminder, custom 1-180 min, stopwatch), tally counter, two-player scoreboard, device status, [Android phone tools](docs/CHRONOS.md) |
-| Games | Polyhedral D&D dice, Pong, Tic-tac-toe, Flappy Bird |
+| Games | Polyhedral D&D dice, Pong, Tic-tac-toe, Flappy Bird, Bubbles |
 | Drive | Lean and G-meter from the gyro-fused IMU, 10 s graph, trip peaks, phone next turn, and BLE ELM327 OBD-II data ([details](docs/DESK.md#drive-dashboard)) |
 | OBD-II | Speed, RPM with a configurable full scale and four gauge styles, plus four of sixteen values (temperatures, throttle, fuel, battery/ECU voltage, load, MAP, MAF, timing, fuel trims, O2, barometer, run time) and the check-engine lamp |
 | Phone | Notifications (eight kept), incoming calls, navigation, music controls with a volume bar (hold to play/pause, double tap the title to skip); Android via Chronos, iPhone via ANCS/AMS |
 | Weather | Phone weather or Open-Meteo over saved Wi-Fi, three forecasts with min/max range bars, and a DETAILS page (high, low, UV, pressure) |
-| Sound | Optional generated cues and, on AMOLED, short SD WAV effects; off by default |
+| Sound | A generated sound for each of the 254 expressions, plus timer, alert and charging cues; on AMOLED, your own WAVs from microSD. Off by default |
+| Quick panel | Eight tiles over the eyes for brightness, night, dimming, sound, volume and page shortcuts |
 | Settings | Touch menu with row icons and switches, USB console and a local browser page; English or Italian |
 | Updates | Browser OTA over LAN or a temporary access point; microSD update on AMOLED |
 
@@ -106,13 +107,13 @@ arduino-cli lib install --no-deps "ChronosESP32@1.9.1" "GFX Library for Arduino@
 
 ```sh
 # AMOLED 1.8 V2
-arduino-cli compile --fqbn "esp32:esp32:esp32s3:CDCOnBoot=cdc,PSRAM=opi,FlashSize=16M" --build-property "upload.maximum_size=6553600" --build-property "compiler.cpp.extra_flags=-DMOCHI_BOARD_AMOLED_18" --build-path build/amoled OTA-bot-Mochi
+arduino-cli compile --fqbn "esp32:esp32:esp32s3:CDCOnBoot=cdc,PSRAM=opi,FlashSize=16M" --build-property "upload.maximum_size=6553600" --build-property "compiler.cpp.extra_flags=-DOTABOT_BOARD_AMOLED_18" --build-path build/amoled OTA-bot-Mochi
 arduino-cli upload --port COM3 --fqbn "esp32:esp32:esp32s3:CDCOnBoot=cdc,PSRAM=opi,FlashSize=16M" --build-path build/amoled OTA-bot-Mochi
 ```
 
 ```sh
 # LCD 1.69 OLD
-arduino-cli compile --fqbn "esp32:esp32:esp32s3:CDCOnBoot=cdc,PSRAM=disabled,FlashSize=16M" --build-property "upload.maximum_size=6553600" --build-property "compiler.cpp.extra_flags=-DMOCHI_BOARD_LCD_169" --build-path build/lcd OTA-bot-Mochi
+arduino-cli compile --fqbn "esp32:esp32:esp32s3:CDCOnBoot=cdc,PSRAM=disabled,FlashSize=16M" --build-property "upload.maximum_size=6553600" --build-property "compiler.cpp.extra_flags=-DOTABOT_BOARD_LCD_169" --build-path build/lcd OTA-bot-Mochi
 arduino-cli upload --port COM3 --fqbn "esp32:esp32:esp32s3:CDCOnBoot=cdc,PSRAM=disabled,FlashSize=16M" --build-path build/lcd OTA-bot-Mochi
 ```
 
@@ -142,6 +143,7 @@ Main pages: `Eyes → Clock → Music → Route → Alerts → Weather → Drive
 | Swipe left / right | Next / previous main page |
 | Tap, double tap or stroke on Eyes | Glance, playful face, or petting heart |
 | Hold on Eyes for 1.2 s | Open Settings |
+| Drag down from the top edge on Eyes | Quick panel; hold a tile to change it |
 | Swipe down on Clock | Desk tools; swipe down again for Games |
 | Swipe up | Back one level |
 | Swipe down on Drive | Drive tools: big lean, G-meter, graph, trip, OBD |
@@ -163,10 +165,10 @@ Changes apply at once; only **SAVE** keeps them after a reboot. The same options
 
 | Group | Options |
 | --- | --- |
-| Look | Eye style (ten), color, mood, animation preset, random moods, face flow, favorites and excluded faces |
+| Look | Eye style (eleven), color, mood, animation preset, random moods, face flow, favorites and excluded faces |
 | Display | Day 5–90 %, night 1–20 %, night schedule, idle dimming, 180° flip, alert time 5–120 s, back-to-Eyes time (0 = never, up to 240 s) |
 | Motion | IMU moods, shake, IMU zero, session auto-rotate |
-| Sound | Master, level 1–30, faces / timer / alerts / ambient / charging, night mute, SD effects (AMOLED) |
+| Sound | Master, volume 1–30 %, faces / timer / alerts / ambient / charging, night mute, SD effects (AMOLED) |
 | Car | OBD scan, RPM gauge style, max RPM, four OBD values |
 | System | Language, phone mode, route layout, call overlay, firmware update, diagnostics |
 
@@ -196,6 +198,7 @@ Paths are relative to `OTA-bot-Mochi/`.
 | `src/vehicle/` | BLE ELM327 client: worker task, framing and PID decoding |
 | `src/settings/` | Validated profile (v16), NVS save, touch menu, USB parser |
 | `src/network/`, `src/update/` | Wi-Fi, NTP, weather worker, browser settings and OTA |
+| `src/link/` | ESP-NOW packet format and robot stop rules; not used by the firmware yet ([plan](docs/ESPNOW.md)) |
 | `src/ancs/`, `src/touch/`, `src/sound/`, `src/power/`, `src/play/`, `src/bus/` | iPhone, touch, audio, power, games, shared I2C |
 
 Each frame is drawn into an `Arduino_Canvas` and flushed whole; the AMOLED canvas lives in PSRAM. BLE, OBD and

@@ -1,5 +1,10 @@
 # Repository guidance
 
+**OTA bot** is the project and the device; **Mochi** is the character on it (eyes,
+the `mochi` eye style, games). Use `OTABOT_`/`otabot` for new identifiers. Never rename
+the stored `mochi*` NVS namespaces, `MOCHI-OTA-v1` marker or `mochi-*-app.bin` names:
+existing devices depend on them.
+
 ## Target and build
 
 Arduino C++ firmware, not a desktop application. The sketch is
@@ -7,8 +12,8 @@ Arduino C++ firmware, not a desktop application. The sketch is
 
 | Profile | Board | Panel | PSRAM |
 | --- | --- | --- | --- |
-| default (`MOCHI_BOARD_LCD_169`) | Waveshare ESP32-S3-Touch-LCD-1.69 **OLD** | ST7789 240x280 | **disabled** |
-| `MOCHI_BOARD_AMOLED_18` | Waveshare ESP32-S3-Touch-AMOLED-1.8 **V2** | CO5300 368x448 | **OPI** |
+| default (`OTABOT_BOARD_LCD_169`) | Waveshare ESP32-S3-Touch-LCD-1.69 **OLD** | ST7789 240x280 | **disabled** |
+| `OTABOT_BOARD_AMOLED_18` | Waveshare ESP32-S3-Touch-AMOLED-1.8 **V2** | CO5300 368x448 | **OPI** |
 
 - `pin_config.h` follows the official schematics. Touch, RTC and IMU share one
   I2C bus driven through `src/bus/i2c_bus.*` (LCD SDA11/SCL10, AMOLED
@@ -46,12 +51,12 @@ Compile or upload firmware only when the user asks. Reference builds:
 # LCD 1.69 OLD (default)
 arduino-cli compile --fqbn "esp32:esp32:esp32s3:CDCOnBoot=cdc,PSRAM=disabled,FlashSize=16M" \
   --build-property "upload.maximum_size=6553600" \
-  --build-property "compiler.cpp.extra_flags=-DMOCHI_BOARD_LCD_169" OTA-bot-Mochi
+  --build-property "compiler.cpp.extra_flags=-DOTABOT_BOARD_LCD_169" OTA-bot-Mochi
 
 # AMOLED 1.8 V2
 arduino-cli compile --fqbn "esp32:esp32:esp32s3:CDCOnBoot=cdc,PSRAM=opi,FlashSize=16M" \
   --build-property "upload.maximum_size=6553600" \
-  --build-property "compiler.cpp.extra_flags=-DMOCHI_BOARD_AMOLED_18" OTA-bot-Mochi
+  --build-property "compiler.cpp.extra_flags=-DOTABOT_BOARD_AMOLED_18" OTA-bot-Mochi
 ```
 
 `platformio.ini` mirrors them as `esp32s3-lcd` (default) and `esp32s3-amoled`;
@@ -98,10 +103,13 @@ native tests and attaches binaries to releases, without OTA deployment.
 - **Touch.** Dedicated I2C probing plus portable gesture policies: released
   taps, stationary holds, horizontal page swipes and vertical scrolling are
   separate; a gesture never also edits a setting.
-- **Sound.** Backlight and audio use distinct LEDC channels/timers in
+- **ESP-NOW.** `src/link` holds only the wire format, robot stop rules and peer record;
+  no radio code yet. See `docs/ESPNOW.md`.
+- **Sound.** Each expression has its own chirp; `faces/<expression>.wav` on SD wins,
+  then family WAVs. Backlight and audio use distinct LEDC channels/timers in
   `pwm_channels.h`. Sound defaults off, night mute on; no blocking tone loops.
   AMOLED charge-start cues read the PMU on the shared bus without configuring
-  charging; SD reaction WAVs fall back to `face.wav`, then a generated chirp.
+  charging; SD reaction WAVs fall back to `face.wav`, then the expression's chirp.
 - **Vehicle.** `src/vehicle` is the optional BLE ELM327 client: a priority-1
   worker scans, connects and polls only while a Drive page is visible and OBD
   scan is on, remembers the last dongle in NVS namespace `mochi-obd`, and its

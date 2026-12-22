@@ -54,7 +54,7 @@ speed is read.
 
 ### BLE OBD dongle
 
-Mochi can read a **BLE** ELM327 OBD-II dongle (for example OBDLink CX, Vgate
+OTA bot can read a **BLE** ELM327 OBD-II dongle (for example OBDLink CX, Vgate
 iCar Pro BLE, vLinker BLE). Classic-Bluetooth-only dongles cannot connect: the
 ESP32-S3 has BLE only. Wi-Fi dongles are not supported.
 
@@ -67,7 +67,7 @@ discovery is remembered (its address only, in the `mochi-obd` NVS namespace) and
 preferred; otherwise the strongest signal wins. With the scan off the OBD tool
 shows OBD SCAN OFF and no BLE central activity starts. It subscribes to the first notify
 characteristic and writes to the first write characteristic of that service. No
-pairing is configured. The Chronos/ANCS phone link stays as is; Mochi is central
+pairing is configured. The Chronos/ANCS phone link stays as is; OTA bot is central
 and peripheral at once.
 
 The session sends ATZ, ATE0, ATL0, ATS0, ATH0, ATSP0, probes 0100, then polls
@@ -244,9 +244,9 @@ PAUSA OGNI 45. All three are RAM-only and reset at reboot.
 Pomodoro enters its rest after the focus phase, then stops at DONE; while it
 runs, the label counts completed focus phases this session (FOCUS x2).
 
-The break reminder repeats: each interval posts one local MOCHI alert (TIME FOR
+The break reminder repeats: each interval posts one local OTA BOT alert (TIME FOR
 A BREAK / FAI UNA PAUSA) with the notification cue, and the eyes stay sleepy
-until the break is confirmed. Lifting or shaking Mochi (IMU pickup or shake) or
+until the break is confirmed. Lifting or shaking OTA bot (IMU pickup or shake) or
 tapping the digits card confirms it and restarts the interval from that moment;
 the label reads BREAK! LIFT OR TAP until then. Pickup needs the IMU faces
 option, like eye wake on pickup. A running break timer does not keep the page

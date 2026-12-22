@@ -289,7 +289,7 @@ red sun behind the slanted upper edge instead of cutting a black triangle into i
 
 Tap **Wi-Fi** in the library. With saved Wi-Fi connected, scan the web QR from
 the same home network. Otherwise join the password-protected network shown
-on Mochi, then open `http://192.168.4.1` and choose **Face library** from the
+on OTA bot, then open `http://192.168.4.1` and choose **Face library** from the
 initial settings page. The browser list supports search and restoring all
 faces. SAVE FACES applies and saves the list, without saving unrelated RAM settings.
 No account, internet access or external resources are needed.
@@ -315,7 +315,7 @@ enabled when loading an older valid bitmap. Defaults restores all faces in RAM.
 
 Only available while the face-library Wi-Fi session is active, at Host
 the displayed local address (AP or LAN). Responses are not cached. No CORS
-permission is provided. AP HTML supplies a per-session `X-Mochi-Token` only
+permission is provided. AP HTML supplies a per-session `X-Otabot-Token` only
 on its protected receiving interface; LAN JavaScript reads it from the display's
 QR URL fragment. A LAN client cannot obtain it by forging the AP Host.
 
@@ -323,7 +323,7 @@ QR URL fragment. A LAN client cannot obtain it by forging the AP Host.
 | --- | --- |
 | `GET /` | Self-contained HTML manager; rejects a different Host with 403 |
 | `GET /faces` | Requires token; returns `names` and localized `labels` in stable ID order, lowercase hexadecimal `enabled`, numeric `revision`, and boolean `saved` |
-| `POST /faces` | Requires token, `Content-Type: text/plain` and `X-Mochi-Faces-Revision` matching the current decimal revision; body is exactly the fixed-width lowercase hexadecimal bitmap |
+| `POST /faces` | Requires token, `Content-Type: text/plain` and `X-Otabot-Faces-Revision` matching the current decimal revision; body is exactly the fixed-width lowercase hexadecimal bitmap |
 
 Bitmap bit `id % 8` of byte `id / 8` means enabled. Bytes are encoded as two hex
 digits each, in ascending byte order. For 254 faces the body has 64 characters;

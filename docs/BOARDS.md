@@ -9,7 +9,7 @@ keeps its existing AMOLED V2 selection. Native runners explicitly select LCD.
 | Board | Profile | Panel | Interface |
 | :--- | :--- | :--- | :--- |
 | [ESP32-S3-Touch-LCD-1.69](https://www.waveshare.com/wiki/ESP32-S3-Touch-LCD-1.69) (OLD revision) | default | ST7789 240x280 | SPI, PWM backlight on GPIO15 |
-| [ESP32-S3-Touch-AMOLED-1.8](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.8) (V2) | `-DMOCHI_BOARD_AMOLED_18` | CO5300 368x448 AMOLED | QSPI, brightness as a controller command |
+| [ESP32-S3-Touch-AMOLED-1.8](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.8) (V2) | `-DOTABOT_BOARD_AMOLED_18` | CO5300 368x448 AMOLED | QSPI, brightness as a controller command |
 
 The AMOLED profile targets revision **V2 only**. V1 uses an SH8601 controller and
 different touch wiring; it is not covered.
@@ -40,10 +40,10 @@ different touch wiring; it is not covered.
 ## Compile
 
 Both profiles are compiled with the commands in
-[Testing](TESTING.md#arduino-cli); that section is the canonical copy, including
+[Testing](TESTING.md#firmware-builds); that section is the canonical copy, including
 the `upload.maximum_size=6553600` override. The same two profiles are also
 available as the PlatformIO environments `esp32s3-lcd` and `esp32s3-amoled` in
-`platformio.ini`; see [PlatformIO alternative](TESTING.md#platformio-alternative).
+`platformio.ini`; see [PlatformIO alternative](TESTING.md#firmware-builds).
 
 See `docs/TESTING.md` for the toolchain setup and `docs/UI.md` for the shared
 layout rules.
@@ -54,7 +54,7 @@ Both profiles run the same host suites; the AMOLED size is not a mock:
 
 - eye geometry: fit at 153% on a 368x448 raster, centered, inside the panel;
 - pages and menus: the per-panel suite is compiled with
-  `-DMOCHI_BOARD_AMOLED_18`, so the AMOLED branch of `pin_config.h`, battery,
+  `-DOTABOT_BOARD_AMOLED_18`, so the AMOLED branch of `pin_config.h`, battery,
   buzzer, touch reset, and backlight guards must build and link;
 - the SDL emulator previews any geometry with `--size 368x448`.
 
@@ -193,18 +193,18 @@ See [Sound](SOUND.md#startup-charging-and-reaction-rules).
    Supported combinations reuse ST7789/SPI or CO5300/QSPI, PWM buzzer or ES8311,
    and GPIO power latch or AXP2101 power key. Touch probing and QMI8658/RTC
    support still require compatible devices on the one shared I2C bus.
-   `MOCHI_PANEL_EXPANDER` enables the existing TCA9554 reset sequence;
+   `OTABOT_PANEL_EXPANDER` enables the existing TCA9554 reset sequence;
    it is independent of the display driver. `BOOT_BUTTON=-1` disables page clicks.
-   ES8311 can be used without a card by setting `MOCHI_HAS_SD_AUDIO=0`.
-3. Give the board a unique `MOCHI_BOARD_ID`, OTA marker and firmware filename.
+   ES8311 can be used without a card by setting `OTABOT_HAS_SD_AUDIO=0`.
+3. Give the board a unique `OTABOT_BOARD_ID`, OTA marker and firmware filename.
    Keep the marker's layout identity correct. Never reuse another board's marker
    just because its panel is similar. Assign an unused even calibration ID
    (0 and 2 are reserved); the low bit stores orientation. Battery curve endpoints
    are profile-specific, not implied by the presence of a PMU.
 4. Select the header with the quoted preprocessor definition
-   `MOCHI_BOARD_PROFILE="src/boards/my-board.h"`, without either legacy board flag.
+   `OTABOT_BOARD_PROFILE="src/boards/my-board.h"`, without either legacy board flag.
    The include path is relative to `pin_config.h`. In PlatformIO, add an environment
-   inheriting `env`, with `-DMOCHI_BOARD_PROFILE=\"src/boards/my-board.h\"`
+   inheriting `env`, with `-DOTABOT_BOARD_PROFILE=\"src/boards/my-board.h\"`
    in `build_flags` (plus the existing USB CDC flag).
 5. Set flash, PSRAM and partition options explicitly in that board's build
    environment. Profiles do not configure the toolchain. LCD OLD must keep
