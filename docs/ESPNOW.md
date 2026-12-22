@@ -1,0 +1,202 @@
+# ESP-NOW robot and sensor plan
+
+[← README](../README.md) · [Docs index](README.md)
+
+Status: **phase 1 only**. The wire format, robot stop rules, tilt mapping and peer
+record exist in `src/link/` with native tests. The firmware does not use them yet:
+there is no radio code or page, and nothing has been tested on hardware. Written
+2026-12-22 against v1.13.0.
+
+## Goal and scope
+
+OTA bot drives a small ESP32 robot and shows readings from ESP32 sensor nodes over
+ESP-NOW, without a router, while the phone stays connected over BLE.
+
+Version 1 covers one paired robot, up to four paired sensor nodes, one ROBOT page
+and one SENSORS page. It excludes video, firmware updates over ESP-NOW, mesh
+routing, battery-powered sleeping sensors and anything that moves a vehicle or
+could hurt someone. ESP-NOW is best effort and is not a safety link.
+
+## Constraints found in the code
+
+| Fact | Consequence |
+| :--- | :--- |
+| `network_service.cpp`, `ntp_sync.cpp` and `ota_update.cpp` all change the Wi-Fi mode; with no saved network the radio is off. | ESP-NOW cannot assume a running station. `network_service` must own the request to keep it on. |
+| When the saved network is unreachable, `connect()` retries every 1–15 minutes, and each attempt moves across channels. | Automatic reconnection must pause while a link page is open. |
+| A connected station fixes the radio to the router channel. | Peers follow OTA bot's channel; OTA bot never picks one while connected. |
+| Wi-Fi and BLE share one radio, and ESP-IDF requires modem sleep while both are active. | Do not call `WiFi.setSleep(false)`. Telemetry can be lost while connected, so every packet carries full state, never a delta. |
+| `screens.cpp` enables OBD scanning for every page in `screens_drive()`. | The ROBOT and SENSORS pages must be excluded, or a BLE scan competes with control. |
+| DRIVE TOOLS has five tiles and one empty sixth slot. | ROBOT takes the sixth slot. SENSORS opens from ROBOT with a swipe down. |
+| `DriveMeter` already provides zeroed roll and pitch, active on Drive pages. | Tilt control reuses it. No new IMU code. |
+
+## Architecture
+
+```text
+main loop ── link_want(page) ── network_service: keep STA on, pause reconnect
+    │
+    ├─ every frame: drain RX queue → LinkState → draw
+    └─ every 50 ms: DriveMeter + touch → RobotControl → esp_now_send
+                                             ▲
+Wi-Fi task callbacks ── copy bounded bytes ── FreeRTOS queue (8 entries)
+```
+
+| File | Responsibility | Checked by |
+| :--- | :--- | :--- |
+| `src/link/link_protocol.h` | Encode, decode, sequence check, control mapping, timeouts. No Arduino headers. | Host tests |
+| `src/link/link_espnow.cpp`, `.h` | Init, peers, callbacks, queue, send. | Syntax check with stubs, like `obd_ble.cpp` |
+| `src/link/link_store.h` | Paired peers in NVS namespace `mochi-link`. | Host tests for the record codec |
+| `src/ui/context_robot.h` | ROBOT and SENSORS views. | Host UI tests |
+
+No worker task is needed: `esp_now_send` only queues a frame, and the callbacks
+copy bytes and return. The main loop decodes, draws and decides everything.
+
+Peers and keys stay out of the settings profile, so v16 does not change.
+
+## Radio ownership
+
+`network_service` gains one call, `network_link(bool active)`:
+
+- **Active, connected:** nothing changes; ESP-NOW uses the router channel.
+- **Active, not connected:** cancel any attempt in progress, keep `WIFI_STA`
+  without associating, set channel 1 and suspend reconnection.
+- **Inactive:** deinitialize ESP-NOW, then resume the previous policy, including
+  radio off when no network is enabled.
+
+The maintenance portal and firmware update always win: opening either one stops
+the link first. The robot then stops through its own timeout.
+
+OTA bot sends at 20 Hz while a link page is visible. A peer that hears nothing for
+one second scans channels 1–13, waiting 150 ms on each, so it should find OTA bot
+in about two seconds. This also covers a router that changes channel.
+
+## Protocol v1
+
+Fields are little-endian and encoded byte by byte, never by casting a struct. A
+receiver drops any packet with the wrong magic, version, length or sender MAC.
+There is no extra CRC, because the Wi-Fi frame already has one. Every packet fits
+the 250-byte ESP-NOW v1 limit, so older ESP32 peers work.
+
+**Header, 10 bytes**
+
+| Offset | Size | Field |
+| ---: | ---: | :--- |
+| 0 | 1 | Magic `0x4D` |
+| 1 | 1 | Protocol version, `1` |
+| 2 | 1 | Type |
+| 3 | 1 | Flags, `0` in v1 |
+| 4 | 2 | Session, random at each link start |
+| 6 | 4 | Sequence, increasing within a session |
+
+**Payloads**
+
+| Type | Direction | Payload |
+| :--- | :--- | :--- |
+| 1 `HELLO` | OTA bot → sensor | Empty; lets sensors find the channel |
+| 2 `CONTROL` | OTA bot → robot | `int8` throttle and steering (−100 to 100), `uint8` buttons: bit 0 armed, bit 1 horn, bit 2 light |
+| 3 `ROBOT` | Robot → OTA bot | `uint16` battery mV, `uint16` distance mm, `int8` RSSI, `uint8` state: bit 0 armed, bit 1 timeout stop, bit 2 low battery |
+| 4 `SENSORS` | Sensor → OTA bot | `uint8` count (1–8), then per reading: `uint8` kind, `int32` value × 1000 |
+| 5 `PAIR` | Both | Role, 12-byte ASCII name, 16-byte random key |
+
+`0xFFFF` means "not available" for battery and distance. Initial sensor kinds are
+temperature, humidity, pressure, distance, voltage and generic.
+
+Within a session, a sequence that is not newer than the last one is dropped. A
+robot accepts a new session only while disarmed or after its timeout stop. After either, it needs a
+disarmed packet before it can arm again. This
+rejects late frames, but a recorded old session could still be replayed after a
+timeout. V1 accepts that risk for a toy; a challenge from the robot would close it.
+
+## Pairing and security
+
+1. Hold ROBOT for the normal hold time to open a 30-second pairing window.
+2. Hold the pairing button on the robot or sensor. It broadcasts `PAIR` with its
+   role, name and a new random key.
+3. OTA bot shows the name and the last two MAC bytes; the user taps to accept.
+4. OTA bot stores the peer, adds it with that key as the LMK and sends an encrypted
+   packet. The peer leaves pairing mode only after receiving it.
+
+Broadcast frames cannot be encrypted, so the key is readable by anyone listening
+during those 30 seconds. Pair at home. After that, control and telemetry are
+encrypted unicast. NVS is not encrypted on this device (see
+[NETWORK.md](NETWORK.md)), so keys can be read from its flash.
+
+Five encrypted peers fit the limit of six in the pinned core. FORGET removes a
+peer from NVS and from the radio. Keys never appear in USB, web or log output.
+
+## Control and stopping
+
+**Dead-man control:** the robot moves only while a finger stays on the DRIVE area.
+Touch-down records the current roll and pitch as neutral. Tilting forward or back
+sets throttle; tilting sideways sets steering. Lifting the finger sends zero.
+
+- Dead zone 5°, full scale at 30°, throttle capped at 60% until changed on the page.
+- Horizontal swipes and scrolling are ignored while the finger is held there.
+- Without IMU data, the page shows an error and cannot arm.
+
+| Event | Who stops the robot |
+| :--- | :--- |
+| Finger lifted, page left, call overlay, screen dimmed, low OTA bot battery | OTA bot sends three disarmed packets, then keeps sending zero while the page is open |
+| OTA bot crash, reset, out of range, radio busy | **Robot**, after 300 ms without a valid packet |
+| Robot boot or new session | Robot stays disarmed until it receives a disarmed packet, then an armed one |
+
+The robot-side timeout is mandatory and must not depend on its Wi-Fi task: use a
+timer that turns the motor driver off. Hardware pull-downs on the driver inputs
+keep the motors off during reset. Give the robot a physical power switch.
+
+## Peer firmware
+
+A separate sketch, `examples/espnow-robot/`, includes the same
+`link_protocol.h`, so both ends share one definition. It targets any ESP32 with
+Wi-Fi and a two-channel motor driver. `examples/espnow-sensor/` is the sensor
+version. Both start with fake values, so the link can be tested without motors.
+
+Motor supply, driver choice and wiring depend on the chosen chassis and are not
+specified here. Do not power motors from OTA bot.
+
+## Work plan
+
+Each phase is one PR and leaves the firmware usable.
+
+| Phase | Work | Done when |
+| ---: | :--- | :--- |
+| 0 | Radio spike on a throwaway branch: fixed peers, 20 Hz send, counters over USB. | The measurements below are recorded and accepted. |
+| 1 | `link_protocol.h`, peer record codec, host tests in both runners. | Tests cover bad length, version, replay, sequence wrap, timeout and mapping limits. |
+| 2 | `network_link()`, `link_espnow.*`, pairing and NVS. | Two boards pair, survive a restart and recover from a channel change. |
+| 3 | ROBOT page, robot sketch, stop rules. | Every row of the stop table passes with the wheels off the ground. |
+| 4 | SENSORS page and sensor sketch. | Four nodes update; a silent node is marked stale after 5 seconds. |
+
+Phase 1 can start before the hardware is available. Phase 0 must pass before
+phase 2.
+
+**Phase 0 measurements**, for ten minutes each: phone connected or not, router
+connected or not, on both boards.
+
+| Measure | Proposed limit |
+| :--- | :--- |
+| `CONTROL` packets lost at 3 m | under 5% |
+| Longest gap between received packets | under 250 ms, below the 300 ms stop |
+| BLE disconnections | none |
+| Frame time | still within the 33 ms budget |
+| Free internal heap after start | recorded, no downward trend |
+
+If the longest gap fails only with the router connected, disconnect from it while
+ROBOT is open. If it also fails with only BLE active, the plan needs a rethink
+before any UI work.
+
+## Existing code to change
+
+- `screens.h`: add `DriveRobot` and `DriveSensors` after `DriveObd` and extend the
+  `screens_drive()` range.
+- `screens.cpp`: exclude both pages from `obd_want()` and call `link_want()`.
+- `context_hubs.h`, `context_views.cpp`, `page_chrome.h`, `tile_icons.h`, `i18n.h`:
+  sixth tile, navigation, title, icon and EN/IT labels.
+- `tests/music_panel_checks.h`: it asserts that the sixth slot is empty.
+- `scripts/test-host.ps1` and `scripts/test-host.sh`: add the new suite to both.
+
+## Open decisions
+
+- **Car sensor hub:** the separate 1992 Eclipse hub was planned over BLE. This
+  protocol could carry it, but BLE also works with a phone. Keep BLE unless
+  phase 0 shows that ESP-NOW is clearly more reliable.
+- **Robot hardware:** chassis, motor driver and battery are not chosen.
+- **Touch joystick:** add it only if tilt control proves hard to use.
