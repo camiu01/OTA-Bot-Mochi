@@ -44,7 +44,7 @@ inline String json() {
 	const auto &release = release_check::state();
 	const auto &alerts = local_alerts::state();
 	return String("{") + battery() + "," + errors() +
-		",\"firmware\":\"" MOCHI_FIRMWARE_VERSION "\",\"release\":\"" + names[uint8_t(release.status)] +
+		",\"firmware\":\"" OTABOT_FIRMWARE_VERSION "\",\"release\":\"" + names[uint8_t(release.status)] +
 		"\",\"latest\":\"" + release.tag + "\",\"alarmMinute\":" + String(alerts.alarm.minute) +
 		",\"notificationsToday\":" + String(alerts.stats.notifications) +
 		",\"activeMinutesToday\":" + String(alerts.stats.active_minutes) + "}";

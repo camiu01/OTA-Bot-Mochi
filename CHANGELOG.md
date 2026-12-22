@@ -8,6 +8,27 @@ Release notes on GitHub hold the full detail for each version.
 
 ## [Unreleased]
 
+### Added
+
+- VOLUME tile in the quick panel, in the default layout in place of Weather. A
+  customized layout is kept: hold a tile to add it.
+- Every expression has its own sound, also heard when choosing the mood. On AMOLED
+  a WAV in `/otabot/sounds/faces/<expression>.wav` replaces it, and
+  `<expression>-02.wav` to `-20.wav` add random alternatives.
+
+### Changed
+
+- The project and device are called OTA bot in the code, web pages and device
+  messages; Mochi remains the name of the character and of its eye style. Build
+  flags are now `OTABOT_BOARD_LCD_169` and `OTABOT_BOARD_AMOLED_18` (the old
+  ones stop the build), and web API headers start with `X-Otabot-`. Saved
+  settings and update file names are unchanged.
+- The microSD folder is now `/otabot/` instead of `/mochi/`: rename it on existing
+  cards, or custom sounds stop playing. Firmware 1.13.0 and older still looks for
+  an update in `/mochi/update/`.
+- The maintenance Wi-Fi is now called `Otabot-…` instead of `Mochi-…`. Its password
+  is unchanged; phones that saved the old network must join the new one.
+
 ## [1.13.0] - 2026-12-18
 
 ### Added

@@ -2,7 +2,7 @@
 #pragma once
 #define UI_COMPANION_TRANSLATIONS(X) \
 	X(CompanionTitle, "PHONE TOOLS", "TELEFONO") \
-	X(CompanionFind, "FIND MOCHI", "TROVA MOCHI") \
+	X(CompanionFind, "FIND OTA BOT", "TROVA OTA BOT") \
 	X(CompanionFindPhone, "Find phone", "Trova tel.") \
 	X(CompanionStopFind, "Stop search", "Ferma") \
 	X(CompanionCamera, "Take photo", "Scatta foto") \

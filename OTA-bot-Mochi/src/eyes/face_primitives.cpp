@@ -98,7 +98,7 @@ void eye_extra_text(Arduino_GFX *gfx, const EyeConfig &cfg, const char *text,
 	uint8_t length = uint8_t(strlen(text));
 	int16_t size = cfg.screenW / (6 * length + 6);
 	if (size < 1) { size = 1; }
-#if MOCHI_DISPLAY_CO5300 && LCD_WIDTH == 368 && LCD_HEIGHT == 448
+#if OTABOT_DISPLAY_CO5300 && LCD_WIDTH == 368 && LCD_HEIGHT == 448
 	if (ui_font::active()) {
 		const int16_t width = eye_limit(ui_font::width(text, size, true), 0, cfg.screenW);
 		const int16_t left = eye_limit(int16_t(x - width / 2), 0, cfg.screenW - width);

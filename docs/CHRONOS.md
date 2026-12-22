@@ -11,10 +11,10 @@ return to Phone tools, then up again to return to Desk.
 
 | Feature | Behavior |
 | --- | --- |
-| Find Mochi | The app's find request creates a dismissible local alert and wakes the display. Sound obeys master/category/night mute. Requests are limited to one alert per five seconds. |
+| Find OTA bot | The app's find request creates a dismissible local alert and wakes the display. Sound obeys master/category/night mute. Requests are limited to one alert per five seconds. |
 | Find phone | Start/stop from Phone tools; the local search stops after fifteen seconds while connected. A lost link can prevent delivery of a stop command; the library/app also has its own timeout. |
 | Camera | Open the camera in Chronos first, then tap Take photo. Unavailable/offline requests are rejected. The firmware requests a capture; it does not receive or store images. |
-| Phone battery | Subscribe on connection and display the phone's reported percentage and charging flag separately from Mochi's own battery. Missing values display `--%`. |
+| Phone battery | Subscribe on connection and display the phone's reported percentage and charging flag separately from OTA bot's own battery. Missing values display `--%`. |
 | Alarms | Eight RAM-only slots, configured from Chronos. Minute/hour/repeat values are validated. Monday–Saturday use bits 0–5, Sunday bit 6; 127 is daily and 128 is handled as a one-shot disabled locally after firing. |
 | Reminders | Water and movement intervals follow their validated minute-accurate windows, including midnight wrap. Alerts fire once per due absolute minute. |
 | Quiet/sleep | Both app schedules are combined with the local night policy. Remote schedule activity does not rewrite manual night settings or NVS. |

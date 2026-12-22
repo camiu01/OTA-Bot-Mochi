@@ -11,7 +11,7 @@
 
 /** @brief Expose the SD toggle only on the board with an SD slot and codec. */
 inline void sd_settings_checks() {
-#if defined(MOCHI_BOARD_AMOLED_18)
+#if defined(OTABOT_BOARD_AMOLED_18)
 	CompanionSettings original = settings_get();
 	unsigned writes = test_flash_writes;
 	for (uint8_t i = 0; i < 4; ++i) { settings_menu_tap(ui_s(210), ui_s(65)); }

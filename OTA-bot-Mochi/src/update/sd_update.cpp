@@ -9,7 +9,7 @@
 #include "../sound/sound.h"
 #include "../bus/sd_owner.h"
 #include <Arduino.h>
-#if MOCHI_HAS_SD_AUDIO
+#if OTABOT_HAS_SD_AUDIO
 #include <SD_MMC.h>
 #include <esp_ota_ops.h>
 #endif
@@ -17,7 +17,7 @@
 namespace {
 SdUpdateStatus state;
 uint32_t started = 0, reboot_at = 0;
-#if MOCHI_HAS_SD_AUDIO
+#if OTABOT_HAS_SD_AUDIO
 File file;
 OtaImageCheck image;
 const esp_partition_t *target = nullptr;
@@ -52,7 +52,7 @@ void open_card() {
 		fail("SD unavailable. Power off and check the card."); return;
 	}
 	file = SD_MMC.open(sd_update_path(), FILE_READ);
-	if (!file) { fail("Missing /mochi/update/ release app.bin."); return; }
+	if (!file) { fail("Missing /otabot/update/ release app.bin."); return; }
 	state.total = file.size();
 	if (state.total < 288 || state.total > target->size) {
 		fail("Invalid app size. Use the matching app.bin, not full.bin."); return;
@@ -99,14 +99,14 @@ void transfer(uint32_t now) {
 #endif
 }
 
-const char *sd_update_path() { return "/mochi/update/" MOCHI_OTA_FILENAME; }
+const char *sd_update_path() { return "/otabot/update/" OTABOT_OTA_FILENAME; }
 const SdUpdateStatus &sd_update_status() { return state; }
 
 bool sd_update_begin(uint32_t now) {
 	if (state.active || ota_status().active) { return false; }
 	state = SdUpdateStatus{}; state.active = true; started = now;
 	sound_init(now);
-#if MOCHI_HAS_SD_AUDIO
+#if OTABOT_HAS_SD_AUDIO
 	state.phase = SdUpdatePhase::Waiting;
 	if (!compatible_slots()) { fail("Install the OTA layout using USB first."); }
 #else
@@ -116,7 +116,7 @@ bool sd_update_begin(uint32_t now) {
 }
 
 bool sd_update_confirm() {
-#if MOCHI_HAS_SD_AUDIO
+#if OTABOT_HAS_SD_AUDIO
 	if (state.phase != SdUpdatePhase::Ready) { return false; }
 	image = OtaImageCheck{};
 	state.phase = SdUpdatePhase::Writing;
@@ -132,10 +132,10 @@ void sd_update_poll(uint32_t now) {
 		if (uint32_t(now - reboot_at) >= 1000) { ESP.restart(); }
 		return;
 	}
-#if MOCHI_HAS_SD_AUDIO
+#if OTABOT_HAS_SD_AUDIO
 	if (uint32_t(now - started) >= 300000) { fail("Session expired. Reopen update mode."); return; }
 	if (state.phase == SdUpdatePhase::Waiting) {
-		if (uint32_t(now - started) >= 10000) { fail("Audio owns SD. Restart Mochi and retry."); return; }
+		if (uint32_t(now - started) >= 10000) { fail("Audio owns SD. Restart OTA bot and retry."); return; }
 		open_card();
 	} else if (state.phase == SdUpdatePhase::Checking || state.phase == SdUpdatePhase::Writing) { transfer(now); }
 #else
@@ -145,7 +145,7 @@ void sd_update_poll(uint32_t now) {
 
 void sd_update_stop() {
 	if (state.phase == SdUpdatePhase::Success) { return; }
-#if MOCHI_HAS_SD_AUDIO
+#if OTABOT_HAS_SD_AUDIO
 	if (handle_open) { esp_ota_abort(handle); handle_open = false; }
 	release_card();
 #endif

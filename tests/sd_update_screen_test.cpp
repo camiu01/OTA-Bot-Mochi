@@ -63,7 +63,7 @@ int main() {
 		assert(std::find(gfx.text.begin(), gfx.text.end(), "25%") != gfx.text.end());
 		refresh(gfx, 20); assert(!session.active);
 		sd_update_screen_begin(&gfx, ++test_now);
-		session.error = "Missing /mochi/update/ release app.bin.";
+		session.error = "Missing /otabot/update/ release app.bin.";
 		session.phase = SdUpdatePhase::Failed;
 		refresh(gfx); assert(contains(gfx, Text::Failed) && !contains(gfx, Text::Start));
 		refresh(gfx, 20); assert(!session.active);

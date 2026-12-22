@@ -45,17 +45,17 @@ static WebServer &session() {
 	assert(std::string(server.response_headers["Content-Security-Policy"].c_str()).find("default-src 'none'") != std::string::npos);
 	assert(server.response_headers["Cache-Control"] == "no-store");
 	std::string page = server.body.c_str();
-	const std::string prefix = "setRequestHeader('X-Mochi-Token','";
+	const std::string prefix = "setRequestHeader('X-Otabot-Token','";
 	size_t start = page.find(prefix);
 	assert(start != std::string::npos);
-	server.headers["X-Mochi-Token"] = page.substr(start + prefix.size(), 32);
-	server.headers["X-Mochi-Size"] = "1024";
+	server.headers["X-Otabot-Token"] = page.substr(start + prefix.size(), 32);
+	server.headers["X-Otabot-Size"] = "1024";
 	return server;
 }
 
 /** @brief Emit multipart events with small chunks to cover header/marker boundaries. */
 static void send(WebServer &server, const std::vector<uint8_t> &bytes, size_t chunk = 17) {
-#if MOCHI_BOARD_LCD_169
+#if OTABOT_BOARD_LCD_169
 	server.file.filename = "mochi-lcd-169-app.bin";
 #else
 	server.file.filename = "mochi-amoled-18-v2-app.bin";
@@ -90,7 +90,7 @@ static void failure_checks() {
 	auto bytes = binary();
 	int selected = test_selects;
 	auto &s = session();
-	s.headers["X-Mochi-Token"] = "wrong";
+	s.headers["X-Otabot-Token"] = "wrong";
 	send(s, bytes); assert(s.code == 403 && test_selects == selected);
 	session(); s.host = "attacker.example";
 	send(s, bytes); assert(s.code == 403 && test_selects == selected);
@@ -99,15 +99,15 @@ static void failure_checks() {
 	int begins = test_begins;
 	send(s, bytes); assert(s.code == 400 && test_begins == begins);
 	bytes = binary();
-	session(); s.headers["X-Mochi-Size"] = "1023";
+	session(); s.headers["X-Otabot-Size"] = "1023";
 	send(s, bytes); assert(s.code == 400 && test_selects == selected);
-	session(); s.headers["X-Mochi-Size"] = "1025";
+	session(); s.headers["X-Otabot-Size"] = "1025";
 	send(s, bytes); assert(s.code == 400 && test_selects == selected);
 	for (int *failure : {&test_begin_error, &test_write_error, &test_end_error}) {
 		session(); *failure = 1;
 		send(s, bytes); assert(s.code == 400 && test_selects == selected);
 	}
-	session(); s.headers["X-Mochi-Size"] = "99999999";
+	session(); s.headers["X-Otabot-Size"] = "99999999";
 	send(s, bytes); assert(s.code == 400 && test_selects == selected);
 	session();
 	s.file.status = UPLOAD_FILE_ABORTED; s.upload_callback(); s.post();
@@ -125,16 +125,16 @@ static void failure_checks() {
 /** @brief Denied callers cannot consume an upload attempt, abort a handle, or change a visible error. */
 static void unauthorized_checks() {
 	auto &server = session();
-	String token = server.headers["X-Mochi-Token"];
+	String token = server.headers["X-Otabot-Token"];
 	int begins = test_begins, aborts = test_aborts;
-	server.headers["X-Mochi-Token"] = "wrong";
+	server.headers["X-Otabot-Token"] = "wrong";
 	send(server, binary());
 	assert(server.code == 403 && !ota_status().error);
 	assert(!ota_status().received && test_begins == begins && test_aborts == aborts);
-	server.headers["X-Mochi-Token"] = std::string(token.c_str()) + std::string("\0suffix", 7);
+	server.headers["X-Otabot-Token"] = std::string(token.c_str()) + std::string("\0suffix", 7);
 	send(server, binary());
 	assert(server.code == 403 && !ota_status().error && test_begins == begins);
-	server.headers["X-Mochi-Token"] = token;
+	server.headers["X-Otabot-Token"] = token;
 	server.file.status = UPLOAD_FILE_START;
 	server.upload_callback();
 	assert(ota_status().receiving && !ota_status().error);
@@ -144,17 +144,17 @@ static void unauthorized_checks() {
 	server.file.status = UPLOAD_FILE_WRITE;
 	server.upload_callback();
 	assert(test_begins == begins + 1 && ota_status().received == 400);
-	server.headers["X-Mochi-Token"] = "wrong";
+	server.headers["X-Otabot-Token"] = "wrong";
 	server.upload_callback();
 	assert(server.code == 403 && ota_status().receiving && ota_status().received == 400);
 	assert(!ota_status().error && test_aborts == aborts);
-	server.headers["X-Mochi-Token"] = token;
+	server.headers["X-Otabot-Token"] = token;
 	server.file.status = UPLOAD_FILE_ABORTED;
 	server.upload_callback();
 	server.post();
 	const char *error = ota_status().error;
 	assert(error && server.code == 400);
-	server.headers["X-Mochi-Token"] = "wrong";
+	server.headers["X-Otabot-Token"] = "wrong";
 	send(server, binary());
 	assert(server.code == 403 && ota_status().error == error && test_aborts == aborts + 1);
 	ota_stop();
@@ -170,7 +170,7 @@ static void identity_checks() {
 	assert(!ap_identity::load(ssid, password) && test_nvs["mochi-ap/identity"].size() == 22);
 	test_save_fails = false;
 	assert(ap_identity::load(ssid, password));
-	assert(std::string(ssid) == "Mochi-0123456789ab" && strlen(password) == 12);
+	assert(std::string(ssid) == "Otabot-0123456789ab" && strlen(password) == 12);
 	unsigned writes = test_flash_writes;
 	assert(ap_identity::load(ssid, password) && writes == test_flash_writes);
 	test_nvs["mochi-ap/identity"][0] = 99;

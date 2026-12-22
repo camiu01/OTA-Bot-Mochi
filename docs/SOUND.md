@@ -62,7 +62,7 @@ proof of physical sound.
 
 The Waveshare ESP32-S3-Touch-AMOLED-1.8 V2 uses an ES8311 codec at `0x18`,
 not a PWM buzzer. The same cues, switches, priority, cooldowns, night mute, and
-USB test commands drive its speaker when built with `MOCHI_BOARD_AMOLED_18`.
+USB test commands drive its speaker when built with `OTABOT_BOARD_AMOLED_18`.
 Sound remains off by default; neither codec nor I2S is initialized until the
 first permitted cue. Merely enabling sound leaves the backend `armed`.
 
@@ -233,7 +233,8 @@ the LCD board keeps its buzzer behavior and does not show this option.
 The AMOLED browser settings form exposes `sound_sd`.
 USB accepts `set sound-sd on` / `set sound-sd off`.
 
-Place files in `/mochi/sounds/` on a FAT-formatted microSD card:
+Place files in `/otabot/sounds/` on a FAT-formatted microSD card. Cards
+prepared for firmware 1.13.0 or older use `/mochi/`: rename that folder to `/otabot/`.
 
 | File | Event |
 | --- | --- |
@@ -327,10 +328,20 @@ An unplug sound requires the board to remain powered, for example by a suitable
 connected battery; removing its only power source cannot produce a sound.
 No charger voltage, current, safety limit, IRQ or power rail is changed.
 
-When a face reaction occurs, Mochi chooses its existing Bright/Warm/Soft/Bounce/Flat
+Each of the 254 expressions has its own short generated melody, played by touch,
+motion and automatic reactions and when the mood is chosen in Settings, over USB
+or in the browser. To replace one on AMOLED, put a WAV named after the expression
+in `/otabot/sounds/faces/`, for example `faces/love.wav`; names are those listed
+by the USB `mood names` command. For several sounds on one expression, add
+`love-02.wav`, `love-03.wav` and so on up to `love-20.wav`: one is picked at random,
+never the same twice in a row. Numbers must have no gaps; files after a gap are
+ignored. A face reaction never interrupts a charging cue.
+
+When a face reaction occurs, Mochi also chooses its existing Bright/Warm/Soft/Bounce/Flat
 family and one of its 20 variants. On AMOLED with SD sounds enabled, it tries
+one of the `faces/<expression>` files, then
 `face-<family>-01.wav` through `face-<family>-20.wav` for that selected variant,
-then the legacy `face-<family>.wav`, then `face.wav`, then the matching generated
+then the legacy `face-<family>.wav`, then `face.wav`, then the expression's generated
 melody. Missing or invalid files use this fallback order without trying other
 variant numbers. LCD and AMOLED without SD use the generated melodies directly.
 These five banks apply to eye reactions only. Separately, charge-start and unplug
@@ -351,7 +362,9 @@ sound unplugged
 These commands keep the real category/mute/priority rules and the independent
 30-second cooldowns; they do not simulate a PMU reading or save preferences.
 
-#### Export the 140 eye and power WAVs
+<a id="export-the-140-eye-and-power-wavs"></a>
+
+#### Export the eye, power and expression WAVs
 
 The native exporter reuses the firmware's exact melodies and PCM renderer,
 requires only the existing C++17 compiler, and does not build/upload firmware:
@@ -359,15 +372,17 @@ requires only the existing C++17 compiler, and does not build/upload firmware:
 ```powershell
 g++ -std=c++17 -Wall -Wextra -Werror -I tests/stubs tools/export-sounds.cpp -o "$env:TEMP\export-sounds.exe"
 if ($LASTEXITCODE -ne 0) { throw "Sound WAV exporter build failed" }
-& "$env:TEMP\export-sounds.exe" exports/mochi-sounds
+& "$env:TEMP\export-sounds.exe" exports/otabot-sounds
 ```
 
 ```sh
 g++ -std=c++17 -Wall -Wextra -Werror -I tests/stubs tools/export-sounds.cpp -o /tmp/export-sounds
-/tmp/export-sounds exports/mochi-sounds
+/tmp/export-sounds exports/otabot-sounds
 ```
 
-Copy the generated `exports/mochi-sounds/mochi/` directory to the microSD root.
+Copy the generated `exports/otabot-sounds/otabot/` directory to the microSD root.
+It holds 140 family and power clips plus 254 expression clips in `faces/`. Expression
+files win over family files, so leave out `faces/` to keep the random family variants.
 The output is mono 16 kHz / 16-bit PCM with short fades, about 0.13–0.23 seconds
 per clip and an 80% peak ceiling before the configured playback level.
 The exporter refuses to overwrite existing files; choose a new output directory
@@ -380,5 +395,5 @@ Automatic night follows the synchronized local-hour interval configured under
 DISPLAY. It uses the existing Night mute switch, so local startup, charging,
 reaction, SD and other cues remain silent during the interval when Night mute
 is on. Manual Night ON also forces this behavior. The Music page's volume
-buttons control the phone; they do not change Mochi's local sound level, and
+buttons control the phone; they do not change OTA bot's local sound level, and
 scheduled night does not mute or pause the phone. See [Settings](SETTINGS.md#automatic-night-schedule-version-nine).

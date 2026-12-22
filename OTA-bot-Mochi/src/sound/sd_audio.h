@@ -9,7 +9,7 @@
 #include "sound.h"
 #include "../diagnostics/device_status.h"
 #include "../bus/sd_owner.h"
-#if MOCHI_HAS_SD_AUDIO
+#if OTABOT_HAS_SD_AUDIO
 #include <SD_MMC.h>
 #include <cstdio>
 #include <esp_log.h>
@@ -17,8 +17,8 @@
 /** @brief Confine card mounting, file handles, and PCM decoding to the audio worker. */
 class SdAudio {
 public:
-	/** @brief Open a fixed cue or reaction-family path lazily, with generic face fallback; never format a card. @param cue SoundCue ordinal. @return Valid file ready. */
-	bool start(uint8_t cue) {
+	/** @brief Open a fixed cue or reaction-family path lazily, with generic face fallback; never format a card. @param cue SoundCue ordinal. @param face Expression name whose own WAV is tried first, or null. @return Valid file ready. */
+	bool start(uint8_t cue, const char *face = nullptr) {
 		stop();
 		static const char *const paths[] = {"ambient", "mood", "tap", "face", "notification", "rest", "done", "call", "test", "startup", "charging", "unplugged"};
 		static const char *const families[] = {"face-bright", "face-warm", "face-soft", "face-bounce", "face-flat"};
@@ -28,6 +28,9 @@ public:
 		bool power = cue >= SOUND_SD_POWER_BASE && cue < SOUND_SD_POWER_BASE + 2 * SOUND_POWER_VARIANTS;
 		if (!family && !power && cue >= sizeof(paths) / sizeof(paths[0])) { return false; }
 		if (!ensure_mounted()) { device_status::sd = device_status::SdState::Missing; return false; }
+		if (face && open_expression(face, family ? (cue - SOUND_SD_FACE_BASE) % SOUND_FACE_VARIANTS : 0)) {
+			device_status::sd = device_status::SdState::Ready; return true;
+		}
 		if (family) {
 			uint8_t index = (cue - SOUND_SD_FACE_BASE) / SOUND_FACE_VARIANTS;
 			uint8_t variant = (cue - SOUND_SD_FACE_BASE) % SOUND_FACE_VARIANTS;
@@ -105,11 +108,36 @@ private:
 		_mounted = true;
 		return true;
 	}
+	/** @brief Pick one of an expression's clips: `<face>.wav`, `<face>-02.wav` and on, up to the first gap. @param face Static expression name. @param seed Random variant 0..19. @return Supported WAV ready. */
+	bool open_expression(const char *face, uint8_t seed) {
+		char name[40], path[64];
+		uint8_t count = 0;
+		for (; count < SOUND_FACE_VARIANTS; ++count) {
+			expression_name(name, sizeof(name), face, count);
+			snprintf(path, sizeof(path), "/otabot/sounds/%s.wav", name);
+			File probe = SD_MMC.open(path, "r");
+			if (!probe) { break; }
+			probe.close();
+		}
+		if (!count) { return false; }
+		uint8_t pick = seed % count;
+		if (count > 1 && face == _last_face && pick == _last_pick) { pick = (pick + 1) % count; }	// Never the same clip twice in a row.
+		_last_face = face; _last_pick = pick;
+		expression_name(name, sizeof(name), face, pick);
+		if (open_file(name)) { return true; }
+		expression_name(name, sizeof(name), face, 0);
+		return pick && open_file(name);
+	}
+	/** @brief Format a clip basename. @param out Buffer. @param size Buffer size. @param face Expression name. @param index Clip index; 0 has no number. */
+	static void expression_name(char *out, size_t size, const char *face, uint8_t index) {
+		if (index) { snprintf(out, size, "faces/%s-%02u", face, unsigned(index + 1)); }
+		else { snprintf(out, size, "faces/%s", face); }
+	}
 	/** @brief Validate a fixed basename without exposing arbitrary file paths. @param name Known cue name. @return Supported WAV ready. */
 	bool open_file(const char *name) {
 		stop();
-		char path[48];
-		snprintf(path, sizeof(path), "/mochi/sounds/%s.wav", name);
+		char path[64];
+		snprintf(path, sizeof(path), "/otabot/sounds/%s.wav", name);
 		_file = SD_MMC.open(path, FILE_READ);
 		if (!_file || !wav_open(_file, _info)) { stop(); return false; }
 		_remaining = _info.bytes;
@@ -120,6 +148,8 @@ private:
 	WavInfo _info;
 	uint32_t _remaining = 0;
 	uint32_t _mount_failed_at = 0;
+	const char *_last_face = nullptr;
+	uint8_t _last_pick = 0;
 	bool _mounted = false, _mount_failed = false;
 };
 
@@ -127,7 +157,7 @@ private:
 /** @brief No-card backend leaves generated codec tones available. */
 class SdAudio {
 public:
-	bool start(uint8_t) { return false; }
+	bool start(uint8_t, const char * = nullptr) { return false; }
 	void release() {}
 	bool playing() const { return false; }
 	bool render(int16_t *, size_t, uint8_t) { return false; }

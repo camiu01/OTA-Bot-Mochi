@@ -106,6 +106,12 @@ inline uint16_t settings_dim_seconds(uint8_t index) {
 	return index < DIM_DELAYS ? seconds[index] : 60;
 }
 
+/** @brief Next volume step: 5 to 30 percent, then around. @param level Current percent. @return Next percent. */
+inline uint8_t settings_next_volume(uint8_t level) {
+	if (level < 5 || level >= 30) { return 5; }
+	return level >= 25 ? 30 : uint8_t(level + 5);
+}
+
 /** @brief Validate persisted or incoming values. @param value Settings. @return All fields valid. */
 inline bool settings_valid(const CompanionSettings &value) {
 	return value.style < EYE_STYLE_COUNT && value.color < 6 && value.ui_color <= 6 && value.mood < EXPRESSION_COUNT &&

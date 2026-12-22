@@ -15,7 +15,7 @@ inline uint16_t fade(uint32_t elapsed) {
 	return elapsed < SweepMs + HoldMs ? 256 : uint16_t((Duration - elapsed) * 256 / FadeMs);
 }
 
-#if MOCHI_DISPLAY_CO5300 && LCD_WIDTH == 368 && LCD_HEIGHT == 448
+#if OTABOT_DISPLAY_CO5300 && LCD_WIDTH == 368 && LCD_HEIGHT == 448
 namespace detail {
 using Path = panel_edge::Path<8, 32, 12>;
 

@@ -6,7 +6,7 @@
 | --- | --- |
 | Run all native tests (Windows) | `.\scripts\test-host.ps1` |
 | Run all native tests (Linux/macOS) | `bash scripts/test-host.sh` |
-| Run some suites only | `MOCHI_TESTS="ui settings" bash scripts/test-host.sh` |
+| Run some suites only | `OTABOT_TESTS="ui settings" bash scripts/test-host.sh` |
 | Render page screenshots | `bash tools/ui-shots.sh <folder> [en\|it]` |
 | Open the SDL emulator | `.\tools\run-emulator.ps1` / `bash tools/run-emulator.sh` |
 | Build LCD firmware | `pio run -e esp32s3-lcd` |
@@ -16,9 +16,9 @@
 
 - **Needs:** `g++` (C++17, `-Wall -Wextra -Werror`) and Python 3. About ten minutes.
 - **Runs on the PC only:** test doubles replace the display, Chronos, I2C, FreeRTOS, USB serial and preferences. Nothing is flashed, and no serial port is opened.
-- **Board selection:** the runners pass `MOCHI_BOARD_LCD_169` or `MOCHI_BOARD_AMOLED_18` explicitly, so `pin_config.h` cannot change it. Defining both is rejected.
+- **Board selection:** the runners pass `OTABOT_BOARD_LCD_169` or `OTABOT_BOARD_AMOLED_18` explicitly, so `pin_config.h` cannot change it. Defining both is rejected.
 - **Checking the result:** `test-host.sh` prints "All host tests passed" even after a failed assertion. Check the exit code and search the output for `Assertion`.
-- **`MOCHI_TESTS`:** suite names are those passed to `build_test` / `Invoke-HostTest`. Run the full set before a commit.
+- **`OTABOT_TESTS`:** suite names are those passed to `build_test` / `Invoke-HostTest`. Run the full set before a commit.
 
 ### What the suites cover
 
@@ -31,6 +31,7 @@
 | Settings | Profile v1–v16 migration, validation, SAVE/UNDO, USB parser, web form, menu scrolling |
 | Touch and IMU | Real touch driver on both boards, pickup and shake policies, drive meter (tare, lean, axis swap) |
 | Drive and OBD | ELM327 framing and PIDs, engine-hot / car-battery / break reminders, fuel estimate |
+| ESP-NOW link | Packet format, replay and stop rules, tilt mapping, paired-peer record; no radio code yet |
 | Sound | PWM adapters, ES8311 codec and PCM worker, SD WAV fallback, night mute |
 | Network and OTA | Saved networks, NTP, weather cache, updater/QR doubles |
 | Power | AMOLED PMU key, LCD power hold, backlight, battery plausibility, doze |
@@ -75,8 +76,8 @@ The SDL emulator runs the real UI, gestures, settings and USB parser in a window
 
 | Board | FQBN options | Flag |
 | --- | --- | --- |
-| LCD 1.69 OLD | `CDCOnBoot=cdc,PSRAM=disabled,FlashSize=16M` | `-DMOCHI_BOARD_LCD_169` |
-| AMOLED 1.8 V2 | `CDCOnBoot=cdc,PSRAM=opi,FlashSize=16M` | `-DMOCHI_BOARD_AMOLED_18` |
+| LCD 1.69 OLD | `CDCOnBoot=cdc,PSRAM=disabled,FlashSize=16M` | `-DOTABOT_BOARD_LCD_169` |
+| AMOLED 1.8 V2 | `CDCOnBoot=cdc,PSRAM=opi,FlashSize=16M` | `-DOTABOT_BOARD_AMOLED_18` |
 
 ```sh
 arduino-cli compile --fqbn "esp32:esp32:esp32s3:<options>" \

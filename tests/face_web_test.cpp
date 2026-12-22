@@ -20,9 +20,9 @@ static WebServer &session() {
 	auto &s = *WebServer::instance; s.host = "192.168.4.1"; s.headers.clear(); s.get();
 	std::string html = s.body.c_str(), prefix = "const token='";
 	size_t at = html.find(prefix); assert(at != std::string::npos);
-	s.headers["X-Mochi-Token"] = html.substr(at + prefix.size(), 32);
+	s.headers["X-Otabot-Token"] = html.substr(at + prefix.size(), 32);
 	s.headers["Content-Type"] = "text/plain";
-	s.headers["X-Mochi-Faces-Revision"] = String(settings_faces_revision());
+	s.headers["X-Otabot-Faces-Revision"] = String(settings_faces_revision());
 	return s;
 }
 /** @brief Invoke an exact registered route, not an imitation of endpoint logic. */
@@ -40,7 +40,7 @@ int main() {
 	call(s, "POST /faces"); assert(s.code == 200 && !face_filter().allows(HAPPY) && !settings_faces_dirty());
 	assert(test_profile == profile);
 	call(s, "POST /faces"); assert(s.code == 409);
-	s.headers["X-Mochi-Faces-Revision"] = String(settings_faces_revision());
+	s.headers["X-Otabot-Faces-Revision"] = String(settings_faces_revision());
 	unsigned writes = test_flash_writes;
 	for (std::string bad : {std::string(FaceFilter::BYTES * 2, '0'), std::string(FaceFilter::BYTES * 2, 'g'), std::string("short"), std::string(2000, 'a')}) {
 		s.request_body = bad; call(s, "POST /faces"); assert(s.code == 400 && test_flash_writes == writes);
@@ -51,12 +51,12 @@ int main() {
 	assert(next.set(LOVE, false)); next.hex(mask); s.request_body = mask;
 	test_save_fails = true; call(s, "POST /faces");
 	assert(s.code == 507 && settings_faces_dirty() && !face_filter().allows(LOVE));
-	test_save_fails = false; s.headers["X-Mochi-Faces-Revision"] = String(settings_faces_revision());
+	test_save_fails = false; s.headers["X-Otabot-Faces-Revision"] = String(settings_faces_revision());
 	call(s, "POST /faces"); assert(s.code == 200 && !settings_faces_dirty());
-	String token = s.headers["X-Mochi-Token"];
-	s.headers["X-Mochi-Token"] = "wrong"; call(s, "GET /faces"); assert(s.code == 403);
+	String token = s.headers["X-Otabot-Token"];
+	s.headers["X-Otabot-Token"] = "wrong"; call(s, "GET /faces"); assert(s.code == 403);
 	call(s, "POST /faces"); assert(s.code == 403);
-	s.headers["X-Mochi-Token"] = token; s.host = "other.example";
+	s.headers["X-Otabot-Token"] = token; s.host = "other.example";
 	call(s, "POST /faces"); assert(s.code == 403); s.get(); assert(s.code == 403);
 	s.host = "192.168.4.1";
 	int begins = test_begins, selected = test_selects;
@@ -65,9 +65,9 @@ int main() {
 	test_now += 300000; call(s, "POST /faces"); assert(s.code == 403);
 	ota_poll(test_now); assert(!ota_status().active && WiFi.mode_value == WIFI_OFF);
 	session(); ota_stop(); test_now = 100; ota_begin(100); s.get();
-	std::string html = s.body.c_str(), marker = "setRequestHeader('X-Mochi-Token','";
+	std::string html = s.body.c_str(), marker = "setRequestHeader('X-Otabot-Token','";
 	auto at = html.find(marker); assert(at != std::string::npos);
-	s.headers["X-Mochi-Token"] = html.substr(at + marker.size(), 32);
+	s.headers["X-Otabot-Token"] = html.substr(at + marker.size(), 32);
 	call(s, "GET /faces"); assert(s.code == 403);
 	assert(settings_init() && !face_filter().allows(LOVE) && !face_filter().allows(HAPPY));
 	ota_stop();

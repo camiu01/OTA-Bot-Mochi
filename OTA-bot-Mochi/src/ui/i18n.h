@@ -135,7 +135,7 @@
 	X(BigClock, "BIG CLOCK", "OROLOGIO GRANDE") \
 	X(Overview, "DESK OVERVIEW", "RIEPILOGO") \
 	X(Timer, "FOCUS TIMER", "TIMER") \
-	X(Device, "DEVICE STATUS", "STATO MOCHI") \
+	X(Device, "DEVICE STATUS", "STATO OTA BOT") \
 	X(Pong, "PONG", "PONG") \
 	X(AnalogClock, "ANALOG CLOCK", "ANALOGICO") \
 	X(Tris, "TIC TAC TOE", "TRIS") \
@@ -603,7 +603,7 @@
 	X(DiagAlarm, "ALARM", "SVEGLIA") \
 	X(DiagSaver, "SAVER", "RISPARMIO") \
 	X(LowBatteryTitle, "LOW BATTERY", "BATTERIA SCARICA") \
-	X(LowBatteryHint, "CHARGE MOCHI SOON", "METTI MOCHI IN CARICA") \
+	X(LowBatteryHint, "CHARGE OTA BOT SOON", "METTI OTA BOT IN CARICA") \
 	X(UpdateTitle, "NEW FIRMWARE", "NUOVO FIRMWARE") \
 	X(UpdateHint, "SEE SYSTEM > DIAGNOSTICS", "VEDI SISTEMA > DIAGNOSTICA") \
 	X(AlarmTitle, "ALARM", "SVEGLIA") \

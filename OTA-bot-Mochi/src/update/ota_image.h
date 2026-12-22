@@ -11,7 +11,7 @@
 
 /** @brief Embedded board/layout identity, retained by the streaming checker. @return Marker. */
 inline const char *ota_image_marker() {
-	return MOCHI_OTA_MARKER;
+	return OTABOT_OTA_MARKER;
 }
 
 /** @brief Strict decimal upload size, bounded by the inactive slot. @param text Header. @param limit Slot bytes. @return Size, zero if invalid. */

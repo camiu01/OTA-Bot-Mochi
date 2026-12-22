@@ -104,9 +104,9 @@ void change_row(uint8_t index) {
 		if (index == 4) { p.sound_charging = !p.sound_charging; }
 	} else {
 		if (index == 0) { p.sound = !p.sound; }
-		if (index == 1) { p.sound_level = p.sound_level < 5 ? 5 : (p.sound_level >= 30 ? 5 : (p.sound_level >= 25 ? 30 : p.sound_level + 5)); }
+		if (index == 1) { p.sound_level = settings_next_volume(p.sound_level); }
 		if (index == 2) { p.sound_night_mute = !p.sound_night_mute; }
-#if MOCHI_HAS_SD_AUDIO
+#if OTABOT_HAS_SD_AUDIO
 		if (index == 3) { p.sound_sd = !p.sound_sd; }
 #endif
 		if (index == SOUND_OPTIONS_ROW) { sound_options = true; first_row = 0; return; }

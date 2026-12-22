@@ -9,7 +9,7 @@
 
 /** @brief Confirm calibrated AMOLED endpoints without changing the LCD curve. @return Success. */
 int main() {
-#if defined(MOCHI_BOARD_AMOLED_18)
+#if defined(OTABOT_BOARD_AMOLED_18)
 	assert(battery_percent_mv(3180) == 0);
 	assert(battery_percent_mv(4088) == 100);
 	assert(battery_percent_mv(3820) == 53);

@@ -48,11 +48,12 @@ Petting strokes that start lower on the face are unchanged.
 | NIGHT MODE / NOTTE | manual night on or off |
 | DIM WHEN IDLE / ATTENUA | off, 30 s, 1, 2, 5 min |
 | SOUND / SUONO | master sound on or off |
+| VOLUME | 5, 10, 15, 20, 25, 30 %; same value as Settings → SOUND |
 | Timer, Settings, Desk, Weather, Music, Drive, Games, Device | open that page |
 
 Toggles change settings in RAM only, like the menu, so Settings shows them as
-unsaved until SAVE. Default tiles are Brightness, Night, Dim, Sound, Timer,
-Settings, Desk and Weather. A **hold** on a tile replaces it with the next
+unsaved until SAVE. Default tiles are Brightness, Night, Dim, Sound, Volume,
+Timer, Settings and Desk. A **hold** on a tile replaces it with the next
 shortcut not already shown; the layout is saved at once in NVS namespace
 `mochi-quick`, separate from the profile. A swipe up, a horizontal swipe (which
 also changes page) or 15 s without input closes the panel; opening a page closes
@@ -459,7 +460,7 @@ does not verify the exact chip model.
 
 The reference board is the Waveshare ESP32-S3-Touch-LCD-1.69 **OLD**. The user
 confirmed its pin assignments in `pin_config.h`; this change leaves them intact.
-The optional `-DMOCHI_BOARD_AMOLED_18` profile targets the Waveshare
+The optional `-DOTABOT_BOARD_AMOLED_18` profile targets the Waveshare
 ESP32-S3-Touch-AMOLED-1.8 V2; `docs/BOARDS.md` lists its differences and the
 checks that still need the physical panel.
 
@@ -514,7 +515,7 @@ they do not establish battery calibration or measured standby behavior.
 
 ### iPhone notifications (ANCS)
 
-Select iPhone/ANCS under Phone mode, tap SAVE, and restart Mochi manually. Pair `OTA bot` from iPhone Bluetooth settings and approve notification access when iOS asks. Incoming iPhone alerts appear in the existing Alerts history; the on-screen Dismiss control removes only Mochi's local copy. If iOS does not offer notification access, remove the pairing and pair again. The user confirmed ANCS notification delivery on AMOLED V2 on 2026-10-29.
+Select iPhone/ANCS under Phone mode, tap SAVE, and restart OTA bot manually. Pair `OTA bot` from iPhone Bluetooth settings and approve notification access when iOS asks. Incoming iPhone alerts appear in the existing Alerts history; the on-screen Dismiss control removes only OTA bot's local copy. If iOS does not offer notification access, remove the pairing and pair again. The user confirmed ANCS notification delivery on AMOLED V2 on 2026-10-29.
 Reconnect, permission-revocation and long-session checks remain separate; LCD
 hardware coverage is not implied. ANCS availability is controlled by iOS. Chronos is used only in Android mode; iPhone mode has no phone-provided navigation or call overlay.
 
@@ -532,7 +533,7 @@ Android uses Chronos music packets and remote commands. Enable media access in
 the phone companion app as required. iPhone mode uses Apple Media Service (AMS)
 on the existing bonded ANCS connection; no second BLE stack is started. Open a
 media player on the iPhone if Music reports unavailable. AMS commands remain
-disabled until the active player advertises them. Phone volume is separate from Mochi's own Sound level
+disabled until the active player advertises them. Phone volume is separate from OTA bot's own Sound level
 and the speaker/mute badge in the header. Supported apps and commands
 vary; successful transport delivery does not prove that a player acted on a
 command. Disconnecting clears metadata and queued commands. Incoming calls

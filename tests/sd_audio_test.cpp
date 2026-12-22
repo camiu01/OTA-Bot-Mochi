@@ -9,6 +9,8 @@
 #include "wav_fixture.h"
 #include <cassert>
 #include <iostream>
+#include <set>
+#include <string>
 
 /** @brief Check malformed and oversized RIFF data without allowing partial output. */
 void wav_checks() {
@@ -40,7 +42,7 @@ void sd_checks() {
 	assert(!sd.start(2) && !sd.playing());
 	assert(device_status::sd == device_status::SdState::Missing);
 	SD_MMC.present = true;
-	SD_MMC.files["/mochi/sounds/tap.wav"] = wav_fixture(2, 160);
+	SD_MMC.files["/otabot/sounds/tap.wav"] = wav_fixture(2, 160);
 	// A failed mount backs off, so a missing card cannot stall every cue.
 	assert(!sd.start(2) && SD_MMC.mounts == 1);
 	test_now += 11000;
@@ -64,17 +66,17 @@ void sd_checks() {
 /** @brief Specific reaction files fall back to face.wav before the built-in chirp. */
 void cue_file_checks() {
 	SdAudio sd;
-	SD_MMC.files["/mochi/sounds/face.wav"] = wav_fixture();
+	SD_MMC.files["/otabot/sounds/face.wav"] = wav_fixture();
 	assert(sd.start(face_sound_file(FaceTone::Warm, 0)));
-	assert(SD_MMC.last_path == "/mochi/sounds/face.wav");
-	SD_MMC.files["/mochi/sounds/face-warm.wav"] = wav_fixture();
+	assert(SD_MMC.last_path == "/otabot/sounds/face.wav");
+	SD_MMC.files["/otabot/sounds/face-warm.wav"] = wav_fixture();
 	assert(sd.start(face_sound_file(FaceTone::Warm, 0)));
-	assert(SD_MMC.last_path == "/mochi/sounds/face-warm.wav");
-	SD_MMC.files["/mochi/sounds/face-warm.wav"] = {1, 2, 3};
+	assert(SD_MMC.last_path == "/otabot/sounds/face-warm.wav");
+	SD_MMC.files["/otabot/sounds/face-warm.wav"] = {1, 2, 3};
 	assert(sd.start(face_sound_file(FaceTone::Warm, 0)));
-	assert(SD_MMC.last_path == "/mochi/sounds/face.wav");
+	assert(SD_MMC.last_path == "/otabot/sounds/face.wav");
 	for (const char *name : {"startup", "charging"}) {
-		std::string path = std::string("/mochi/sounds/") + name + ".wav";
+		std::string path = std::string("/otabot/sounds/") + name + ".wav";
 		SD_MMC.files[path] = wav_fixture();
 		assert(sd.start(uint8_t(name[0] == 's' ? SoundCue::Startup : SoundCue::Charging)));
 		assert(SD_MMC.last_path == path);
@@ -87,7 +89,7 @@ void variant_file_checks() {
 	SdAudio sd;
 	const char *families[] = {"bright", "warm", "soft", "bounce", "flat"};
 	for (uint8_t family = 0; family < uint8_t(FaceTone::Count); ++family) {
-		std::string base = std::string("/mochi/sounds/face-") + families[family];
+		std::string base = std::string("/otabot/sounds/face-") + families[family];
 		for (uint8_t variant = 0; variant < SOUND_FACE_VARIANTS; ++variant) {
 			std::string number = (variant < 9 ? "0" : "") + std::to_string(variant + 1);
 			std::string path = base + "-" + number + ".wav";
@@ -98,12 +100,31 @@ void variant_file_checks() {
 			SD_MMC.files[base + ".wav"] = wav_fixture();
 			assert(sd.start(id) && SD_MMC.last_path == base + ".wav");
 			SD_MMC.files.erase(base + ".wav");
-			assert(sd.start(id) && SD_MMC.last_path == "/mochi/sounds/face.wav");
-			SD_MMC.files.erase("/mochi/sounds/face.wav");
+			assert(sd.start(id) && SD_MMC.last_path == "/otabot/sounds/face.wav");
+			SD_MMC.files.erase("/otabot/sounds/face.wav");
 			assert(!sd.start(id) && !sd.playing());
-			SD_MMC.files["/mochi/sounds/face.wav"] = wav_fixture();
+			SD_MMC.files["/otabot/sounds/face.wav"] = wav_fixture();
 		}
 	}
+	SD_MMC.files["/otabot/sounds/faces/wink.wav"] = wav_fixture();
+	assert(sd.start(SOUND_SD_FACE_BASE, "wink") && SD_MMC.last_path == "/otabot/sounds/faces/wink.wav");
+	static const char *const wink = "wink";
+	SD_MMC.files["/otabot/sounds/faces/wink-02.wav"] = wav_fixture();
+	SD_MMC.files["/otabot/sounds/faces/wink-03.wav"] = wav_fixture();
+	SD_MMC.files["/otabot/sounds/faces/wink-05.wav"] = wav_fixture();	// After a gap: never used.
+	std::set<std::string> heard;
+	std::string previous;
+	for (uint8_t i = 0; i < 40; ++i) {
+		assert(sd.start(SOUND_SD_FACE_BASE + (i / 2) % SOUND_FACE_VARIANTS, wink));
+		assert(SD_MMC.last_path != previous);
+		previous = SD_MMC.last_path; heard.insert(previous);
+	}
+	assert(heard.size() == 3 && !heard.count("/otabot/sounds/faces/wink-05.wav"));
+	SD_MMC.files["/otabot/sounds/faces/wink-02.wav"] = {1, 2, 3};	// A damaged clip falls back to the first.
+	for (uint8_t i = 0; i < 6; ++i) {
+		assert(sd.start(SOUND_SD_FACE_BASE + i, wink) && SD_MMC.last_path != "/otabot/sounds/faces/wink-02.wav");
+	}
+	assert(sd.start(SOUND_SD_FACE_BASE, "love") && SD_MMC.last_path != "/otabot/sounds/faces/love.wav");	// Family fallback.
 	unsigned opens = SD_MMC.opens;
 	assert(!sd.start(SOUND_SD_FACE_BASE - 1));
 	assert(!sd.start(SOUND_SD_FACE_BASE + uint8_t(FaceTone::Count) * SOUND_FACE_VARIANTS));
@@ -115,7 +136,7 @@ void variant_file_checks() {
 void power_file_checks() {
 	SdAudio sd;
 	for (bool connected : {true, false}) {
-		std::string base = std::string("/mochi/sounds/") + (connected ? "charging" : "unplugged");
+		std::string base = std::string("/otabot/sounds/") + (connected ? "charging" : "unplugged");
 		for (uint8_t variant = 0; variant < SOUND_POWER_VARIANTS; ++variant) {
 			uint8_t id = power_sound_file(connected, variant);
 			std::string number = (variant < 9 ? "0" : "") + std::to_string(variant + 1);

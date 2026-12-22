@@ -46,7 +46,7 @@ static void sd_power_tests() {
 			if (variant >= previous) { ++variant; }
 			std::srand(step);
 			std::string number = (variant < 9 ? "0" : "") + std::to_string(variant + 1);
-			std::string path = std::string("/mochi/sounds/") + (connected ? "charging-" : "unplugged-") + number + ".wav";
+			std::string path = std::string("/otabot/sounds/") + (connected ? "charging-" : "unplugged-") + number + ".wav";
 			SD_MMC.files[path] = wav_fixture();
 			test_now += 31000;
 			assert(sound_request(connected ? SoundCue::Charging : SoundCue::Unplugged, test_now));
@@ -273,7 +273,7 @@ static void sd_service_tests() {
 	sound_request(SoundCue::Test, test_now); sound_poll(test_now, events, false, false, false);
 	pump(); assert(SD_MMC.mounts == 0);
 	profile.night = false;
-	SD_MMC.present = true; SD_MMC.files["/mochi/sounds/test.wav"] = wav_fixture(1, 16000);
+	SD_MMC.present = true; SD_MMC.files["/otabot/sounds/test.wav"] = wav_fixture(1, 16000);
 	sound_request(SoundCue::Test, test_now); sound_poll(test_now, events, false, false, false);
 	pump(3); assert(SD_MMC.mounts == 1 && SD_MMC.opens == 1 && es8311_playing());
 	assert(test_i2s_samples[80] == 2000 && test_i2s_samples[81] == 2000);
@@ -291,7 +291,7 @@ static void sd_family_tests() {
 	UiPageEvents events;
 	const char *names[] = {"face-bright", "face-warm", "face-soft", "face-bounce", "face-flat"};
 	for (uint8_t i = 0; i < uint8_t(FaceTone::Count); ++i) {
-		std::string path = std::string("/mochi/sounds/") + names[i] + ".wav";
+		std::string path = std::string("/otabot/sounds/") + names[i] + ".wav";
 		SD_MMC.files[path] = wav_fixture();
 		test_now += 2000; sound_init(test_now);
 		sound_request_face(FaceTone(i), test_now); sound_poll(test_now, events, false, false, false);
@@ -304,7 +304,7 @@ static void sd_family_tests() {
 			if (variant >= previous) { ++variant; }
 			std::srand(step);
 			std::string number = (variant < 9 ? "0" : "") + std::to_string(variant + 1);
-			std::string numbered = std::string("/mochi/sounds/") + names[i] + "-" + number + ".wav";
+			std::string numbered = std::string("/otabot/sounds/") + names[i] + "-" + number + ".wav";
 			SD_MMC.files[numbered] = wav_fixture();
 			test_now += 2000;
 			sound_request_face(FaceTone(i), test_now); sound_poll(test_now, events, false, false, false);
@@ -312,8 +312,12 @@ static void sd_family_tests() {
 			previous = variant;
 		}
 	}
+	SD_MMC.files["/otabot/sounds/faces/wink.wav"] = wav_fixture();	// An expression's own file wins over its family.
+	test_now += 2000; sound_init(test_now);
+	sound_request_face(FaceTone::Bounce, test_now, uint8_t(WINK)); sound_poll(test_now, events, false, false, false);
+	pump(3); assert(SD_MMC.last_path == "/otabot/sounds/faces/wink.wav" && es8311_playing());
 	for (SoundCue cue : {SoundCue::Startup, SoundCue::Charging}) {
-		std::string path = std::string("/mochi/sounds/") + (cue == SoundCue::Startup ? "startup.wav" : "charging.wav");
+		std::string path = std::string("/otabot/sounds/") + (cue == SoundCue::Startup ? "startup.wav" : "charging.wav");
 		SD_MMC.files[path] = wav_fixture();
 		test_now += 2000; sound_init(test_now);
 		assert(sound_request(cue, test_now)); sound_poll(test_now, events, false, false, false);
@@ -326,7 +330,7 @@ static void sd_family_tests() {
 static void sd_lease_tests() {
 	profile = CompanionSettings{}; profile.sound = profile.sound_sd = true;
 	UiPageEvents events;
-	SD_MMC.files["/mochi/sounds/test.wav"] = wav_fixture(1, 16000);
+	SD_MMC.files["/otabot/sounds/test.wav"] = wav_fixture(1, 16000);
 	test_now += 40000; sound_init(test_now);
 	assert(sound_request(SoundCue::Test, test_now));
 	sound_poll(test_now, events, false, false, false); pump(3);

@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #include "settings.h"
+#include "../eyes/eyes_faces.h"
 #include "../play/drive_meter.h"
 #include "../diagnostics/error_log.h"
 #include "night_policy.h"
@@ -92,9 +93,11 @@ bool settings_update(const CompanionSettings &value) {
 	settings_encode(profile, before);
 	settings_encode(value, after);
 	if (memcmp(before, after, sizeof(before)) == 0) { return true; }
+	const bool new_mood = value.mood != profile.mood;
 	profile = value;
 	++revision;
 	settings_apply();
+	if (new_mood) { eyes_face_sound(Expression(profile.mood), millis()); }	// Let the user hear the choice.
 	return true;
 }
 

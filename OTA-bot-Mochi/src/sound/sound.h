@@ -20,8 +20,13 @@ constexpr uint8_t SOUND_POWER_VARIANTS = 20, SOUND_SD_POWER_BASE = 160;
 void sound_init(uint32_t now);
 /** @brief Request one short cue, dropping disallowed/stale/lower-priority work. @param cue Cue. @param now Time. @return Accepted by mute, cooldown and priority policy. */
 bool sound_request(SoundCue cue, uint32_t now);
-/** @brief Choose one of twenty family WAVs or its matching chirp, respecting the Faces switch. @param tone Tone family. @param now Time. */
-void sound_request_face(FaceTone tone, uint32_t now);
+/** @brief No particular expression: use the family sounds only. */
+constexpr uint8_t SOUND_NO_FACE = 255;
+/**
+ * @brief Play an expression's own WAV, else a family WAV, else its own chirp, respecting the Faces switch.
+ * @param tone Tone family. @param now Time. @param face Expression ordinal, or SOUND_NO_FACE.
+ */
+void sound_request_face(FaceTone tone, uint32_t now, uint8_t face = SOUND_NO_FACE);
 /** @brief Service events and notes from the main loop. @param now Time. @param events Coherent BLE counters. @param eyesVisible Ambient context. @param resting Timer phase. @param done Timer finished. */
 void sound_poll(uint32_t now, const UiPageEvents &events, bool eyesVisible, bool resting, bool done);
 /** @brief Report configuration/backend status, not physical audibility. @return Status. */

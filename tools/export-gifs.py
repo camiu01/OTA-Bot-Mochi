@@ -117,12 +117,12 @@ def build_renderer(requested=None):
 	for path in sorted(inputs):
 		digest.update(str(path.relative_to(ROOT)).encode())
 		digest.update(path.read_bytes())
-	cache = Path(tempfile.gettempdir()) / "mochi-gif-export" / digest.hexdigest()[:20]
+	cache = Path(tempfile.gettempdir()) / "otabot-gif-export" / digest.hexdigest()[:20]
 	binary = cache / ("gif-capture.exe" if os.name == "nt" else "gif-capture")
 	if binary.is_file():
 		return binary
 	cache.mkdir(parents=True, exist_ok=True)
-	flags = ["-std=c++17", "-Wall", "-Wextra", "-Werror", "-DMOCHI_BOARD_LCD_169",
+	flags = ["-std=c++17", "-Wall", "-Wextra", "-Werror", "-DOTABOT_BOARD_LCD_169",
 		"-I", str(ROOT / "tests/stubs")]
 	env = os.environ.copy()
 	env["PATH"] = str(compiler.parent) + os.pathsep + env.get("PATH", "")
@@ -186,7 +186,7 @@ def export(args, binary, moods, env=None):
 		if path.exists():
 			raise FileExistsError(f"Refusing to replace {path}")
 	directory.mkdir(parents=True, exist_ok=True)
-	with tempfile.TemporaryDirectory(prefix="mochi-gif-frames-") as temporary:
+	with tempfile.TemporaryDirectory(prefix="otabot-gif-frames-") as temporary:
 		raw = Path(temporary) / "frames.rgb"
 		for index, (mood, path) in enumerate(zip(moods, paths), 1):
 			print(f"[{index}/{len(moods)}] {path.name}", flush=True)

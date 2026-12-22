@@ -48,6 +48,7 @@ application-only upload cannot migrate it.
 
 ## Style
 
+- Call the project and device **OTA bot**; keep **Mochi** for the character and its eye style
 - Use TABS for indentation
 - Keep functions under 50 executable lines
 - Keep files under 400 lines, split cohesive modules when needed

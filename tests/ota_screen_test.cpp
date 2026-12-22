@@ -25,7 +25,7 @@ void ota_begin(uint32_t, void (*)(), bool faces) {
 	session = OtaStatus{};
 	session.active = true;
 	session.faces = faces;
-	strcpy(session.ssid, "Mochi-Update-abcdef");
+	strcpy(session.ssid, "Otabot-Update-abcdef");
 	strcpy(session.password, "ABCD2345EFGH");
 }
 void ota_poll(uint32_t) {}
@@ -64,7 +64,7 @@ int main() {
 		ota_screen_begin(&gfx, test_now);
 		assert(contains(gfx, tr(Text::OtaScan)));
 		assert(contains(gfx, tr(Text::OtaDetails)));
-		assert(contains(gfx, "Mochi-Update-abcdef"));
+		assert(contains(gfx, "Otabot-Update-abcdef"));
 		assert(contains(gfx, "http://192.168.4.1"));
 		int encoded = test_qr_calls;
 		refresh(gfx, 180);

@@ -24,5 +24,5 @@ void sd_update_poll(uint32_t now);
 void sd_update_stop();
 /** @brief Read main-task progress and recovery information. @return State. */
 const SdUpdateStatus &sd_update_status();
-/** @brief Fixed, board-specific source filename under /mochi/update/. @return Full card path. */
+/** @brief Fixed, board-specific source filename under /otabot/update/. @return Full card path. */
 const char *sd_update_path();

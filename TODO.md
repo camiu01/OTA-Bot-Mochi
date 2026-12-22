@@ -34,7 +34,7 @@ recorded; measurement and tuning items stay open.
 - [ ] **Vibration behavior** — Needs hardware: check handlebar vibration, potholes and long sweeping turns; decide whether a vibration filter or a higher gyro rate is needed.
 - [ ] **ZERO after remounting** — decide whether a ZERO is needed after remounting, or whether to remember the reference per session.
 - [ ] **Dongle compatibility** — Needs hardware: test at least two brands (e.g. OBDLink CX, Vgate iCar Pro BLE, vLinker BLE) and record names, service UUIDs and init/search times. Brand 1 of 2: Vgate iCar Pro BLE 4.0 works on AMOLED V2 (2026-11-25); UUID and timings not recorded.
-- [ ] **BLE central coexistence** — Needs hardware: measure Chronos (Android) and ANCS (iOS) stability while Mochi is also a BLE central; check heap, worker stack (6 KiB) and display cadence during 4 s scans.
+- [ ] **BLE central coexistence** — Needs hardware: measure Chronos (Android) and ANCS (iOS) stability while OTA bot is also a BLE central; check heap, worker stack (6 KiB) and display cadence during 4 s scans.
 - [ ] **Dongle selection** — the last discovered dongle address is now remembered and preferred, else the strongest RSSI (2026-11-24); still needs a hardware check, and a picker or FORGET action if a wrong dongle gets remembered.
 - [ ] **Pairing/PIN dongles** — support dongles that require pairing or a PIN (no security is configured for the client).
 - [x] **OBD scanning setting** — SYSTEM → OBD dongle scan, USB `obd-scan`, web `obd_scan`; profile v11 (2026-11-24). Native tests only.
@@ -58,7 +58,7 @@ recorded; measurement and tuning items stay open.
 - [ ] **OTA progress and coexistence** — Needs hardware: check upload progress, Wi-Fi/BLE coexistence and post-OTA Chronos reconnection on LCD OLD and AMOLED V2.
 - [ ] **Reject bad images** — Needs hardware: renamed wrong-board, old pre-marker, full, corrupt, oversized and truncated images on real hardware.
 - [ ] **Release check on hardware** — Needs hardware: confirm the GitHub `/releases/latest` redirect is read as a 302 with `Location` by `esp_http_client` (auto-redirect off), that a newer tag shows NEW in Diagnostics, and that the daily check coexists with weather. Native tests cover tag parsing and comparison only.
-- [ ] **Firmware version bump** — `MOCHI_FIRMWARE_VERSION` is manual; the release job now fails on a mismatch with the tag. Unverified on a real release run.
+- [ ] **Firmware version bump** — `OTABOT_FIRMWARE_VERSION` is manual; the release job now fails on a mismatch with the tag. Unverified on a real release run.
 - [ ] **Interrupted upload** — Needs hardware: test controlled upload interruption/recovery with USB recovery available; do not assume native tests prove power-loss safety.
 - [ ] **Pending-image confirmation** — Needs hardware: on both physical boards, verify a pending OTA image remains unconfirmed until
   display/UI/BLE setup and fifteen seconds of healthy loop activity. Reset during
@@ -157,8 +157,9 @@ See `docs/UI.md`, `docs/SETTINGS.md`, `docs/BOARDS.md`, `docs/TESTING.md` and
 
 ## Wi-Fi, phone and connectivity
 
+- [ ] **ESP-NOW robot and sensors** — Needs hardware: run the phase 0 radio measurements in [the plan](docs/ESPNOW.md) with a second ESP32; only the protocol and peer record (phase 1) exist, checked by native tests.
 - [ ] **Web IMU/audio actions and NTP failures** — Needs hardware: complete them on both boards: association/channel changes, invalid credentials, unreachable server, BACK/expiry, retained station ownership and time, and later Android/Chronos resync. Native SNTP tests do not exercise real radio or UDP.
-- [ ] **AP v1-to-v2 migration** — Needs hardware: unchanged SSID, new twelve-character password,
+- [ ] **AP v1-to-v2 migration** — Needs hardware: unchanged SSID suffix (the prefix is now `Otabot-`), new twelve-character password,
   failed-write refusal, updated phone Wi-Fi credentials and scannable QR.
 - [x] Test phone/desktop browsers, temporary WPA2 credentials, five-minute expiry, BACK and setup-AP shutdown; enabled saved station must remain connected.
 - [x] User confirmed Wi-Fi and settings changes working on AMOLED V2 (2026-10-29); this supersedes the earlier access-only report, not the detailed failure/endurance matrix.
@@ -274,7 +275,7 @@ complaint; the agent did not listen to or test physical audio.
 
 - [ ] **Quick panel on hardware** — Needs hardware: on LCD OLD and AMOLED V2, check that a top-edge drag opens it without triggering petting, tile taps and holds, shaded eyes legibility, frame time while open and the 15 s close.
 - [ ] **IMU gestures on hardware** — Needs hardware: on AMOLED V2 and LCD OLD, check upside-down Confused in both mountings and its release, knocks on each side of the case (hit rate at 50 ms polling, no false knocks from taps on the screen or setting it down), a short soft drop with Surprised then Dizzy, and no reactions on the drive dashboard. Native tests only cover synthetic vectors; thresholds are unmeasured.
-- [ ] **Break confirmation by pickup/shake** — Needs hardware: confirm lifting or shaking Mochi acknowledges a due break, and that the sleepy face yields to it.
+- [ ] **Break confirmation by pickup/shake** — Needs hardware: confirm lifting or shaking OTA bot acknowledges a due break, and that the sleepy face yields to it.
 - [ ] **Settings labels on device** — Needs hardware: check the longer EN/IT labels (for example REAGISCI AI MOVIMENTI) fit beside their values on both panels.
 
 - [x] Physically verify larger Settings face-picker/count controls and Dice ROLL/DETAILS lower-strip taps on LCD OLD and AMOLED V2, including edges, finger drift, swipes, and return navigation. Native hit-boundary fixtures do not establish real touch comfort.

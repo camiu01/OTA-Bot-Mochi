@@ -40,7 +40,7 @@ inline void music_symbol(Arduino_GFX *gfx, uint8_t index, bool playing, uint16_t
 	if (index != 1) { gfx->fillRect(ui_s(cx + direction * 10 - 1), ui_s(220), ui_s(3), ui_s(20), color); }
 }
 
-/** @brief Draw phone-volume controls separately from Mochi's local sound level. @param gfx Canvas. @param music Snapshot. */
+/** @brief Draw phone-volume controls separately from OTA bot's local sound level. @param gfx Canvas. @param music Snapshot. */
 inline void music_volume(Arduino_GFX *gfx, const UiMusic &music) {
 	for (uint8_t i = 0; i < 2; ++i) {
 		int16_t x = i ? 160 : 12;

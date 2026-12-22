@@ -63,7 +63,7 @@ rows. Changes are live in RAM and do not write flash while browsing.
 | SYSTEM | Route default | large / details |
 | SYSTEM | Phone mode | Android/Chronos (default) or iPhone/ANCS; SAVE and restart to switch |
 | SYSTEM | Firmware update | temporary Wi-Fi and browser upload of a matching release `*-app.bin`; see [OTA](OTA.md) |
-| SYSTEM | Firmware from SD | AMOLED V2 only; check `/mochi/update/mochi-amoled-18-v2-app.bin`, then explicitly confirm installation; see [microSD updates](OTA.md#update-from-microsd-amoled-v2) |
+| SYSTEM | Firmware from SD | AMOLED V2 only; check `/otabot/update/mochi-amoled-18-v2-app.bin`, then explicitly confirm installation; see [microSD updates](OTA.md#update-from-microsd-amoled-v2) |
 | SYSTEM | Wi-Fi settings | temporary browser access to display settings, saved Wi-Fi, automatic NTP and city-based weather; see [Web settings](WEB_SETTINGS.md) and [Network](NETWORK.md) |
 
 Use previous/next arrows to cycle the six sections. Three 44-pixel row targets are visible at a time. Swipe up/down to reach the
@@ -93,7 +93,7 @@ persists only after SAVE; `set flip on|off` is the USB equivalent.
 ### IMU calibration and automatic rotation
 
 With the device parked, first use **Screen flip** if needed so the screen is
-readable. Hold Mochi still in its normal upright mounting position, then choose
+readable. Hold OTA bot still in its normal upright mounting position, then choose
 **SENSORS → IMU zero**. Twenty stable samples (about one second) establish a gaze
 zero and gravity reference. Movement restarts the average; after five seconds
 without a stable result it reports FAILED. A missing sensor also reports FAILED.
@@ -173,7 +173,7 @@ Their semantic colors do not change the saved palette.
 Tap SAVE to persist the whole profile. SAVED means the write succeeded; FAILED
 means it did not. EYES and swiping away do not save automatically.
 Phone mode selects Android/Chronos or iPhone/ANCS. After changing it, tap SAVE
-and restart Mochi manually; the active BLE mode changes only at boot.
+and restart OTA bot manually; the active BLE mode changes only at boot.
 
 ## USB serial commands
 
@@ -268,13 +268,13 @@ under or beside the title marks it as tappable.
 
 ## First-boot guide
 
-When no saved profile exists, Mochi opens a four-step guide after the startup
+When no saved profile exists, OTA bot opens a four-step guide after the startup
 animation instead of the eyes: language (English/Italiano), phone type
 (Android/iPhone), eye color, and a tip screen (swipe sideways for pages, hold
 the eyes for Settings, Wi-Fi under Settings > SYSTEM). Each choice applies at
 once, so later steps use the chosen language and color. NEXT moves on; DONE or
 SKIP saves the profile, so the guide does not return. Choosing a phone type
-different from the one Mochi started with restarts it, like the menu setting.
+different from the one OTA bot started with restarts it, like the menu setting.
 Defaults reset with USB `defaults` change RAM only and do not bring the guide back
 unless the saved profile is erased.
 
@@ -555,7 +555,7 @@ loop. USB `log` lists them newest first; `log clear` empties the log.
 
 ### Local alerts, power saver and alarm
 
-Mochi posts its own alerts like the break reminder (notification page plus the
+OTA bot posts its own alerts like the break reminder (notification page plus the
 notification sound, subject to the usual sound settings):
 
 - LOW BATTERY at 15 % or less while not charging, once until the battery reaches
@@ -568,7 +568,7 @@ notification sound, subject to the usual sound settings):
 - STAND UP after an hour of touches with no pause of 15 minutes or more.
 
 USB `stats` prints the alarm and today's counters: notifications received
-(including Mochi's own alerts) and minutes with at least one touch. They reset at
+(including OTA bot's own alerts) and minutes with at least one touch. They reset at
 the start of each day and are not saved.
 
 ### Settings backup

@@ -7,7 +7,7 @@
 #include "../../pin_config.h"
 
 namespace ui_font {
-constexpr bool Supported = MOCHI_DISPLAY_CO5300 && LCD_WIDTH == 368 && LCD_HEIGHT == 448;
+constexpr bool Supported = OTABOT_DISPLAY_CO5300 && LCD_WIDTH == 368 && LCD_HEIGHT == 448;
 inline UiFont selected = UiFont::Default;
 inline void select(UiFont font) { selected = font; }
 inline bool active() { return Supported && selected > UiFont::Default && selected < UiFont::Count; }
@@ -18,13 +18,13 @@ inline const char *name(UiFont font) {
 	return "Default";
 }
 
-#if MOCHI_DISPLAY_CO5300 && LCD_WIDTH == 368 && LCD_HEIGHT == 448
+#if OTABOT_DISPLAY_CO5300 && LCD_WIDTH == 368 && LCD_HEIGHT == 448
 namespace detail {
 struct Glyph { uint16_t offset; uint8_t width, height, advance; int8_t x, y; };
-#include "fonts/mochi_sans_medium.h"
-#include "fonts/mochi_sans_semibold.h"
-#include "fonts/mochi_dm_sans_medium.h"
-#include "fonts/mochi_dm_sans_semibold.h"
+#include "fonts/otabot_sans_medium.h"
+#include "fonts/otabot_sans_semibold.h"
+#include "fonts/otabot_dm_sans_medium.h"
+#include "fonts/otabot_dm_sans_semibold.h"
 
 inline unsigned index(char code) { return code >= 32 && code <= 126 ? code - 32 : '?' - 32; }
 inline bool medium(uint8_t size, bool raw) { return size <= (raw ? 2 : 1); }
@@ -98,7 +98,7 @@ struct Painter {
 
 /** @brief Bind the RGB565 surface for correct antialiasing over any background. */
 inline void bind(Arduino_GFX *gfx, uint16_t *pixels, bool flipped = false) {
-#if MOCHI_DISPLAY_CO5300 && LCD_WIDTH == 368 && LCD_HEIGHT == 448
+#if OTABOT_DISPLAY_CO5300 && LCD_WIDTH == 368 && LCD_HEIGHT == 448
 	detail::bound_gfx = gfx;
 	detail::bound_pixels = pixels;
 	detail::bound_flip = flipped;
@@ -109,7 +109,7 @@ inline void bind(Arduino_GFX *gfx, uint16_t *pixels, bool flipped = false) {
 
 /** @brief Return the selected face's advance for one sanitized character. */
 inline int16_t advance(char code, uint8_t size, bool raw = false, uint16_t zoom = 256) {
-#if MOCHI_DISPLAY_CO5300 && LCD_WIDTH == 368 && LCD_HEIGHT == 448
+#if OTABOT_DISPLAY_CO5300 && LCD_WIDTH == 368 && LCD_HEIGHT == 448
 	if (active()) {
 		const auto &g = detail::face(size, raw).glyphs[detail::index(code)];
 		const int16_t scaled = detail::scaled(g.advance, detail::scale(size, raw) * zoom / 256);
@@ -152,7 +152,7 @@ inline String fit(const String &ascii, int16_t max_width, uint8_t size, bool raw
 
 /** @brief Height of the text box around its baseline. */
 inline int16_t height(uint8_t size, bool raw = false) {
-#if MOCHI_DISPLAY_CO5300 && LCD_WIDTH == 368 && LCD_HEIGHT == 448
+#if OTABOT_DISPLAY_CO5300 && LCD_WIDTH == 368 && LCD_HEIGHT == 448
 	if (active()) { return detail::scaled(detail::medium(size, raw) ? 20 : 24, detail::scale(size, raw)); }
 #endif
 	return 8 * (raw ? size : ui_text_size(size));
@@ -161,7 +161,7 @@ inline int16_t height(uint8_t size, bool raw = false) {
 /** @brief Render the selected proportional face, or let the caller draw the original font. */
 inline bool draw(Arduino_GFX *gfx, const String &text, int16_t x, int16_t top,
 	int16_t units, uint8_t size, uint16_t ink, uint16_t background = UI_BG, bool raw = false, uint16_t zoom = 256) {
-#if MOCHI_DISPLAY_CO5300 && LCD_WIDTH == 368 && LCD_HEIGHT == 448
+#if OTABOT_DISPLAY_CO5300 && LCD_WIDTH == 368 && LCD_HEIGHT == 448
 	if (active()) {
 		if (!size || units <= 0) { return true; }
 		const auto face = detail::face(size, raw);

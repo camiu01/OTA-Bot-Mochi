@@ -237,6 +237,7 @@ void eyes_imu_trigger_shake(uint32_t nowMs) {
 	st.savedExpr = cfg.expression;
 	cfg.expression = DIZZY;
 	st.dizzyUntilMs = nowMs + 2000;
+	eyes_face_sound(DIZZY, nowMs);
 }
 
 /**

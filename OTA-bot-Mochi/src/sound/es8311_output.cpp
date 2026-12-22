@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #include "../../pin_config.h"
-#if MOCHI_HAS_ES8311
+#if OTABOT_HAS_ES8311
 #include "es8311_output.h"
 #include "pcm_tone.h"
 #include "sd_audio.h"
@@ -23,6 +23,7 @@ bool initialized = false, amplifier_owned = false;
 struct AudioCommand {
 	SoundNote notes[5] = {};
 	uint8_t count = 0, level = 0, sd_cue = 255;
+	const char *sd_face = nullptr;	/**< Static expression name, or null. */
 	uint32_t revision = 0, updated = 0;
 	bool sequence = false;
 };
@@ -81,7 +82,7 @@ bool render_block(int16_t *out, const AudioCommand &next) {
 	if (revision != next.revision) {
 		revision = next.revision; drain = 0;
 		sd_selected = false;
-		if (next.sequence && next.sd_cue != 255) { sd_selected = sd.start(next.sd_cue); }
+		if (next.sequence && next.sd_cue != 255) { sd_selected = sd.start(next.sd_cue, next.sd_face); }
 		else { sd.release(); }
 		sequence.start(next.notes, next.sequence ? next.count : 0, next.level);
 	}
@@ -163,7 +164,7 @@ bool es8311_begin() {
 		Serial.println("ES8311 initialization failed; amplifier muted");
 		return false;
 	}
-	if (xTaskCreate(audio_task, "mochi-audio", 6144, nullptr, 2, nullptr) != pdPASS) {
+	if (xTaskCreate(audio_task, "otabot-audio", 6144, nullptr, 2, nullptr) != pdPASS) {
 		cleanup();
 		Serial.println("ES8311 PCM task allocation failed; amplifier muted");
 		return false;
@@ -184,11 +185,11 @@ bool es8311_write(uint16_t hz, uint8_t percent) {
 	return true;
 }
 
-bool es8311_play(const SoundNote *notes, uint8_t count, uint8_t percent, uint8_t sd_cue) {
+bool es8311_play(const SoundNote *notes, uint8_t count, uint8_t percent, uint8_t sd_cue, const char *sd_face) {
 	if (!initialized || transport_failed.load() || !PcmSequence::valid(notes, count, percent)) { return false; }
 	AudioCommand next;
 	for (uint8_t i = 0; i < count; ++i) { next.notes[i] = notes[i]; }
-	next.count = count; next.level = percent; next.sequence = true; next.sd_cue = sd_cue;
+	next.count = count; next.level = percent; next.sequence = true; next.sd_cue = sd_cue; next.sd_face = sd_face;
 	publish(next);
 	return true;
 }

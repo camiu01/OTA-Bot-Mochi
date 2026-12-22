@@ -23,6 +23,7 @@
 #include "../OTA-bot-Mochi/src/sound/sound.h"
 #include "../OTA-bot-Mochi/src/play/bubbles.h"
 #include "../OTA-bot-Mochi/src/settings/settings_menu.h"
+#include "../OTA-bot-Mochi/src/vehicle/obd_state.h"
 #include <cstdio>
 #include <string>
 
@@ -79,6 +80,36 @@ bool write_ppm(const std::string &path) {
 	}
 	return std::fclose(file) == 0;
 }
+
+/** @brief Draw one page with fresh state and save it. @param page Page. @param now Time. @param path File. @return Written. */
+bool capture(UiPage page, uint32_t now, const std::string &path) {
+	screens_invalidate();
+	screens_draw(&gfx, watch, page, now, gfx.pixels.data());
+	screens_draw(&gfx, watch, page, now + 500, gfx.pixels.data());
+	return write_ppm(path);
+}
+
+/** @brief Live OBD page in every gauge style, then an incoming call. @param folder Output. @return Failures. */
+int extras(const std::string &folder) {
+	int failures = 0;
+	const uint32_t now = 100000;
+	VehicleData car;
+	car.status = ObdStatus::Live; car.updated = now + 500;
+	car.valid = OBD_RPM | OBD_SPEED | OBD_MIL;
+	car.rpm = 4200; car.speed = 87;
+	for (uint8_t v = OBD_V_COOLANT; v <= OBD_V_BATTERY; ++v) { car.valid |= obd_bit(v); }
+	car.value[OBD_V_COOLANT] = 91; car.value[OBD_V_THROTTLE] = 38; car.value[OBD_V_FUEL] = 64; car.value[OBD_V_BATTERY] = 14.1f;
+	std::snprintf(car.name, sizeof(car.name), "OBDII");
+	obd_publish(car);
+	for (uint8_t style = 0; style < OBD_GAUGES; ++style) {
+		CompanionSettings value = settings_get(); value.obd_scan = true; value.obd_gauge = style; settings_update(value);
+		if (!capture(UiPage::DriveObd, now, folder + "/driveobd-live" + std::to_string(style) + ".ppm")) { ++failures; }
+	}
+	ui_ringer("Anna", true);
+	if (!capture(UiPage::Notification, now + 2000, folder + "/call.ppm")) { ++failures; }
+	ui_ringer("Anna", false);
+	return failures;
+}
 }
 
 /** @brief Render each page once after a settle frame. @return 0 on success. */
@@ -117,5 +148,6 @@ int main(int argc, char **argv) {
 	screens_invalidate();
 	screens_draw(&gfx, watch, UiPage::Settings, 90000, gfx.pixels.data());
 	if (!write_ppm(folder + "/settings-sections.ppm")) { ++failures; }
+	failures += extras(folder);
 	return failures ? 1 : 0;
 }

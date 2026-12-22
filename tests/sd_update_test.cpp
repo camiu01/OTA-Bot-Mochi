@@ -21,7 +21,7 @@ void sound_init(uint32_t) { ++silenced; }
 /** @brief Isolate the updater from HTTP while checking maintenance exclusion. */
 const OtaStatus &ota_status() { return web; }
 
-#if MOCHI_HAS_SD_AUDIO
+#if OTABOT_HAS_SD_AUDIO
 /** @brief Fake application with a board marker crossing a 4096-byte read boundary. */
 static std::vector<uint8_t> binary() {
 	std::vector<uint8_t> bytes(10000, 0);
@@ -87,7 +87,7 @@ static void input_checks() {
 static void ownership_checks() {
 	sd_update_stop();
 	SdAudio audio; SD_MMC.present = true;
-	SD_MMC.files["/mochi/sounds/tap.wav"] = wav_fixture();
+	SD_MMC.files["/otabot/sounds/tap.wav"] = wav_fixture();
 	assert(audio.start(uint8_t(SoundCue::Tap)));
 	assert(sd_owner.load() == SdOwner::Audio);
 	unsigned mounts = SD_MMC.mounts, unmounts = SD_MMC.unmounts;
@@ -165,7 +165,7 @@ static void success_checks() {
 
 /** @brief Run isolated SD/flash fixtures, never touch a physical card or MCU. @return Success. */
 int main() {
-#if MOCHI_HAS_SD_AUDIO
+#if OTABOT_HAS_SD_AUDIO
 	input_checks(); ownership_checks(); confirmation_checks(); failure_checks(); success_checks();
 #else
 	assert(sd_update_begin(0) && sd_update_status().error);

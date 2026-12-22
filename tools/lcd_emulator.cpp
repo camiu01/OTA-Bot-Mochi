@@ -46,7 +46,7 @@ int16_t finger_x = LCD_W / 2, finger_y = LCD_H / 2;
 uint32_t last_sample = 0, last_frame = 0;
 int8_t flick_dir = 0;
 uint8_t flick_left = 0;
-std::string shot_path = "mochi-lcd.ppm";
+std::string shot_path = "otabot-lcd.ppm";
 bool console_prompt = false;
 
 namespace {
@@ -99,7 +99,7 @@ void inject_notification() {
 	static uint8_t count = 0;
 	Notification note;
 	note.app = senders[count % 3];
-	note.title = "Mochi";
+	note.title = "OTA bot";
 	note.message = "The emulator received a synthetic alert";
 	++count;
 	ui_notification(note);
@@ -196,7 +196,7 @@ void render_frame(SDL_Renderer *renderer, SDL_Texture *texture, SDL_Window *wind
 	}
 	settings_clock(clock_ready(), uint8_t(watch.getHour(true)));
 	companion_poll(watch, test_now, clock_ready());
-	SDL_SetWindowTitle(window, (std::string("Mochi LCD — ") + page_name(page)).c_str());
+	SDL_SetWindowTitle(window, (std::string("OTA bot LCD — ") + page_name(page)).c_str());
 	alert_frame = notification_pulse.update(notifications, test_now);
 	if (page_slide.paint(gfx.pixels.data(), test_now)) { present(renderer, texture); return; }
 	bool changed = screens_draw(&gfx, watch, page, test_now, gfx.pixels.data());
@@ -362,7 +362,7 @@ void emulator_close_display(SDL_Window *window, SDL_Renderer *renderer, SDL_Text
 	SDL_Quit();
 }
 
-#ifndef MOCHI_EMULATOR_INPUT_TEST
+#ifndef OTABOT_EMULATOR_INPUT_TEST
 /** @brief Pick the physical monitor farthest left, independent of SDL numbering. */
 static int startup_display() {
 	if (!start_left) { return 0; }
@@ -391,7 +391,7 @@ static SDL_Window *startup_window() {
 	const int position = SDL_WINDOWPOS_CENTERED_DISPLAY(display);
 	uint32_t flags = SDL_WINDOW_RESIZABLE;
 	if (start_minimized) { flags |= SDL_WINDOW_MINIMIZED; }
-	return SDL_CreateWindow("Mochi LCD emulator", position, position, LCD_W * scale, LCD_H * scale, flags);
+	return SDL_CreateWindow("OTA bot LCD emulator", position, position, LCD_W * scale, LCD_H * scale, flags);
 }
 
 int main(int argc, char **argv) {
@@ -404,7 +404,7 @@ int main(int argc, char **argv) {
 		SDL_setenv("SDL_VIDEODRIVER", "dummy", 1);
 		SDL_Quit();
 		if (SDL_Init(SDL_INIT_VIDEO) == 0) {
-			window = SDL_CreateWindow("Mochi LCD emulator", SDL_WINDOWPOS_CENTERED,
+			window = SDL_CreateWindow("OTA bot LCD emulator", SDL_WINDOWPOS_CENTERED,
 				SDL_WINDOWPOS_CENTERED, LCD_W * SCALE, LCD_H * SCALE, 0);
 		}
 	}

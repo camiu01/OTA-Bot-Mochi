@@ -77,12 +77,12 @@ hours if needed; a two-hour session cannot establish that transition.
 
 Previously the sketch printed total free heap once at `UI ready`; `sound` and
 `weather` already expose bounded status/counters. Those do not provide separate
-heap minima or render timings. `MOCHI_RUNTIME_DIAGNOSTICS=1` adds an opt-in
+heap minima or render timings. `OTABOT_RUNTIME_DIAGNOSTICS=1` adds an opt-in
 summary once per 60 seconds. It defaults to **0**, with no diagnostic code in
 normal builds. No new task, framebuffer, dependency or rendering allocation is
 introduced.
 
-For PlatformIO, temporarily append `-DMOCHI_RUNTIME_DIAGNOSTICS=1` to the chosen
+For PlatformIO, temporarily append `-DOTABOT_RUNTIME_DIAGNOSTICS=1` to the chosen
 environment's existing `build_flags`, preserving its board and USB flags.
 Build only that environment; remove the flag and rebuild afterward. For Arduino
 CLI include the flag alongside the selected board macro in
@@ -139,7 +139,7 @@ version in a caption. Use synthetic phone data and hide personal information.
 
 ### AMOLED V2 diagnostic run, 2026-12-10
 
-Unreleased build with UI color, KAWAII, drive warnings and doze. `MOCHI_RUNTIME_DIAGNOSTICS=1`
+Unreleased build with UI color, KAWAII, drive warnings and doze. `OTABOT_RUNTIME_DIAGNOSTICS=1`
 via `PLATFORMIO_BUILD_FLAGS`, three minutes after boot, mostly idle, phone not linked.
 
 | Minute | internal_free / min | psram_free / min | samples | draw max | flush max | draw+flush max | over 33 ms |

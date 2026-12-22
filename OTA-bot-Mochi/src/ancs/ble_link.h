@@ -8,7 +8,7 @@
 
 /**
  * @brief Require an encrypted link, starting security only when it is not yet encrypted.
- * @details Mochi is the peripheral, so every secureConnection() sends a new Security
+ * @details OTA bot is the peripheral, so every secureConnection() sends a new Security
  * Request. iOS can ignore one on an already encrypted link; NimBLE then blocks for its
  * 30 s SMP timeout and reports failure, which kept AMS from ever subscribing.
  * @param client Connected iPhone.

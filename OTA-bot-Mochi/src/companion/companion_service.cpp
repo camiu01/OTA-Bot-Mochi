@@ -23,7 +23,7 @@ bool has_fired[10] = {};
 /** @brief Publish a local dismissible alert using existing bounded notification and mute policies. @param title Localized title. @param now Time. */
 void alert(Text title, uint32_t now) {
 	Notification item;
-	item.app = "MOCHI"; item.title = tr(title); item.message = tr(Text::CompanionDismiss); item.time = "";
+	item.app = "OTA BOT"; item.title = tr(title); item.message = tr(Text::CompanionDismiss); item.time = "";
 	ui_notification(item); backlight_activity(now);
 	sound_request(SoundCue::Notification, now);
 }
