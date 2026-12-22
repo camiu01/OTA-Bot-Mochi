@@ -8,16 +8,33 @@ Release notes on GitHub hold the full detail for each version.
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-22
+
 ### Added
 
 - VOLUME tile in the quick panel, in the default layout in place of Weather. A
-  customized layout is kept: hold a tile to add it.
+  customized layout is kept: add it from Settings → DISPLAY → Quick panel.
+- Standby from the quick panel, Settings → DISPLAY or USB `standby`: screen and
+  sounds off, still connected. A touch, BOOT, the alarm or a finished timer wakes it.
 - Every expression has its own sound, also heard when choosing the mood. On AMOLED
   a WAV in `/otabot/sounds/faces/<expression>.wav` replaces it, and
-  `<expression>-02.wav` to `-20.wav` add random alternatives.
+  `<expression>-02.wav` to `-20.wav` add random alternatives. Clips can also sit in
+  one folder per expression: `/otabot/sounds/faces/<expression>/01.wav` to `20.wav`.
+- Settings → SOUND chooses how often OTA bot talks by itself (every 1–5 minutes by
+  default) and whether it does so in car mode. Touch and movement always get an answer.
+- Custom eye, menu, text and box colors, mixed from hue and intensity on the display or in the
+  browser, with a live preview. The eye shape and RPM gauge lists draw every
+  choice.
+- Hold a settings row to read what it does.
+- Settings → DISPLAY → Quick panel chooses the tiles; holding a tile no longer
+  changes it.
 
 ### Changed
 
+- Brightness, volume and the other numbers open a full-screen bar instead of cycling
+  through presets; percentages now run from 0 to 100. Holding a row no longer steps
+  back to the previous value. Eye shape, idle dimming and the OBD values open a list.
+- Several settings have clearer names, and long rows use two lines instead of being cut.
 - The project and device are called OTA bot in the code, web pages and device
   messages; Mochi remains the name of the character and of its eye style. Build
   flags are now `OTABOT_BOARD_LCD_169` and `OTABOT_BOARD_AMOLED_18` (the old
@@ -303,7 +320,8 @@ See the [release notes](https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v.
 
 See the [release notes](https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.0).
 
-[Unreleased]: https://github.com/camiu01/OTA-Bot-Mochi/compare/v1.13.0...HEAD
+[Unreleased]: https://github.com/camiu01/OTA-Bot-Mochi/compare/v1.14.0...HEAD
+[1.14.0]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.14.0
 [1.13.0]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.13.0
 [1.12.0]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.12.0
 [1.11.0]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.11.0
