@@ -29,14 +29,15 @@ static void length_checks(const LinkPacket &p) {
 }
 
 static void control_checks() {
-	LinkHeader h, got; h.session = 0xBEEF; h.sequence = 0x01020304;
+	LinkHeader h, got; h.session = 0xBEEF; h.sequence = 0x01020304; h.channel = 11;
 	LinkControl v, out; v.throttle = -100; v.steering = 42; v.buttons = LINK_ARMED | LINK_LIGHT;
 	const LinkPacket p = link_pack(h, v);
-	const uint8_t golden[] = {0x4D, 1, 2, 0, 0xEF, 0xBE, 4, 3, 2, 1, 0x9C, 42, 5};
+	const uint8_t golden[] = {0x4D, 1, 2, 11, 0xEF, 0xBE, 4, 3, 2, 1, 0x9C, 42, 5};
 	assert(p.size == sizeof(golden) && !memcmp(p.bytes, golden, sizeof(golden)));
-	assert(link_read(p.bytes, p.size, got, out) && got.session == 0xBEEF && got.sequence == 0x01020304);
+	assert(link_read(p.bytes, p.size, got, out) && got.session == 0xBEEF && got.sequence == 0x01020304 && got.channel == 11);
 	assert(out.throttle == -100 && out.steering == 42 && out.buttons == v.buttons);
 	LinkPacket bad = p;
+	bad.bytes[3] = 15; assert(!link_open(bad.bytes, bad.size, got)); bad.bytes[3] = 11;
 	bad.bytes[10] = 101; assert(!link_read(bad.bytes, bad.size, got, out) && out.throttle == -100);
 	bad.bytes[10] = 0x80; assert(!link_read(bad.bytes, bad.size, got, out));
 	v.throttle = 101; assert(!link_pack(h, v).size);

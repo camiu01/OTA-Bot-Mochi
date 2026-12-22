@@ -31,6 +31,7 @@
 | Settings | Profile v1–v18 migration, validation, SAVE/UNDO, USB parser, web form, menu scrolling |
 | Touch and IMU | Real touch driver on both boards, pickup and shake policies, drive meter (tare, lean, axis swap) |
 | Drive and OBD | ELM327 framing and PIDs, engine-hot / car-battery / break reminders, fuel estimate |
+| Obbo | Readings, unavailable values, channel search and the shared protocol copy; radio and pairing are only compiled |
 | ESP-NOW link | Packet format, replay and stop rules, tilt mapping, paired-peer record; no radio code yet |
 | Sound | PWM adapters, ES8311 codec and PCM worker, SD WAV fallback, night mute |
 | Network and OTA | Saved networks, NTP, weather cache, updater/QR doubles |

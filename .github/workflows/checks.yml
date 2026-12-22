@@ -86,6 +86,15 @@ jobs:
             --build-path "$RUNNER_TEMP/arduino-build-amoled" \
             --output-dir "$RUNNER_TEMP/firmware-amoled" \
             OTA-bot-Mochi
+      - name: Compile the Obbo sensor node examples
+        shell: bash
+        run: |
+          set -euo pipefail
+          for example in libraries/Obbo/examples/*/; do
+            arduino-cli compile --jobs 4 --warnings all \
+              --fqbn "esp32:esp32:esp32c3:CDCOnBoot=cdc" \
+              --library libraries/Obbo "$example"
+          done
       - name: Record build profile and checksums
         shell: bash
         run: |

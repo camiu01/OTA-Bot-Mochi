@@ -4,8 +4,8 @@
 
 Status: **phase 1 only**. The wire format, robot stop rules, tilt mapping and peer
 record exist in `src/link/` with native tests. The firmware does not use them yet:
-there is no radio code or page, and nothing has been tested on hardware. Written
-2026-12-22 against v1.13.0.
+there is no radio code or page. The sensor side exists as the [Obbo](OBBO.md)
+library, but it has nothing to pair with yet. Written 2026-12-22 against v1.13.0.
 
 ## Goal and scope
 
@@ -66,8 +66,12 @@ The maintenance portal and firmware update always win: opening either one stops
 the link first. The robot then stops through its own timeout.
 
 OTA bot sends at 20 Hz while a link page is visible. A peer that hears nothing for
-one second scans channels 1–13, waiting 150 ms on each, so it should find OTA bot
-in about two seconds. This also covers a router that changes channel.
+few seconds scans channels 1–13, waiting 200 ms on each, so it should find OTA bot
+in under three seconds. This also covers a router that changes channel.
+
+Every packet carries the channel of its sender, and peers move to **that** channel. In
+a bench test with the boards close together, a C3 settled on channels 2–4 while OTA bot
+sent on 11: it heard leaked frames about 35 dB weaker and lost up to 25% of them.
 
 ## Protocol v1
 
@@ -83,7 +87,7 @@ the 250-byte ESP-NOW v1 limit, so older ESP32 peers work.
 | 0 | 1 | Magic `0x4D` |
 | 1 | 1 | Protocol version, `1` |
 | 2 | 1 | Type |
-| 3 | 1 | Flags, `0` in v1 |
+| 3 | 1 | Wi-Fi channel of the sender, `0` if unknown |
 | 4 | 2 | Session, random at each link start |
 | 6 | 4 | Sequence, increasing within a session |
 
@@ -98,7 +102,8 @@ the 250-byte ESP-NOW v1 limit, so older ESP32 peers work.
 | 5 `PAIR` | Both | Role, 12-byte ASCII name, 16-byte random key |
 
 `0xFFFF` means "not available" for battery and distance. Initial sensor kinds are
-temperature, humidity, pressure, distance, voltage and generic.
+temperature (°C), humidity (%), pressure (hPa), distance (m), voltage (V) and generic.
+A reading of `INT32_MIN` means that the sensor is fitted but has no value now.
 
 Within a session, a sequence that is not newer than the last one is dropped. A
 robot accepts a new session only while disarmed or after its timeout stop. After either, it needs a
@@ -112,8 +117,11 @@ timeout. V1 accepts that risk for a toy; a challenge from the robot would close 
 2. Hold the pairing button on the robot or sensor. It broadcasts `PAIR` with its
    role, name and a new random key.
 3. OTA bot shows the name and the last two MAC bytes; the user taps to accept.
-4. OTA bot stores the peer, adds it with that key as the LMK and sends an encrypted
-   packet. The peer leaves pairing mode only after receiving it.
+4. OTA bot stores the peer, adds it with that key as the LMK and repeats the same `PAIR`
+   packet in clear until the window closes or the peer sends an encrypted packet. The
+   peer cannot decrypt anything earlier, because it does not know OTA bot's address.
+5. The peer recognizes its own key, saves the sender's address and switches to
+   encrypted packets.
 
 Broadcast frames cannot be encrypted, so the key is readable by anyone listening
 during those 30 seconds. Pair at home. After that, control and telemetry are
@@ -147,8 +155,8 @@ keep the motors off during reset. Give the robot a physical power switch.
 
 A separate sketch, `examples/espnow-robot/`, includes the same
 `link_protocol.h`, so both ends share one definition. It targets any ESP32 with
-Wi-Fi and a two-channel motor driver. `examples/espnow-sensor/` is the sensor
-version. Both start with fake values, so the link can be tested without motors.
+Wi-Fi and a two-channel motor driver. It starts with fake values, so
+the link can be tested without motors. Sensor nodes use the [Obbo](OBBO.md) library.
 
 Motor supply, driver choice and wiring depend on the chosen chassis and are not
 specified here. Do not power motors from OTA bot.
@@ -163,7 +171,7 @@ Each phase is one PR and leaves the firmware usable.
 | 1 | `link_protocol.h`, peer record codec, host tests in both runners. | Tests cover bad length, version, replay, sequence wrap, timeout and mapping limits. |
 | 2 | `network_link()`, `link_espnow.*`, pairing and NVS. | Two boards pair, survive a restart and recover from a channel change. |
 | 3 | ROBOT page, robot sketch, stop rules. | Every row of the stop table passes with the wheels off the ground. |
-| 4 | SENSORS page and sensor sketch. | Four nodes update; a silent node is marked stale after 5 seconds. |
+| 4 | SENSORS page for [Obbo](OBBO.md) nodes. | Four nodes update; a silent node is marked stale after 5 seconds. |
 
 Phase 1 can start before the hardware is available. Phase 0 must pass before
 phase 2.
@@ -178,6 +186,21 @@ connected or not, on both boards.
 | BLE disconnections | none |
 | Frame time | still within the 33 ms budget |
 | Free internal heap after start | recorded, no downward trend |
+
+**Results so far** (2026-12-22, AMOLED to ESP32-C3, unencrypted, phone and router
+connected, 602 seconds, channel fixed, boards close together at about −56 dBm):
+
+| Measure | Result |
+| :--- | :--- |
+| Packets lost | 0 of 8,040 |
+| Longest gap | 245 ms, just inside the limit |
+| BLE disconnections | none |
+| Free heap | steady at about 74 KB |
+| Send rate | about 13 Hz instead of 20: sending waits for the frame to end |
+| Longest main-loop pass in each 5 s | median 80 ms, highest 248 ms; not yet compared with the normal firmware |
+
+Still open: 3 m distance, without the phone, without the router, the LCD board, and
+the send rate and frame time above.
 
 If the longest gap fails only with the router connected, disconnect from it while
 ROBOT is open. If it also fails with only BLE active, the plan needs a rethink

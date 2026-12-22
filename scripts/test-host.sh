@@ -100,6 +100,7 @@ build_test feed_log "$root/tests/feed_log_test.cpp"
 build_test drive-meter "$root/tests/drive_meter_test.cpp"
 build_test elm327 "$root/tests/elm327_test.cpp"
 build_test link "$root/tests/link_test.cpp"
+build_test obbo "$root/tests/obbo_test.cpp"
 build_test drive-assist "$root/tests/drive_assist_test.cpp"
 build_test dirty-rows "$root/tests/dirty_rows_test.cpp"
 # Device-only BLE OBD client: parse against declaration-only NimBLE/FreeRTOS stubs.

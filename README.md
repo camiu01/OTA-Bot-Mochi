@@ -199,6 +199,7 @@ Paths are relative to `OTA-bot-Mochi/`.
 | `src/settings/` | Validated profile (v16), NVS save, touch menu, USB parser |
 | `src/network/`, `src/update/` | Wi-Fi, NTP, weather worker, browser settings and OTA |
 | `src/link/` | ESP-NOW packet format and robot stop rules; not used by the firmware yet ([plan](docs/ESPNOW.md)) |
+| `../libraries/Obbo/` | Arduino library for ESP32-C3 sensor nodes ([guide](docs/OBBO.md)); OTA bot cannot pair with them yet |
 | `src/ancs/`, `src/touch/`, `src/sound/`, `src/power/`, `src/play/`, `src/bus/` | iPhone, touch, audio, power, games, shared I2C |
 
 Each frame is drawn into an `Arduino_Canvas` and flushed whole; the AMOLED canvas lives in PSRAM. BLE, OBD and

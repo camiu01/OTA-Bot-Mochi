@@ -109,7 +109,8 @@ native tests and attaches binaries to releases, without OTA deployment.
   separate; a gesture never also edits a setting. The one exception is
   `settings/value_editor.h`: while its bar, list or color picker is open it owns every gesture.
 - **ESP-NOW.** `src/link` holds only the wire format, robot stop rules and peer record;
-  no radio code yet. See `docs/ESPNOW.md`.
+  no radio code yet. See `docs/ESPNOW.md`. `libraries/Obbo` is the sensor-node library
+  and keeps an identical copy of `link_protocol.h`; update both.
 - **Sound.** Each expression has its own chirp; `faces/<expression>.wav` on SD wins,
   then family WAVs. Backlight and audio use distinct LEDC channels/timers in
   `pwm_channels.h`. Sound defaults off, night mute on; no blocking tone loops.

@@ -8,6 +8,16 @@ Release notes on GitHub hold the full detail for each version.
 
 ## [Unreleased]
 
+### Added
+
+- **Obbo**, an Arduino library for building ESP32-C3 sensor nodes. OTA bot cannot pair
+  with them yet; see `docs/OBBO.md`.
+
+### Changed
+
+- ESP-NOW packets carry the sender's Wi-Fi channel, and readings can be marked as not
+  available. The firmware does not use this protocol yet.
+
 ## [1.14.0] - 2026-12-22
 
 ### Added

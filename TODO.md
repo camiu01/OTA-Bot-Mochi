@@ -166,7 +166,8 @@ See `docs/UI.md`, `docs/SETTINGS.md`, `docs/BOARDS.md`, `docs/TESTING.md` and
 
 ## Wi-Fi, phone and connectivity
 
-- [ ] **ESP-NOW robot and sensors** — Needs hardware: run the phase 0 radio measurements in [the plan](docs/ESPNOW.md) with a second ESP32; only the protocol and peer record (phase 1) exist, checked by native tests.
+- [ ] **ESP-NOW robot and sensors** — Needs hardware: run the phase 0 radio measurements in [the plan](docs/ESPNOW.md) with a second ESP32: 3 m distance, without phone, without router, LCD board, send rate and frame time. The first ten-minute run on the AMOLED lost no packets.
+- [ ] **Obbo pairing and SENSORS page** — OTA bot cannot pair with [Obbo](docs/OBBO.md) nodes yet. Needs hardware afterwards: pairing, encrypted readings, restart and channel change. On a C3 only the Basic example start and USB readings were checked; the HC-SR04 example is only compiled.
 - [ ] **Web IMU/audio actions and NTP failures** — Needs hardware: complete them on both boards: association/channel changes, invalid credentials, unreachable server, BACK/expiry, retained station ownership and time, and later Android/Chronos resync. Native SNTP tests do not exercise real radio or UDP.
 - [ ] **AP v1-to-v2 migration** — Needs hardware: unchanged SSID suffix (the prefix is now `Otabot-`), new twelve-character password,
   failed-write refusal, updated phone Wi-Fi credentials and scannable QR.
