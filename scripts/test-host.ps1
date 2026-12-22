@@ -105,7 +105,6 @@ try {
 	Invoke-HostTest 'drive-meter' @("$root\tests\drive_meter_test.cpp")
 	Invoke-HostTest 'elm327' @("$root\tests\elm327_test.cpp")
 	Invoke-HostTest 'link' @("$root\tests\link_test.cpp")
-	Invoke-HostTest 'obbo' @("$root\tests\obbo_test.cpp")
 	Invoke-HostTest 'drive-assist' @("$root\tests\drive_assist_test.cpp")
 	Invoke-HostTest 'dirty-rows' @("$root\tests\dirty_rows_test.cpp")
 	# Device-only BLE OBD client: parse against declaration-only NimBLE/FreeRTOS stubs.

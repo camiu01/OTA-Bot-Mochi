@@ -35,6 +35,5 @@ moods and the opponent in the games. Some stored names, such as update files, st
 | [Continuous integration](CI.md) | The GitHub Actions workflow and release files |
 | [Hardware validation](HARDWARE_VALIDATION.md) | Repeatable checks on real boards and what counts as evidence |
 | [Dependencies](DEPENDENCIES.md) | Library versions, licenses and provenance |
-| [Obbo sensors](OBBO.md) | Library for building ESP32-C3 sensor nodes; OTA bot cannot pair with them yet |
 | [ESP-NOW robot and sensors](ESPNOW.md) | Plan; only the protocol and its tests exist |
 | [Audit follow-up, 2026-11-02](AUDIT_REMEDIATION.md) | Historical record of the fixes made after an audit |

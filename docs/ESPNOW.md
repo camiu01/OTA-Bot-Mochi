@@ -4,8 +4,8 @@
 
 Status: **phase 1 only**. The wire format, robot stop rules, tilt mapping and peer
 record exist in `src/link/` with native tests. The firmware does not use them yet:
-there is no radio code or page. The sensor side exists as the [Obbo](OBBO.md)
-library, but it has nothing to pair with yet. Written 2026-12-22 against v1.13.0.
+there is no radio code or page. The sensor side exists as the [Obbo](https://github.com/camiu01/Obbo)
+library, a separate project, but it has nothing to pair with yet. Written 2026-12-22 against v1.13.0.
 
 ## Goal and scope
 
@@ -156,7 +156,7 @@ keep the motors off during reset. Give the robot a physical power switch.
 A separate sketch, `examples/espnow-robot/`, includes the same
 `link_protocol.h`, so both ends share one definition. It targets any ESP32 with
 Wi-Fi and a two-channel motor driver. It starts with fake values, so
-the link can be tested without motors. Sensor nodes use the [Obbo](OBBO.md) library.
+the link can be tested without motors. Sensor nodes use the [Obbo](https://github.com/camiu01/Obbo) library.
 
 Motor supply, driver choice and wiring depend on the chosen chassis and are not
 specified here. Do not power motors from OTA bot.
@@ -171,7 +171,7 @@ Each phase is one PR and leaves the firmware usable.
 | 1 | `link_protocol.h`, peer record codec, host tests in both runners. | Tests cover bad length, version, replay, sequence wrap, timeout and mapping limits. |
 | 2 | `network_link()`, `link_espnow.*`, pairing and NVS. | Two boards pair, survive a restart and recover from a channel change. |
 | 3 | ROBOT page, robot sketch, stop rules. | Every row of the stop table passes with the wheels off the ground. |
-| 4 | SENSORS page for [Obbo](OBBO.md) nodes. | Four nodes update; a silent node is marked stale after 5 seconds. |
+| 4 | SENSORS page for [Obbo](https://github.com/camiu01/Obbo) nodes. | Four nodes update; a silent node is marked stale after 5 seconds. |
 
 Phase 1 can start before the hardware is available. Phase 0 must pass before
 phase 2.
