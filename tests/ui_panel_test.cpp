@@ -24,6 +24,8 @@
 #include "../OTA-bot-Mochi/src/settings/settings.h"
 #include "../OTA-bot-Mochi/src/settings/settings_menu.h"
 #include "../OTA-bot-Mochi/src/settings/usb_commands.h"
+#include "../OTA-bot-Mochi/src/settings/value_editor.h"
+#include "../OTA-bot-Mochi/src/power/backlight.h"
 #include "../OTA-bot-Mochi/src/eyes/eyes_api.h"
 #include "../OTA-bot-Mochi/src/sound/sound.h"
 #include "../OTA-bot-Mochi/src/power/charging.h"
@@ -148,6 +150,78 @@ static void page_render_checks(Arduino_GFX &gfx, ChronosESP32 &watch) {
 	}
 }
 
+/** @brief Tap another preset in the open color picker, then DONE. @param current Preset in use. */
+static void pick_color(uint8_t current) {
+	assert(settings_menu_tap(ui_s(value_editor::swatch_x(current ? 0 : 1, 6)), ui_s(118)) == MenuAction::Changed);
+	assert(settings_menu_tap(ui_s(120), ui_s(250)) == MenuAction::Changed);
+}
+
+/** @brief Pick another entry from the first row of the open list. */
+static void pick_entry() {
+	assert(value_editor::list());
+	const bool same = value_editor::current(*value_editor::state().spec) == value_editor::state().first * 2;
+	assert(settings_menu_tap(ui_s(same ? 180 : 60), ui_s(88)) == MenuAction::Changed && !value_editor::open());
+}
+
+/** @brief Sliding follows the finger, mixes a custom color, and holding a row explains it. */
+static void editor_checks(Arduino_GFX &gfx) {
+	const CompanionSettings original = settings_get();
+	assert(value_editor::begin(Text::Level));
+	assert(value_editor::drag(true, ui_s(20), ui_s(150)) && settings_get().sound_level == 0);
+	assert(value_editor::drag(true, ui_s(500 / 4), ui_s(30)) && settings_get().sound_level > 14);	// The grabbed bar keeps the finger.
+	assert(value_editor::drag(true, LCD_WIDTH - 1, ui_s(150)) && value_editor::text(Text::Level) == "100%");
+	assert(!value_editor::drag(false, 0, 0));
+	assert(!value_editor::drag(true, ui_s(120), ui_s(195)) && !value_editor::drag(true, ui_s(60), ui_s(150)));	// Started on a button.
+	value_editor::drag(false, 0, 0);
+	assert(value_editor::tap(ui_s(40), ui_s(195)) && settings_get().sound_level == VOLUME_MAX - 2);
+	gfx.text.clear(); settings_menu_draw(&gfx);
+	assert(value_editor::tap(ui_s(120), ui_s(250)) && !value_editor::open());
+	assert(value_editor::begin(Text::NightLevel) && value_editor::tap(ui_s(219), ui_s(150)));
+	assert(settings_get().night_brightness == 20 && backlight_brightness() == 20);	// Previewed while sliding.
+	value_editor::close();
+	assert(value_editor::begin(Text::ColorLabel));
+	assert(value_editor::drag(true, ui_s(20), ui_s(155)) && settings_get().color == COLOR_PRESETS);
+	assert(settings_eye_rgb(settings_get()) == 0xF800 && eyes_config().fgColor == 0xF800);
+	value_editor::drag(false, 0, 0); settings_menu_draw(&gfx); value_editor::close();
+	// Text and box colors stay apart from the accent, and dark picks remain readable.
+	assert(value_editor::begin(Text::TextColor) && value_editor::tap(ui_s(value_editor::swatch_x(3, 7)), ui_s(118)));
+	assert(settings_get().text_color == 3 && UI_TEXT == 0x07FF); value_editor::close();
+	const uint16_t accent = UI_ACCENT, grey = UI_CARD;
+	assert(value_editor::begin(Text::CardColor) && value_editor::drag(true, ui_s(20), ui_s(155)));
+	assert(settings_get().card_color == COLOR_PRESETS + 1 && UI_CARD != grey && UI_ACCENT == accent); value_editor::close();
+	// A short list needs no scrolling and joins OFF with the delays.
+	assert(value_editor::begin(Text::IdleDim) && !value_editor::scroll(1) && value_editor::text(*value_editor::state().spec, 4) == "5 MIN");
+	settings_menu_draw(&gfx);
+	assert(!value_editor::tap(ui_s(180), ui_s(165)) && value_editor::tap(ui_s(60), ui_s(165)) && settings_get().dim && settings_get().dim_delay == 3);
+	assert(value_editor::begin(Text::IdleDim) && value_editor::tap(ui_s(60), ui_s(88)) && !settings_get().dim);
+	// The gauge list draws four large tiles.
+	assert(value_editor::begin(Text::ObdGauge) && !value_editor::scroll(1)); settings_menu_draw(&gfx);
+	assert(value_editor::tap(ui_s(180), ui_s(200)) && settings_get().obd_gauge == 3 && value_editor::begin(Text::ObdGauge));
+	assert(value_editor::tap(ui_s(60), ui_s(130)) && settings_get().obd_gauge == 0);
+	// Named OBD values are a list: scroll, pick, and it closes by itself.
+	assert(value_editor::begin(Text::ObdSlot1) && value_editor::list() && !value_editor::scroll(-1));
+	settings_menu_draw(&gfx);
+	while (settings_menu_scroll(1)) {}
+	assert(!value_editor::tap(ui_s(180), ui_s(190)) && value_editor::open());	// No eighteenth value.
+	settings_menu_draw(&gfx);
+	assert(value_editor::tap(ui_s(60), ui_s(190)) && !value_editor::open() && settings_get().obd_slot1 == OBD_SLOT_CHOICES - 1);
+	assert(settings_update(original));
+	settings_menu_draw(&gfx);
+	assert(settings_menu_hold(ui_s(60), ui_s(110)) && !settings_menu_scroll(1));
+	settings_menu_draw(&gfx);
+	assert(settings_menu_tap(ui_s(60), ui_s(110)) == MenuAction::Changed && settings_get().style == original.style && !value_editor::open());
+	for (uint8_t language = 0; language < 2; ++language) {	// Explanations fit the page in both languages.
+		CompanionSettings p = original; p.language = language; assert(settings_update(p));
+		for (uint8_t i = 0; i < OBD_SLOT_CHOICES; ++i) { assert(strlen(tr_choice(6, i)) <= 12); }	// Half a row.
+		for (const auto &entry : settings_help::entries) {
+			const char *sentence = settings_help::find(tr(entry.label));
+			assert(sentence && wrap_text(sentence, uint8_t(ui_s(200) / (6 * ui_text_size(1))), ui_s(200)).count <= 6);
+		}
+	}
+	assert(settings_update(original));
+	settings_menu_draw(&gfx);
+}
+
 /** @brief Tab cycling, row edits, and the settings footer stay reachable. */
 static void menu_checks() {
 	assert(settings_menu_tap(ui_s(30), ui_s(70)) == MenuAction::Changed);
@@ -159,20 +233,25 @@ static void menu_checks() {
 	for (int16_t y : {int16_t(90), int16_t(133)}) {
 		auto before = settings_get();
 		assert(settings_menu_tap(ui_s(120), ui_s(y)) == MenuAction::Changed);
+		pick_entry();
 		assert(settings_get().style != before.style && settings_get().color == before.color);
 	}
 	for (int16_t y : {int16_t(134), int16_t(177)}) {
 		auto before = settings_get();
 		assert(settings_menu_tap(ui_s(120), ui_s(y)) == MenuAction::Changed);
+		pick_color(before.color);
 		assert(settings_get().style == before.style && settings_get().color != before.color);
 	}
 	assert(settings_menu_tap(ui_s(120), ui_s(222)) == MenuAction::None);
 	assert(settings_update(original));
 	assert(settings_menu_tap(ui_s(120), ui_s(93)) == MenuAction::Changed);
+	pick_entry();
 	CompanionSettings before = settings_get();
 	assert(settings_menu_tap(ui_s(120), ui_s(110)) == MenuAction::Changed);
+	pick_entry();
 	assert(settings_get().style != before.style);
 	assert(settings_menu_tap(ui_s(120), ui_s(160)) == MenuAction::Changed);
+	pick_color(before.color);
 	assert(settings_get().color != before.color);
 	assert(settings_menu_tap(ui_s(60), ui_s(250)) == MenuAction::Changed);
 	assert(!settings_dirty());
@@ -199,7 +278,7 @@ static void grid_checks() {
 	assert(settings_menu_tap(ui_s(180), ui_s(250)) == MenuAction::Changed);
 	assert(!settings_menu_grid_open());
 	// LOOK's fourth row (UI COLOR) is one scroll step away.
-	assert(settings_menu_scroll(1) && !settings_menu_scroll(1) && settings_menu_scroll(-1) && !settings_menu_scroll(-1));
+	for (int8_t way : {1, -1}) { for (uint8_t i = 0; i < 3; ++i) { assert(settings_menu_scroll(way)); } assert(!settings_menu_scroll(way)); }
 }
 
 /** @brief Every playback mode is reachable in both languages on the current panel. */
@@ -427,6 +506,9 @@ static void settings_slide_checks(Arduino_GFX &gfx, ChronosESP32 &watch) {
 	const auto label = [&](const char *text) {
 		return std::find(gfx.text.begin(), gfx.text.end(), text) != gfx.text.end();
 	};
+	for (uint8_t i = 0; i < 2; ++i) { settings_menu_tap(ui_s(200), ui_s(70)); }	// FACES: its first row still cycles.
+	screens_invalidate();
+	render(2000); render(2300);
 	screens_invalidate();
 	assert(render(2400));
 	for (int16_t boundary : {ui_s(134), ui_s(178)}) {
@@ -439,21 +521,23 @@ static void settings_slide_checks(Arduino_GFX &gfx, ChronosESP32 &watch) {
 		assert(gfx.pixels[(start + ui_s(4)) * LCD_WIDTH + center] == UI_CARD);
 	}
 	assert(settings_menu_tap(ui_s(100), ui_s(110)) == MenuAction::Changed);
-	const char *old_value = tr_choice(0, original.style);
-	const char *new_value = tr_choice(0, settings_get().style);
+	const char *old_value = tr_choice(3, original.animation);
+	const char *new_value = tr_choice(3, settings_get().animation);
 	assert(render(2401) && label(old_value) && !label(new_value));
 	assert(render(2511) && !label(old_value) && !label(new_value));
 	assert(render(2561) && !label(old_value) && label(new_value));
 	assert(render(2621) && label(new_value));
 	assert(!render(2622));
+	for (uint8_t i = 0; i < 2; ++i) { settings_menu_tap(ui_s(30), ui_s(70)); }
+	render(2700); render(3000);
 	assert(settings_menu_tap(ui_s(200), ui_s(70)) == MenuAction::Changed);
-	assert(render(2700) && label(tr_settings_tab(0)) && !label(tr_settings_tab(1)));
-	assert(render(2810) && !label(tr_settings_tab(0)) && !label(tr_settings_tab(1)));
-	assert(render(2860) && label(tr_settings_tab(1)));
-	assert(render(2920) && label(tr_settings_tab(1)));
+	assert(render(3700) && label(tr_settings_tab(0)) && !label(tr_settings_tab(1)));
+	assert(render(3810) && !label(tr_settings_tab(0)) && !label(tr_settings_tab(1)));
+	assert(render(3860) && label(tr_settings_tab(1)));
+	assert(render(3920) && label(tr_settings_tab(1)));
 	assert(settings_menu_tap(ui_s(30), ui_s(70)) == MenuAction::Changed);
-	assert(render(3100) && label(tr_settings_tab(1)));
-	assert(render(3320) && label(tr_settings_tab(0)));
+	assert(render(4100) && label(tr_settings_tab(1)));
+	assert(render(4320) && label(tr_settings_tab(0)));
 	assert(settings_update(original) && settings_save());
 }
 
@@ -488,7 +572,7 @@ static void settings_font_checks(Arduino_GFX &gfx, ChronosESP32 &watch) {
 	if (!ui_font::Supported) { return; }
 	const auto original = settings_get();
 	const auto legacy = test_profile;
-	assert(legacy.size() == SETTINGS_BYTES && legacy[0] == 16 && original.font == UiFont::Default);
+	assert(legacy.size() == SETTINGS_BYTES && legacy[0] == 18 && original.font == UiFont::Default);
 	assert(screens_draw(&gfx, watch, UiPage::Clock, 4000));
 	assert(!gfx.text.empty());
 	const auto default_clock = gfx.pixels;
@@ -504,7 +588,7 @@ static void settings_font_checks(Arduino_GFX &gfx, ChronosESP32 &watch) {
 	settings_menu_draw(&gfx);
 	assert(gfx.pixels != old_pixels);
 	assert(settings_menu_tap(ui_s(60), ui_s(240)) == MenuAction::Changed);
-	assert(test_profile[0] == 16 && settings_init() && settings_get().font == UiFont::Inter);
+	assert(test_profile[0] == 18 && settings_init() && settings_get().font == UiFont::Inter);
 	assert(!settings_dirty());
 	ui_font::bind(&gfx, gfx.pixels.data());
 	const UiPage pages[] = {UiPage::Music, UiPage::Clock, UiPage::Weather, UiPage::Drive, UiPage::Desk, UiPage::Games};
@@ -518,7 +602,7 @@ static void settings_font_checks(Arduino_GFX &gfx, ChronosESP32 &watch) {
 	assert(settings_menu_tap(ui_s(120), ui_s(155)) == MenuAction::Changed);
 	assert(ui_font::active() && settings_get().font == UiFont::DmSans && settings_dirty());
 	assert(settings_menu_tap(ui_s(60), ui_s(240)) == MenuAction::Changed);
-	assert(test_profile[0] == 16 && settings_init() && settings_get().font == UiFont::DmSans && !settings_dirty());
+	assert(test_profile[0] == 18 && settings_init() && settings_get().font == UiFont::DmSans && !settings_dirty());
 	gfx.text.clear();
 	assert(screens_draw(&gfx, watch, UiPage::Clock, 5500) && gfx.text.empty());
 	assert(gfx.pixels != inter_clock && gfx.pixels != default_clock);
@@ -594,6 +678,7 @@ int main() {
 	charge_badge_checks();
 	charging_header_checks(gfx, watch);
 	page_render_checks(gfx, watch);
+	editor_checks(gfx);
 	menu_checks();
 	grid_checks();
 	flow_menu_checks(gfx);

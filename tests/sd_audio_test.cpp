@@ -124,6 +124,11 @@ void variant_file_checks() {
 	for (uint8_t i = 0; i < 6; ++i) {
 		assert(sd.start(SOUND_SD_FACE_BASE + i, wink) && SD_MMC.last_path != "/otabot/sounds/faces/wink-02.wav");
 	}
+	// A folder per face wins over the flat names and numbers its clips from 01.
+	SD_MMC.files["/otabot/sounds/faces/wink/01.wav"] = SD_MMC.files["/otabot/sounds/faces/wink/02.wav"] = wav_fixture();
+	for (uint8_t i = 0; i < 4; ++i) {
+		assert(sd.start(SOUND_SD_FACE_BASE + i, wink) && SD_MMC.last_path.find("/faces/wink/0") != std::string::npos);
+	}
 	assert(sd.start(SOUND_SD_FACE_BASE, "love") && SD_MMC.last_path != "/otabot/sounds/faces/love.wav");	// Family fallback.
 	unsigned opens = SD_MMC.opens;
 	assert(!sd.start(SOUND_SD_FACE_BASE - 1));

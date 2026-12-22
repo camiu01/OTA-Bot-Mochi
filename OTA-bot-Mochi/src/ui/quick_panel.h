@@ -4,9 +4,9 @@
  *
  * A downward drag that starts at the top edge of Eyes opens it; a swipe up, a
  * horizontal swipe or 15 s without input closes it. Toggles change settings in
- * RAM only, like the menu (SAVE persists them). A hold on a tile swaps it for the
- * next shortcut not already shown; that layout is kept in NVS namespace
- * `mochi-quick`, outside the profile.
+ * RAM only, like the menu (SAVE persists them). Settings > DISPLAY > Quick panel
+ * chooses the tiles; that layout is kept in NVS namespace `mochi-quick`, outside
+ * the profile.
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #pragma once
@@ -15,12 +15,14 @@
 #include "i18n.h"
 #include "tile_icons.h"
 #include "../settings/settings.h"
+#include "../settings/value_editor.h"
+#include "../power/standby.h"
 #include <Preferences.h>
 #include <string.h>
 
 namespace quick_panel {
 /** @brief Shortcut catalog; saved layouts store these values, so append only. */
-enum class Item : uint8_t { Brightness, Night, Dim, Sound, Timer, Settings, Desk, Weather, Music, Drive, Games, Device, Volume, Count };
+enum class Item : uint8_t { Brightness, Night, Dim, Sound, Timer, Settings, Desk, Weather, Music, Drive, Games, Device, Volume, Standby, Count };
 constexpr uint8_t SLOTS = 8;
 constexpr uint32_t IDLE_CLOSE_MS = 15000;
 /** @brief Start band of the opening drag, in design pixels from the top edge. */
@@ -28,7 +30,7 @@ constexpr int16_t EDGE = 60;
 
 struct State {
 	Item slot[SLOTS] = {Item::Brightness, Item::Night, Item::Dim, Item::Sound,
-		Item::Volume, Item::Timer, Item::Settings, Item::Desk};
+		Item::Volume, Item::Timer, Item::Settings, Item::Standby};
 	bool open = false, loaded = false;
 	bool frosted = false;	/**< The backdrop is already blurred and shaded; only the tiles repaint. */
 };
@@ -53,7 +55,7 @@ inline void load() {
 	}
 	for (uint8_t i = 0; i < SLOTS; ++i) { s.slot[i] = Item(bytes[i]); }
 }
-/** @brief Persist the layout after an explicit hold. @return Written. */
+/** @brief Persist the layout after an explicit choice. @return Written. */
 inline bool save() {
 	uint8_t bytes[SLOTS];
 	for (uint8_t i = 0; i < SLOTS; ++i) { bytes[i] = uint8_t(state().slot[i]); }
@@ -68,46 +70,36 @@ inline bool save() {
 inline Text label(Item item) {
 	static const Text names[] = {Text::QuickLight, Text::QuickNight, Text::QuickDim, Text::QuickSound,
 		Text::QuickTimer, Text::Settings, Text::QuickDesk, Text::Weather, Text::Music, Text::Drive,
-		Text::Games, Text::QuickDevice, Text::Level};
+		Text::Games, Text::QuickDevice, Text::Level, Text::Standby};
 	return names[uint8_t(item) < uint8_t(Item::Count) ? uint8_t(item) : 0];
 }
 /** @brief Destination page of a navigation tile. @param item Shortcut. @return Page, or Eyes for toggles. */
 inline UiPage target(Item item) {
 	static const UiPage pages[] = {UiPage::Eyes, UiPage::Eyes, UiPage::Eyes, UiPage::Eyes, UiPage::Timer,
-		UiPage::Settings, UiPage::Desk, UiPage::Weather, UiPage::Music, UiPage::Drive, UiPage::Games, UiPage::Device, UiPage::Eyes};
+		UiPage::Settings, UiPage::Desk, UiPage::Weather, UiPage::Music, UiPage::Drive, UiPage::Games, UiPage::Device, UiPage::Eyes, UiPage::Eyes};
 	return pages[uint8_t(item) < uint8_t(Item::Count) ? uint8_t(item) : 0];
 }
 /** @brief Current value of a toggle tile. @param item Shortcut. @return Value text, empty for pages. */
 inline String value(Item item) {
 	const CompanionSettings &p = settings_get();
-	if (item == Item::Brightness) { return String(p.brightness) + "%"; }
+	if (item == Item::Brightness) { return value_editor::text(Text::DayLevel); }
 	if (item == Item::Night) { return tr(p.night ? Text::On : Text::Off); }
 	if (item == Item::Sound) { return tr(p.sound ? Text::On : Text::Off); }
-	if (item == Item::Volume) { return String(p.sound_level) + "%"; }
-	if (item == Item::Dim) {
-		if (!p.dim) { return tr(Text::Off); }
-		const uint16_t s = settings_dim_seconds(p.dim_delay);
-		return s < 60 ? String(s) + " S" : String(s / 60) + " MIN";
-	}
+	if (item == Item::Volume) { return value_editor::text(Text::Level); }
+	if (item == Item::Dim) { return value_editor::text(Text::IdleDim); }
 	return ">";
 }
 
 /** @brief Apply one toggle in RAM, like the menu: SAVE in Settings persists it. @param item Shortcut. @return Changed. */
 inline bool toggle(Item item) {
 	CompanionSettings p = settings_get();
-	if (item == Item::Brightness) {
-		static const uint8_t steps[] = {5, 10, 20, 30, 50, 70, 90};
-		uint8_t next = steps[0];
-		for (uint8_t step : steps) { if (step > p.brightness) { next = step; break; } }
-		p.brightness = next;
-	} else if (item == Item::Night) { p.night = !p.night; }
+	if (item == Item::Standby) { standby().enter(millis()); state().open = false; return true; }
+	if (item == Item::Brightness) { return value_editor::begin(Text::DayLevel); }
+	if (item == Item::Volume) { return value_editor::begin(Text::Level); }
+	if (item == Item::Dim) { return value_editor::begin(Text::IdleDim); }
+	if (item == Item::Night) { p.night = !p.night; }
 	else if (item == Item::Sound) { p.sound = !p.sound; }
-	else if (item == Item::Volume) { p.sound_level = settings_next_volume(p.sound_level); }
-	else if (item == Item::Dim) {	// OFF -> 30 S -> 1 -> 2 -> 5 MIN -> OFF, as in Settings.
-		if (!p.dim) { p.dim = true; p.dim_delay = 0; }
-		else if (p.dim_delay + 1 < DIM_DELAYS) { ++p.dim_delay; }
-		else { p.dim = false; p.dim_delay = 1; }
-	} else { return false; }
+	else { return false; }
 	return settings_update(p);
 }
 
@@ -146,6 +138,10 @@ inline void icon(Arduino_GFX *g, Item item, int16_t x, int16_t y, int16_t s, uin
 			break;
 		case Item::Volume:	// Rising level bars.
 			for (int16_t i = 0; i < 4; ++i) { g->fillRect(x - r + i * q, y + r - (i + 1) * q, q - d, (i + 1) * q, c); }
+			break;
+		case Item::Standby:	// Power symbol.
+			g->drawCircle(x, y + d, r - d, c); g->fillRect(x - d, y - r, d * 2, q + d, UI_CARD);
+			g->fillRect(x - d / 2, y - r, d, r, c);
 			break;
 		case Item::Settings:	// Gear: ring and four teeth.
 			g->drawCircle(x, y, q + d, c); g->fillCircle(x, y, d, c);
@@ -231,6 +227,7 @@ inline void frost(uint16_t *pixels) {
 /** @brief Paint the tiles over the frosted eyes (frozen while open). @param gfx Canvas. @param pixels Framebuffer. */
 inline void draw(Arduino_GFX *gfx, uint16_t *pixels) {
 	load();
+	if (value_editor::open()) { value_editor::draw(gfx, true); return; }
 	if (!state().frosted) { frost(pixels); state().frosted = true; }
 	ui_center(gfx, tr(Text::QuickTitle), 34, 1, UI_MUTED);
 	for (uint8_t i = 0; i < SLOTS; ++i) {
@@ -255,22 +252,4 @@ inline UiPage tap(int16_t x, int16_t y) {
 	return page;
 }
 
-/** @brief Swap the held tile for the next shortcut not already shown, and keep the layout. @param x Pixel X. @param y Pixel Y. @return Changed. */
-inline bool hold(int16_t x, int16_t y) {
-	const int8_t i = slot_at(x, y);
-	if (i < 0) { return false; }
-	load();
-	State &s = state();
-	uint8_t next = uint8_t(s.slot[i]);
-	for (uint8_t tries = 0; tries < uint8_t(Item::Count); ++tries) {
-		next = uint8_t((next + 1) % uint8_t(Item::Count));
-		bool used = false;
-		for (uint8_t j = 0; j < SLOTS; ++j) { used = used || (j != uint8_t(i) && uint8_t(s.slot[j]) == next); }
-		if (!used) { break; }
-	}
-	if (next == uint8_t(s.slot[i])) { return false; }
-	s.slot[i] = Item(next);
-	save();
-	return true;
-}
 }

@@ -28,7 +28,7 @@
 | Faces and animations | Catalog of 254 IDs, reaction loops, performances, continuous playback, timestamp rollover |
 | Raster fixtures | Frozen baselines in `tests/fixtures/`. Re-record only with `-DRECORD_FACE_BASELINE` and the runner's flags. Tests use `-ffp-contract=off` so the fixtures reproduce exactly |
 | UI and pages | Each page on 240x280, 240x320 and 368x448: no text overflow, taps hit their widgets, gestures kept apart, EN/IT labels |
-| Settings | Profile v1–v16 migration, validation, SAVE/UNDO, USB parser, web form, menu scrolling |
+| Settings | Profile v1–v18 migration, validation, SAVE/UNDO, USB parser, web form, menu scrolling |
 | Touch and IMU | Real touch driver on both boards, pickup and shake policies, drive meter (tare, lean, axis swap) |
 | Drive and OBD | ELM327 framing and PIDs, engine-hot / car-battery / break reminders, fuel estimate |
 | ESP-NOW link | Packet format, replay and stop rules, tilt mapping, paired-peer record; no radio code yet |

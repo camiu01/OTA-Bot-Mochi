@@ -9,12 +9,15 @@
 #include <cstdio>
 #include <cstring>
 #include "settings.h"
+#include "value_editor.h"
+#include "quick_page.h"
 #include "../ui/ui_theme.h"
 #include "../ui/save_glow.h"
 #include "../ui/settings_effects.h"
 #include "../ui/ui_font.h"
 #include "../ui/i18n.h"
 #include "../sound/sound.h"
+#include "../power/standby.h"
 #include "../eyes/imu_orientation.h"
 #include "../eyes/eyes_api.h"
 #include "../../pin_config.h"
@@ -35,7 +38,8 @@ constexpr uint32_t SLIDE_MS = 220;
 uint8_t painted_tab = NO_ROW, painted_first = 0, sliding_row = NO_ROW;
 uint8_t previous_tab = 0;
 int8_t title_direction = 0;
-String painted_values[3], previous_value;
+String painted_values[3], painted_labels[3], previous_value;
+uint8_t help_row = NO_ROW;	/**< Visible row being explained. */
 bool slide_pending = false;
 uint32_t slide_started = 0, slide_elapsed = 0;
 
@@ -58,8 +62,8 @@ constexpr bool HAS_SD_ROW = true;
 constexpr bool HAS_SD_ROW = false;
 #endif
 /** Row indices in the main SOUND list, shifted on boards without SD sounds. */
-constexpr uint8_t SOUND_OPTIONS_ROW = HAS_SD_ROW ? 4 : 3;
-constexpr uint8_t SOUND_TEST_ROW = HAS_SD_ROW ? 5 : 4;
+constexpr uint8_t SOUND_OPTIONS_ROW = HAS_SD_ROW ? 6 : 5;
+constexpr uint8_t SOUND_TEST_ROW = SOUND_OPTIONS_ROW + 1;
 
 /**
  * @brief Bottom edge of the SAVE/Back band.
@@ -84,9 +88,9 @@ void save_band(Arduino_GFX *gfx, const char *right);
 
 /** @brief Number of rows in the current panel. */
 uint8_t row_count() {
-	static const uint8_t counts[] = {4, 9, 6, 5, 5, 8, SYS_SD + HAS_SD_ROW};
+	static const uint8_t counts[] = {6, 11, 6, 5, 5, 8, SYS_SD + HAS_SD_ROW};
 	if (tab != TAB_AUDIO) { return counts[tab]; }
-	return sound_options ? 5 : (HAS_SD_ROW ? 6 : 5);
+	return sound_options ? 5 : SOUND_TEST_ROW + 1;
 }
 
 }
@@ -97,11 +101,6 @@ uint8_t row_count() {
 #include "settings_change.h"
 
 namespace {
-/** @brief Idle-dim delay label. @param index Choice. @return 30 S, 1 MIN... */
-String dim_text(uint8_t index) {
-	const uint16_t s = settings_dim_seconds(index);
-	return s < 60 ? String(s) + " S" : String(s / 60) + " MIN";
-}
 /** @brief Localized toggle. @param value Toggle. @return Label. */
 const char *on_off(bool value) { return tr(value ? Text::On : Text::Off); }
 /** @brief Draw appearance and comfort rows. @param gfx Canvas. @param p Profile. */
@@ -111,17 +110,21 @@ void basic_rows(Arduino_GFX *gfx, const CompanionSettings &p) {
 		row(gfx, 1, tr(Text::ColorLabel), tr_choice(1, p.color));
 		row(gfx, 2, tr(Text::MoodLabel), tr_choice(2, p.mood));
 		row(gfx, 3, tr(Text::UiColorLabel), tr_choice(8, p.ui_color));
+		row(gfx, 4, tr(Text::TextColor), tr_choice(10, p.text_color));
+		row(gfx, 5, tr(Text::CardColor), tr_choice(10, p.card_color));
 	} else if (tab == 1) {
 		// Most used first: brightness and power, then the night schedule, then page timings.
-		row(gfx, 0, tr(Text::DayLevel), String(p.brightness) + "%");
-		row(gfx, 1, tr(Text::IdleDim), p.dim ? dim_text(p.dim_delay) : String(tr(Text::Off)));
+		row(gfx, 0, tr(Text::DayLevel), value_editor::text(Text::DayLevel));
+		row(gfx, 1, tr(Text::IdleDim), value_editor::text(Text::IdleDim));
 		row(gfx, 2, tr(Text::NightAuto), on_off(p.night_auto));
-		row(gfx, 3, tr(Text::NightStart), schedule_hour(p.night_start));
-		row(gfx, 4, tr(Text::NightEnd), schedule_hour(p.night_end));
-		row(gfx, 5, tr(Text::NightLevel), String(p.night_brightness) + "%");
+		row(gfx, 3, tr(Text::NightStart), value_editor::text(Text::NightStart));
+		row(gfx, 4, tr(Text::NightEnd), value_editor::text(Text::NightEnd));
+		row(gfx, 5, tr(Text::NightLevel), value_editor::text(Text::NightLevel));
 		row(gfx, 6, tr(Text::NightManual), on_off(p.night));
-		row(gfx, 7, tr(Text::AlertSeconds), String(p.alert_seconds) + " S");
-		row(gfx, 8, tr(Text::HomeSeconds), p.home_seconds ? String(p.home_seconds) + " S" : String(tr(Text::Off)));
+		row(gfx, 7, tr(Text::AlertSeconds), value_editor::text(Text::AlertSeconds));
+		row(gfx, 8, tr(Text::HomeSeconds), value_editor::text(Text::HomeSeconds));
+		row(gfx, 9, tr(Text::QuickRow), tr(Text::Open));
+		row(gfx, 10, tr(Text::Standby), tr(Text::StandbyNow));
 	} else {
 		row(gfx, 0, tr(Text::Animation), tr_choice(3, p.animation));
 		row(gfx, 1, tr(Text::RandomMood), on_off(p.random_faces));
@@ -158,10 +161,9 @@ void extra_rows(Arduino_GFX *gfx, const CompanionSettings &p) {
 	} else if (tab == TAB_DRIVE) {
 		row(gfx, 0, tr(Text::ObdScan), on_off(p.obd_scan));
 		row(gfx, 1, tr(Text::ObdGauge), tr_choice(7, p.obd_gauge));
-		row(gfx, 2, tr(Text::ObdRpmMax), String(unsigned(p.obd_rpm_max) * 100));
-		const uint8_t slots[] = {p.obd_slot1, p.obd_slot2, p.obd_slot3, p.obd_slot4};
+		row(gfx, 2, tr(Text::ObdRpmMax), value_editor::text(Text::ObdRpmMax));
 		static const Text names[] = {Text::ObdSlot1, Text::ObdSlot2, Text::ObdSlot3, Text::ObdSlot4};
-		for (uint8_t i = 0; i < 4; ++i) { row(gfx, 3 + i, tr(names[i]), tr_choice(6, slots[i])); }
+		for (uint8_t i = 0; i < 4; ++i) { row(gfx, 3 + i, tr(names[i]), value_editor::text(names[i])); }
 		row(gfx, 7, tr(Text::LeanAxis), tr(p.lean_swap ? Text::LeanFrontBack : Text::LeanLeftRight));
 	} else if (sound_options) {
 		row(gfx, 0, tr(Text::Faces), on_off(p.sound_faces));
@@ -171,10 +173,12 @@ void extra_rows(Arduino_GFX *gfx, const CompanionSettings &p) {
 		row(gfx, 4, tr(Text::Charging), on_off(p.sound_charging));
 	} else {
 		row(gfx, 0, tr(Text::Sound), on_off(p.sound));
-		row(gfx, 1, tr(Text::Level), String(p.sound_level) + "%");
-		row(gfx, 2, tr(Text::NightMute), on_off(p.sound_night_mute));
+		row(gfx, 1, tr(Text::Level), value_editor::text(Text::Level));
+		row(gfx, 2, tr(Text::Talk), tr_choice(9, p.talk));
+		row(gfx, 3, tr(Text::TalkCar), on_off(p.talk_car));
+		row(gfx, 4, tr(Text::NightMute), on_off(p.sound_night_mute));
 #if OTABOT_HAS_SD_AUDIO
-		row(gfx, 3, tr(Text::SoundSd), on_off(p.sound_sd));
+		row(gfx, 5, tr(Text::SoundSd), on_off(p.sound_sd));
 #endif
 		row(gfx, SOUND_OPTIONS_ROW, tr(Text::SoundOptions), tr(Text::Open));
 		SoundStatus status = sound_status();
@@ -186,9 +190,23 @@ void extra_rows(Arduino_GFX *gfx, const CompanionSettings &p) {
 
 }
 
+namespace {
+/** @brief Explanation page of the held row. @param gfx Canvas. */
+void help_draw(Arduino_GFX *gfx) {
+	ui_box(gfx, ui_s(8), ui_s(54), ui_s(224), ui_s(164), UI_CARD, true);
+	ui_center(gfx, painted_labels[help_row], 68, 1, UI_ACCENT);
+	settings_help::paragraph(gfx, settings_help::find(painted_labels[help_row].c_str()), 92, 6, UI_TEXT);
+	if (std::strcmp(painted_values[help_row].c_str(), tr(Text::Open))) { ui_center(gfx, painted_values[help_row], 190, 2, UI_ACCENT); }
+	ui_button(gfx, ui_s(2), ui_s(224), ui_s(236), int16_t(bottom_band_bottom() - ui_s(224)), tr(Text::Back));
+}
+}
+
 /** @brief Draw the diagnostic overlay or compact settings tabs. @param gfx Canvas. */
 void settings_menu_draw(Arduino_GFX *gfx) {
 	painted_tab = NO_ROW;
+	if (value_editor::open()) { value_editor::draw(gfx); return; }
+	if (quick_page::state().open) { quick_page::draw(gfx); return; }
+	if (help_row != NO_ROW) { help_draw(gfx); return; }
 	if (diagnostics_open) { diagnostics_view::draw(gfx, diagnostics_first); return; }
 	if (grid_open) { grid_draw(gfx); return; }
 	if (sections_open) { sections_draw(gfx); return; }
@@ -218,6 +236,9 @@ void settings_menu_draw(Arduino_GFX *gfx) {
 /** @brief Interpret tap coordinates without conflating swipes/holds. @param x X. @param y Y. @return Action. */
 MenuAction settings_menu_tap(int16_t x, int16_t y) {
 	if (x < 0 || x >= LCD_WIDTH || y < 0 || y >= LCD_HEIGHT) { return MenuAction::None; }
+	if (value_editor::open()) { return value_editor::tap(x, y) ? MenuAction::Changed : MenuAction::None; }
+	if (quick_page::state().open) { return quick_page::tap(x, y) ? MenuAction::Changed : MenuAction::None; }
+	if (help_row != NO_ROW) { help_row = NO_ROW; return MenuAction::Changed; }
 	if (diagnostics_open) {
 		if (y < ui_s(224) || y >= bottom_band_bottom()) { return MenuAction::None; }
 		diagnostics_open = false; return MenuAction::Changed;
@@ -266,7 +287,7 @@ MenuAction settings_menu_tap(int16_t x, int16_t y) {
 			const bool was_sound_options = sound_options;
 			change_row(index);
 			if (AMOLED_MENU && painted_tab == tab && painted_first == first_row &&
-				!grid_open && was_sound_options == sound_options) {
+				!grid_open && !value_editor::open() && !quick_page::state().open && was_sound_options == sound_options) {
 				previous_value = painted_values[visible];
 				sliding_row = index;
 				title_direction = 0;
@@ -279,7 +300,9 @@ MenuAction settings_menu_tap(int16_t x, int16_t y) {
 }
 
 bool settings_menu_scroll(int8_t direction) {
-	if (sections_open) { return false; }
+	if (value_editor::open()) { return value_editor::scroll(direction); }
+	if (quick_page::state().open) { return quick_page::scroll(direction); }
+	if (sections_open || help_row != NO_ROW) { return false; }
 	if (diagnostics_open) {
 		uint8_t next = diagnostics_first;
 		if (direction > 0 && next < diagnostics_view::ROWS - 3) { ++next; }

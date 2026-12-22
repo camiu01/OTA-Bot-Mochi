@@ -129,8 +129,8 @@ greet you. Defaults: white MOCHI eyes, neutral mood, 30 % brightness, sound off.
 ### Connect a phone
 
 - **Android:** open **Chronos**, connect to **`OTA bot`** and sync the time.
-- **iPhone:** Settings → SYSTEM → Phone mode → iPhone, SAVE, restart, then pair and allow notifications.
-- **Wi-Fi:** Settings → SYSTEM → Web settings to save a 2.4 GHz network, time zone and weather city
+- **iPhone:** Settings → SYSTEM → Phone type → iPhone, SAVE, restart, then pair and allow notifications.
+- **Wi-Fi:** Settings → SYSTEM → Set from phone to save a 2.4 GHz network, time zone and weather city
   ([Network](docs/NETWORK.md)).
 
 <a id="controls-and-everyday-use"></a>
@@ -143,7 +143,7 @@ Main pages: `Eyes → Clock → Music → Route → Alerts → Weather → Drive
 | Swipe left / right | Next / previous main page |
 | Tap, double tap or stroke on Eyes | Glance, playful face, or petting heart |
 | Hold on Eyes for 1.2 s | Open Settings |
-| Drag down from the top edge on Eyes | Quick panel; hold a tile to change it |
+| Drag down from the top edge on Eyes | Quick panel with brightness, volume, standby and shortcuts; choose the tiles in Settings → DISPLAY |
 | Swipe down on Clock | Desk tools; swipe down again for Games |
 | Swipe up | Back one level |
 | Swipe down on Drive | Drive tools: big lean, G-meter, graph, trip, OBD |
@@ -165,12 +165,12 @@ Changes apply at once; only **SAVE** keeps them after a reboot. The same options
 
 | Group | Options |
 | --- | --- |
-| Look | Eye style (eleven), color, mood, animation preset, random moods, face flow, favorites and excluded faces |
-| Display | Day 5–90 %, night 1–20 %, night schedule, idle dimming, 180° flip, alert time 5–120 s, back-to-Eyes time (0 = never, up to 240 s) |
-| Motion | IMU moods, shake, IMU zero, session auto-rotate |
-| Sound | Master, volume 1–30 %, faces / timer / alerts / ambient / charging, night mute, SD effects (AMOLED) |
+| Look | Eye shape (eleven) and face; preset or custom eye, menu, text and box colors; animation preset, random faces, face flow, favorites and excluded faces |
+| Display | Day and night brightness, standby, quick panel tiles, night schedule, idle dimming, 180° flip, alert time 5–120 s, back-to-Eyes time (0 = never, up to 240 s) |
+| Motion | Movement reactions, shake, sensor leveling, session auto-rotate |
+| Sound | Master, volume, spontaneous talk, faces / timer / alerts / ambient / charging, night mute, SD effects (AMOLED) |
 | Car | OBD scan, RPM gauge style, max RPM, four OBD values |
-| System | Language, phone mode, route layout, call overlay, firmware update, diagnostics |
+| System | Language, phone type, route view, calm mode, firmware update, diagnostics |
 
 USB console example (115200 baud, newline):
 

@@ -8,11 +8,30 @@
 #include "../OTA-bot-Mochi/src/eyes/eye_life.h"
 #include "../OTA-bot-Mochi/src/eyes/face_policy.h"
 #include "../OTA-bot-Mochi/src/eyes/face_presets.h"
+#include "../OTA-bot-Mochi/src/eyes/talk_policy.h"
 #include "../OTA-bot-Mochi/src/settings/settings.h"
 #include <cassert>
 #include <iostream>
 #include <Preferences.h>
 #include "eye_play_checks.h"
+
+/** @brief Spontaneous phrases stay 1-5 minutes apart, respect car mode and wait a minute after an answer. */
+static void talk_checks() {
+	for (uint32_t choice : {0u, 1u, 123456u, 240000u, 999999u}) {
+		const uint32_t start = UINT32_MAX - 1000;	// Clock wrap included.
+		TalkPolicy talk;
+		assert(!talk.speak(start, 2, false, choice));	// The first face only starts the clock.
+		const uint32_t gap = talk.next - start;
+		assert(gap >= 60000 && gap <= 300000);
+		assert(!talk.speak(start + gap - 1, 2, false, choice) && !talk.speak(start + gap, 2, true, choice));
+		assert(talk.speak(start + gap, 2, false, choice) && !talk.speak(start + gap, 2, false, choice));
+	}
+	TalkPolicy talk;
+	talk.plan(0, 3, 0, false); assert(talk.next == 20000);
+	talk.plan(0, 3, 0, true); assert(talk.next == 60000);
+	assert(!talk.speak(1000, 0, false, 0) && !talk.speak(4000000, 0, false, 0));	// Never.
+	talk.plan(0, 1, 600000, false); assert(talk.next == 900000);
+}
 
 /** @brief Contact is edge-triggered, tilt rearms only near center, and priority consumes rather than queues events. */
 static void interactive_gestures() {
@@ -323,6 +342,7 @@ static void affection_and_wake(int w, int h) {
 int main() {
 	assert(settings_init());
 	rare_play_checks(); touch_play_checks();
+	talk_checks();
 	schedules(); idle_waits(); idle_collision(); interactive_gestures(); emotional_handoffs(); spontaneous_gestures(); lively_idle();
 	for (const auto &panel : {std::pair<int, int>{240, 280}, {368, 448}}) {
 		following(panel.first, panel.second);

@@ -149,7 +149,7 @@ transition rather than a sudden shape replacement. Decorative backdrops fade
 separately; eye ink is never dimmed by the backdrop transition. Expressive presets add double
 blink, wink, side glance, curious lean, bounce/stretch, and nod.
 
-Dashboard mode caps motion intensity; night reduces it further. Presets do not
+Calm mode caps motion intensity; night reduces it further. Presets do not
 change the saved base mood, style, or color. MOCHI/TRAPEZ remain solid and
 pupil-free throughout transitions.
 
@@ -225,7 +225,7 @@ GPIO HIGH without confirming the circuit.
 
 ## Optional SD sound effects (AMOLED V2 only)
 
-In Settings / SOUND, enable **SD sounds**, listed above **Sound options** and
+In Settings / SOUND, enable **SD sounds**, listed above **Which sounds** and
 **Test sound**. This option defaults
 off, including after migration from older profiles. Master Sound, category
 switches, volume limits and Night mute still apply. Tap SAVE to persist changes;
@@ -296,7 +296,7 @@ check, then verify Test sound at a low volume.
 
 Startup and charging cues follow the master Sound switch, level and Night mute.
 Charge-start and unplug cues additionally require the **Charging** category, found with the
-other switches under SOUND → Sound options and on by default. Startup needs no
+other switches under SOUND → Which sounds and on by default. Startup needs no
 category switch. Reaction-family files additionally require the Faces category.
 Version ten adds the charging-sound field; earlier profiles migrate with it on.
 Save Sound and SD sounds
@@ -336,6 +336,14 @@ by the USB `mood names` command. For several sounds on one expression, add
 `love-02.wav`, `love-03.wav` and so on up to `love-20.wav`: one is picked at random,
 never the same twice in a row. Numbers must have no gaps; files after a gap are
 ignored. A face reaction never interrupts a charging cue.
+
+With many clips, use one folder per expression instead: `faces/love/01.wav` to
+`faces/love/20.wav`. It is tried before the flat names and is quicker to search.
+
+Touch, petting, movement and choosing a face always play the reaction. Faces that
+change by themselves speak only now and then, at a random moment set by **Talks by
+itself** (1–5 minutes by default), and stay quiet for at least a minute after an
+answer. In car mode they are silent unless **Talks in car** is on.
 
 When a face reaction occurs, Mochi also chooses its existing Bright/Warm/Soft/Bounce/Flat
 family and one of its 20 variants. On AMOLED with SD sounds enabled, it tries

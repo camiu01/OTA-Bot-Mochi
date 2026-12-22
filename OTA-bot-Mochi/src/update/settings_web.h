@@ -20,8 +20,18 @@ struct Field {
 };
 static const Field fields[] = {
 	{"style", Text::EyesLabel, 0, 0, EYE_STYLE_COUNT - 1, 0, &CompanionSettings::style, nullptr},
-	{"color", Text::ColorLabel, 0, 0, 5, 1, &CompanionSettings::color, nullptr},
-	{"ui_color", Text::UiColorLabel, 0, 0, 6, 8, &CompanionSettings::ui_color, nullptr},
+	{"color", Text::ColorLabel, 0, 0, COLOR_PRESETS, 1, &CompanionSettings::color, nullptr},
+	{"eye_hue", Text::EyeHue, 0, 0, 255, -1, &CompanionSettings::eye_hue, nullptr},
+	{"eye_sat", Text::EyeIntensity, 0, 0, 100, -1, &CompanionSettings::eye_sat, nullptr},
+	{"ui_color", Text::UiColorLabel, 0, 0, COLOR_PRESETS + 1, 8, &CompanionSettings::ui_color, nullptr},
+	{"ui_hue", Text::UiHue, 0, 0, 255, -1, &CompanionSettings::ui_hue, nullptr},
+	{"ui_sat", Text::UiIntensity, 0, 0, 100, -1, &CompanionSettings::ui_sat, nullptr},
+	{"text_color", Text::TextColor, 0, 0, COLOR_PRESETS + 1, 10, &CompanionSettings::text_color, nullptr},
+	{"text_hue", Text::TextHue, 0, 0, 255, -1, &CompanionSettings::text_hue, nullptr},
+	{"text_sat", Text::TextIntensity, 0, 0, 100, -1, &CompanionSettings::text_sat, nullptr},
+	{"card_color", Text::CardColor, 0, 0, COLOR_PRESETS + 1, 10, &CompanionSettings::card_color, nullptr},
+	{"card_hue", Text::CardHue, 0, 0, 255, -1, &CompanionSettings::card_hue, nullptr},
+	{"card_sat", Text::CardIntensity, 0, 0, 100, -1, &CompanionSettings::card_sat, nullptr},
 	{"mood", Text::MoodLabel, 0, 0, EXPRESSION_COUNT - 1, 2, &CompanionSettings::mood, nullptr},
 	{"brightness", Text::DayLevel, 1, 5, 90, -1, &CompanionSettings::brightness, nullptr},
 	{"night", Text::NightManual, 1, 0, 1, -1, nullptr, &CompanionSettings::night},
@@ -44,7 +54,9 @@ static const Field fields[] = {
 #if OTABOT_HAS_SD_AUDIO
 	{"sound_sd", Text::SoundSd, 4, 0, 1, -1, nullptr, &CompanionSettings::sound_sd},
 #endif
-	{"sound_level", Text::Level, 4, 1, 30, -1, &CompanionSettings::sound_level, nullptr},
+	{"sound_level", Text::Level, 4, 0, VOLUME_MAX, -1, &CompanionSettings::sound_level, nullptr},
+	{"talk", Text::Talk, 4, 0, TALK_LEVELS - 1, 9, &CompanionSettings::talk, nullptr},
+	{"talk_car", Text::TalkCar, 4, 0, 1, -1, nullptr, &CompanionSettings::talk_car},
 	{"sound_night_mute", Text::NightMute, 4, 0, 1, -1, nullptr, &CompanionSettings::sound_night_mute},
 	{"sound_faces", Text::Faces, 4, 0, 1, -1, nullptr, &CompanionSettings::sound_faces},
 	{"sound_timer", Text::TimerLabel, 4, 0, 1, -1, nullptr, &CompanionSettings::sound_timer},

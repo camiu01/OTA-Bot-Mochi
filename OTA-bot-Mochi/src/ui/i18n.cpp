@@ -98,11 +98,11 @@ const char *tr_expression(uint8_t index) {
 /** @brief Preset display text. @param group Preset group. @param index Choice. @return Label. */
 const char *tr_choice(uint8_t group, uint8_t index) {
 	static const Text styles[] = {Text::Normal, Text::Mochi, Text::Bloub, Text::Trapez, Text::Anime, Text::Kitsune, Text::Drl, Text::Pixel, Text::Round, Text::Visor, Text::Kawaii};
-	static const Text colors[] = {Text::White, Text::Mint, Text::Cyan, Text::Amber, Text::Pink, Text::Blue};
+	static const Text colors[] = {Text::White, Text::Mint, Text::Cyan, Text::Amber, Text::Pink, Text::Blue, Text::CustomColor};
 	static const Text animations[] = {Text::Calm, Text::Dasai, Text::Playful};
 	if (group == 0 && index < EYE_STYLE_COUNT) { return tr(styles[index]); }
-	if (group == 1 && index < 6) { return tr(colors[index]); }
-	if (group == 8 && index <= 6) { return index ? tr(colors[index - 1]) : tr(Text::SameAsEyes); }
+	if (group == 1 && index <= COLOR_PRESETS) { return tr(colors[index]); }
+	if (group == 8 && index <= COLOR_PRESETS + 1) { return index ? tr(colors[index - 1]) : tr(Text::SameAsEyes); }
 	if (group == 2) { return tr_expression(index); }
 	if (group == 3 && index < 3) { return tr(animations[index]); }
 	if (group == 4 && index < FACE_FLOW_COUNT) {
@@ -112,17 +112,24 @@ const char *tr_choice(uint8_t group, uint8_t index) {
 		};
 		return modes[index][settings_get().language == 1 ? 1 : 0];
 	}
+	if (group == 10 && index <= COLOR_PRESETS + 1) {
+		return index ? tr(colors[index - 1]) : (settings_get().language == 1 ? "STANDARD" : "DEFAULT");
+	}
+	if (group == 9 && index < TALK_LEVELS) {
+		static const char *talk[][2] = {{"NEVER", "MAI"}, {"5-15 MIN", "5-15 MIN"}, {"1-5 MIN", "1-5 MIN"}, {"20-60 S", "20-60 S"}};
+		return talk[index][settings_get().language == 1 ? 1 : 0];
+	}
 	if (group == 7 && index < OBD_GAUGES) {
 		static const char *gauges[][2] = {{"BAR", "BARRA"}, {"SHIFT LIGHT", "SHIFT LIGHT"}, {"DIAL", "QUADRANTE"}, {"NUMBER ONLY", "SOLO NUMERO"}};
 		return gauges[index][settings_get().language == 1 ? 1 : 0];
 	}
 	if (group == 6 && index < OBD_SLOT_CHOICES) {
-		static const char *slots[][2] = {
+		static const char *slots[][2] = {	// At most 12 characters: they fill half a row in the list.
 			{"HIDDEN", "NASCOSTO"}, {"COOLANT", "ACQUA"}, {"THROTTLE", "GAS"}, {"FUEL", "BENZINA"},
-			{"BATTERY", "BATTERIA"}, {"INTAKE AIR", "ARIA ASPIRATA"}, {"ENGINE LOAD", "CARICO MOTORE"}, {"MANIFOLD KPA", "COLLETTORE KPA"},
-			{"TIMING ADVANCE", "ANTICIPO"}, {"SHORT FUEL TRIM", "CORREZ. BREVE"}, {"LONG FUEL TRIM", "CORREZ. LUNGA"},
-			{"O2 SENSOR V", "SONDA LAMBDA V"}, {"ECU VOLTAGE", "TENSIONE ECU"}, {"MAF G/S", "MAF G/S"},
-			{"OUTSIDE TEMP", "TEMP. ESTERNA"}, {"BAROMETER KPA", "BAROMETRO KPA"}, {"ENGINE RUN TIME", "MOTORE ACCESO"}
+			{"BATTERY", "BATTERIA"}, {"INTAKE AIR", "ARIA ASPIR."}, {"ENGINE LOAD", "CARICO MOT."}, {"MANIFOLD KPA", "COLLETT. KPA"},
+			{"TIMING ADV.", "ANTICIPO"}, {"SHORT TRIM", "CORR. BREVE"}, {"LONG TRIM", "CORR. LUNGA"},
+			{"O2 SENSOR V", "LAMBDA V"}, {"ECU VOLTAGE", "TENSIONE ECU"}, {"MAF G/S", "MAF G/S"},
+			{"OUTSIDE TEMP", "TEMP. FUORI"}, {"BARO KPA", "BAROM. KPA"}, {"RUN TIME", "TEMPO MOTORE"}
 		};
 		return slots[index][settings_get().language == 1 ? 1 : 0];
 	}

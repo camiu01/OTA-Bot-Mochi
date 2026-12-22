@@ -10,16 +10,16 @@ library never hangs trying to find a different expression.
 
 ## On the display
 
-Open **Settings → FACES → Face library** (scroll down one row).
+Open **Settings → FACES → Allowed faces** (scroll down one row).
 Tap a face to enable/exclude it; checked cells are enabled. Swipe vertically
 through the list. SAVE persists the changes; BACK returns without undoing them.
-The usual LOOK → Mood grid only selects enabled faces.
+The usual LOOK → Face grid only selects enabled faces.
 
 ### Favorites
 
 Scroll further in **FACES → Edit favorites** and tap a cell to toggle its `*`
 star. **FACES → Favorites** opens a compact picker of starred, enabled faces.
-Selecting one changes the configured mood just like LOOK → Mood. Empty favorites
+Selecting one changes the configured mood just like LOOK → Face. Empty favorites
 show a message, not an implicit fallback. Excluding a face hides it from this
 picker without deleting its star; enabling it again restores the entry.
 Stars do not restrict automatic playback, tap reactions or the ordinary mood picker.

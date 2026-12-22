@@ -7,31 +7,9 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #pragma once
-#include "../eyes/eye_shapes.h"
+#include "style_preview.h"
 
 namespace {
-/**
- * @brief Draw two tiny eyes in the selected style and eye color with the real eye renderer.
- * @param gfx Canvas. @param x Center X. @param y Center Y.
- */
-void style_preview(Arduino_GFX *gfx, int16_t x, int16_t y) {
-	const CompanionSettings &p = settings_get();
-	// Width, height and corner radius per style, in design pixels, echoing each style's proportions.
-	static const uint8_t w[] = {8, 7, 10, 9, 8, 8, 11, 9, 9, 11, 9}, h[] = {12, 13, 8, 10, 12, 12, 6, 9, 9, 4, 10};
-	static const uint8_t r[] = {0, 3, 4, 0, 0, 0, 0, 1, 4, 2, 4};
-	const uint8_t style = p.style < EYE_STYLE_COUNT ? p.style : 0;
-	EyeConfig cfg{};
-	cfg.style = EyeStyle(style); cfg.expression = NEUTRAL;
-	cfg.bgColor = UI_CARD; cfg.fgColor = settings_color_rgb(p.color); cfg.pupilColor = UI_CARD; cfg.highlightColor = 0xFFFF;
-	cfg.slant = style == TRAPEZ ? 2 : 0;
-	const int16_t ew = ui_s(w[style]), eh = ui_s(h[style]), gap = ui_s(3);
-	for (uint8_t i = 0; i < 2; ++i) {
-		const EyeBox box = {int16_t(i ? x + gap / 2 : x - gap / 2 - ew), int16_t(y - eh / 2), ew, eh, ui_s(r[style]), i == 0};
-		eye_body(gfx, cfg, box);
-		eye_pupils(gfx, cfg, EyeState{}, box);
-	}
-}
-
 /** @brief Draw a chevron using the current accent color. */
 void chevron(Arduino_GFX *gfx, int16_t x, int16_t y, int16_t size, int8_t direction) {
 	const int16_t tail = x - direction * size / 2;
@@ -91,31 +69,34 @@ void save_band(Arduino_GFX *gfx, const char *right) {
 	ui_button(gfx, ui_s(122), top, ui_s(116), bottom - top, right);
 }
 
-/** @brief Fit a setting label and right-aligned value on one line with a trailing chevron. */
+/** @brief Fit a setting label and right-aligned value on one line, or stack them when they do not fit, with a trailing chevron. */
 void row_inline(Arduino_GFX *gfx, uint8_t index, int16_t y, const char *label, const String &value) {
 	const int16_t left = ui_s(48), right = LCD_WIDTH - ui_s(33);
 	const int16_t unit = ui_font::active() ? 1 : 6 * ui_text_size(1);
-	const int16_t mid = y + ui_s(44) / 2, top = mid - ui_font::height(1) / 2;
+	const int16_t mid = y + ui_s(44) / 2;
 	const int16_t travel = ui_s(6);
 	const int16_t units = (right - left - ui_s(6) - travel) / unit;
 	// Rows that only open a screen show the chevron alone, leaving the label the full width.
 	const String next = std::strcmp(value.c_str(), tr(Text::Open)) == 0 ? String() : ui_ascii(value);
-	int16_t value_units = units - ui_font::width(ui_ascii(label), 1) / unit;
-	if (value_units < units / 3) { value_units = units / 3; }
+	const int16_t label_units = ui_font::width(ui_ascii(label), 1) / unit;
+	const bool stacked = next.length() && label_units + 1 + ui_font::width(next, 1) / unit > units;
+	const int16_t value_units = stacked || label_units > units ? units : int16_t(units - label_units);
+	const int16_t line = ui_font::height(1), gap = ui_s(3);
+	const int16_t top = stacked ? int16_t(mid - line - gap) : int16_t(mid - line / 2), value_top = stacked ? int16_t(mid + gap) : top;
 	const bool sliding = !slide_pending && sliding_row == index &&
 		std::strcmp(previous_value.c_str(), value.c_str()) != 0;
 	const String old = sliding ? ui_font::fit(ui_ascii(previous_value), value_units * unit, 1) : String();
 	const String current = ui_font::fit(next, value_units * unit, 1);
 	const int16_t old_width = ui_font::width(old, 1), new_width = ui_font::width(current, 1);
 	const int16_t largest = old_width > new_width ? old_width : new_width;
-	ui_font::label(gfx, label, left, top, units * unit - largest, 1, UI_TEXT, UI_CARD);
+	ui_font::label(gfx, label, left, top, stacked ? units * unit : units * unit - largest, 1, UI_TEXT, UI_CARD);
 	const uint32_t half = SLIDE_MS / 2;
 	const bool leaving = sliding && slide_elapsed < half;
 	const int16_t width = leaving ? old_width : new_width;
 	const uint32_t motion = leaving ? slide_elapsed : (sliding ? SLIDE_MS - slide_elapsed : 0);
 	const uint16_t opacity = uint16_t((half - motion) * 256 / half);
 	const int16_t shift = int16_t(travel * motion / half) * (leaving ? -1 : 1);
-	if (opacity) { ui_font::label(gfx, leaving ? old : current, right - width + shift, top, width, 1,
+	if (opacity) { ui_font::label(gfx, leaving ? old : current, (stacked ? left : right - width) + shift, value_top, width, 1,
 		ui_mix(UI_CARD, UI_ACCENT, opacity), UI_CARD); }
 	chevron(gfx, LCD_WIDTH - ui_s(23), mid, ui_s(4), 1);
 	painted_values[index - first_row] = value;
@@ -130,7 +111,12 @@ void row(Arduino_GFX *gfx, uint8_t index, const char *label, const String &value
 	const int16_t bottom = ui_s(design_y + 44);
 	gfx->fillRoundRect(side, y + gutter / 2, LCD_WIDTH - 2 * side,
 		bottom - y - gutter, ui_s(14), UI_CARD);
-	if (tab == TAB_LOOK && index == 0) { style_preview(gfx, ui_s(32), y + ui_s(22)); }
+	painted_labels[index - first_row] = label;
+	if (tab == TAB_LOOK && index == 0) { style_preview(gfx, ui_s(32), y + ui_s(22), settings_get().style, settings_eye_rgb(settings_get()), UI_CARD); }
+	else if (tab == TAB_LOOK && (index == 1 || index >= 3)) {	// A dot in the chosen color says more than its name.
+		gfx->fillCircle(ui_s(32), y + ui_s(22), ui_s(8), index == 1 ? settings_eye_rgb(settings_get()) :
+			(index == 3 ? UI_ACCENT : (index == 4 ? UI_TEXT : UI_LINE)));
+	}
 	else { settings_icons::draw(gfx, settings_icons::pick(tab, label), ui_s(32), y + ui_s(22), ui_s(7), UI_ACCENT, UI_CARD); }
 	const bool on = value == tr(Text::On), off = value == tr(Text::Off);
 	if (AMOLED_MENU || (!on && !off)) { row_inline(gfx, index, y, label, value); return; }

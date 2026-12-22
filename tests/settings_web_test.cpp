@@ -43,12 +43,12 @@ static void style_edits(WebServer &s) {
 }
 /** @brief The quick panel layout round-trips and rejects duplicates or unknown shortcuts. */
 static void quick_edits(WebServer &s) {
-	call(s, "GET /quick"); assert(s.code == 200 && std::string(s.body.c_str()).find("\"slots\":[0,1,2,3,12,4,5,6]") != std::string::npos);
+	call(s, "GET /quick"); assert(s.code == 200 && std::string(s.body.c_str()).find("\"slots\":[0,1,2,3,12,4,5,13]") != std::string::npos);
 	s.arguments.clear();
 	for (uint8_t i = 0; i < 8; ++i) { s.arguments[std::string("s") + char('0' + i)] = String(11 - i); }
 	call(s, "POST /quick"); assert(s.code == 200 && uint8_t(quick_panel::state().slot[0]) == 11 && uint8_t(quick_panel::state().slot[7]) == 4);
 	s.arguments["s1"] = "11"; call(s, "POST /quick"); assert(s.code == 400 && uint8_t(quick_panel::state().slot[1]) == 10);
-	s.arguments["s1"] = "13"; call(s, "POST /quick"); assert(s.code == 400);
+	s.arguments["s1"] = String(uint8_t(quick_panel::Item::Count)); call(s, "POST /quick"); assert(s.code == 400);
 	s.arguments["s1"] = "x"; call(s, "POST /quick"); assert(s.code == 400);
 	s.arguments.erase("s1"); call(s, "POST /quick"); assert(s.code == 400);
 }

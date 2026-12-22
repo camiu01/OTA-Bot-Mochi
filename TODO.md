@@ -9,6 +9,15 @@ records. Functional confirmations are scoped to AMOLED V2 unless another board i
 explicitly recorded. OTA fault/rollback cases, measurements, decisions and
 implementation work remain open.
 
+## Settings editor and standby
+
+State: native tests and local PlatformIO builds only. Nothing below has been checked on screen.
+
+- [ ] **Sliders, lists and color pickers** — Needs hardware: drag, tap and − / + on both boards; scrolling lists; previews of eyes, gauge, text and boxes; readability of custom text and box colors.
+- [ ] **Quick panel page** — Needs hardware: choose tiles in Settings → DISPLAY and confirm the layout after a restart.
+- [ ] **Standby** — Needs hardware: black screen and silence, wake by touch, BOOT, alarm, finished timer and call; measure the current drawn in standby.
+- [ ] **Spontaneous talk** — Needs hardware: the 1–5 minute interval, the car switch and SD clips by ear.
+
 ## Drive dashboard and OBD
 
 State (added 2026-11-18): native suite and `git diff --check` passed; PlatformIO `esp32s3-amoled`

@@ -34,5 +34,7 @@ bool backlight_dimmed(uint32_t now);
 uint8_t backlight_brightness();
 /** @brief Limit the output brightness (power saver); 100 removes the limit. @param percent Ceiling. */
 void backlight_cap(uint8_t percent);
+/** @brief Keep the output dark during standby, whatever the policy asks. @param on Standby. */
+void backlight_standby(bool on);
 /** @brief Force darkness before power-off without changing saved brightness. */
 void backlight_suspend();

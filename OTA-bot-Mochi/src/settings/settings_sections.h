@@ -12,7 +12,7 @@ namespace {
 bool sections_open = false;
 
 /** @brief Section cell geometry in design pixels: two columns, four rows. */
-constexpr int16_t SECTION_Y0 = 56, SECTION_ROW = 41, SECTION_H = 36, SECTION_W = 113;
+constexpr int16_t SECTION_Y0 = 54, SECTION_ROW = 38, SECTION_H = 34, SECTION_W = 113;
 
 /** @brief Left edge of a section cell. @param i Section. @return Design X. */
 int16_t section_x(uint8_t i) { return i % 2 ? 121 : 6; }
@@ -24,6 +24,7 @@ void sections_draw(Arduino_GFX *gfx) {
 	for (uint8_t i = 0; i < TAB_COUNT; ++i) {
 		ui_button(gfx, ui_s(section_x(i)), ui_s(section_y(i)), ui_s(SECTION_W), ui_s(SECTION_H), tr_settings_tab(i), i == tab);
 	}
+	settings_help::paragraph(gfx, tr(Text::HelpHint), 208, 1);
 	ui_button(gfx, ui_s(2), ui_s(224), ui_s(236), int16_t(bottom_band_bottom() - ui_s(224)), tr(Text::Back));
 }
 

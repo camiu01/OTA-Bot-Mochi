@@ -51,8 +51,8 @@ inline int16_t ui_s(int16_t value) { return int16_t(int32_t(value) * ui_scale() 
  */
 inline uint8_t ui_text_size(uint8_t size) { return (size <= 3 && ui_scale() >= 140) ? uint8_t(size + 1) : size; }
 
-/** @brief Apply the eye color to text, icons, controls and tinted cards. @param color RGB565 eye color. */
-void ui_theme_color(uint16_t color);
+/** @brief Apply the palette. @param color Accent of icons and controls. @param text Primary ink. @param box Bright tint of cards and buttons, 0 for neutral grey. */
+void ui_theme_color(uint16_t color, uint16_t text = 0xEF5D, uint16_t box = 0);
 
 /** @brief Sanitize UTF-8 for the built-in font. @param text Source text. @return Displayable text. */
 String ui_ascii(const String &text);

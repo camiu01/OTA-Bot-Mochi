@@ -104,7 +104,7 @@ static void migration_tests() {
 	test_profile.assign(bytes, bytes + 8);
 	assert(settings_init() && settings_get().color == 3);
 	assert(decoded.route_large);
-	assert(settings_dirty() && settings_save() && test_profile[0] == 16 && test_profile.size() == SETTINGS_BYTES);
+	assert(settings_dirty() && settings_save() && test_profile[0] == 18 && test_profile.size() == SETTINGS_BYTES);
 	bytes[0] = 2; bytes[6] = 0x32; bytes[7] = 0xA5;
 	for (uint8_t i = 0; i < 7; ++i) { bytes[7] ^= bytes[i]; }
 	assert(settings_decode(bytes, sizeof(bytes), decoded) && decoded.random_faces && decoded.imu_faces && decoded.route_large);
@@ -119,7 +119,7 @@ static void migration_tests() {
 	assert(from_v4.style == 2 && from_v4.color == 3 && from_v4.mood == LOVE && !from_v4.flipped);
 	test_profile.assign(v4, v4 + SETTINGS_V4_BYTES);
 	assert(settings_init() && settings_get().style == 2 && !settings_get().flipped);
-	assert(settings_dirty() && settings_save() && test_profile[0] == 16 && test_profile.size() == SETTINGS_BYTES);
+	assert(settings_dirty() && settings_save() && test_profile[0] == 18 && test_profile.size() == SETTINGS_BYTES);
 	uint8_t v5[SETTINGS_BYTES];
 	CompanionSettings old; old.flipped = true;
 	settings_encode(old, v5);
@@ -153,7 +153,7 @@ static void mood_range_tests() {
 	CompanionSettings legacy; legacy.mood = LOVE;
 	uint8_t legacy_bytes[SETTINGS_BYTES];
 	settings_encode(legacy, legacy_bytes);
-	assert(legacy_bytes[0] == 16);
+	assert(legacy_bytes[0] == 18);
 	CompanionSettings decoded;
 	// Versions ten and eleven share seventeen bytes; ten reserves the OBD bit and scans by default.
 	CompanionSettings no_obd; no_obd.obd_scan = false;
@@ -171,7 +171,7 @@ static void mood_range_tests() {
 	assert(!settings_decode(v10, sizeof(v10), decoded));
 	no_obd.font = UiFont::DmSans;
 	uint8_t v15[SETTINGS_BYTES]; settings_encode(no_obd, v15);
-	assert(v15[0] == 16 && settings_decode(v15, sizeof(v15), decoded) && decoded.ui_color == 0);
+	assert(v15[0] == 18 && settings_decode(v15, sizeof(v15), decoded) && decoded.ui_color == 0);
 	// Retired 25-byte v14 (custom font) still decodes, with the UI color following the eyes.
 	uint8_t v14[SETTINGS_V12_BYTES]; memcpy(v14, v15, 24);
 	v14[0] = 14; v14[23] &= 3; v14[24] = 0xA5;	// v14 has no idle-dim delay bits.
@@ -182,10 +182,29 @@ static void mood_range_tests() {
 	uint8_t v15_ui[SETTINGS_BYTES]; settings_encode(themed, v15_ui);
 	CompanionSettings check;
 	assert(settings_decode(v15_ui, sizeof(v15_ui), check) && check.color == 2 && check.ui_color == 4);
-	assert(settings_ui_rgb(2, 4) == settings_color_rgb(3) && settings_ui_rgb(2, 0) == settings_color_rgb(2));
+	assert(settings_ui_rgb(check) == settings_color_rgb(3));
+	check.ui_color = 0; assert(settings_ui_rgb(check) == settings_color_rgb(2));
 	themed.lean_swap = true; settings_encode(themed, v15_ui);
 	assert(settings_decode(v15_ui, sizeof(v15_ui), check) && check.lean_swap && check.ui_color == 4);
-	themed.ui_color = 7; assert(!settings_valid(themed));
+	themed.ui_color = 8; assert(!settings_valid(themed));
+	{	// v17 adds talking and custom colors; a 26-byte v16 keeps the defaults.
+		CompanionSettings p; p.talk = 3; p.talk_car = true; p.color = 6; p.eye_hue = 200; p.eye_sat = 40; p.ui_color = 7; p.ui_hue = 0; p.ui_sat = 100;
+		uint8_t v17[SETTINGS_BYTES]; settings_encode(p, v17);
+		assert(settings_decode(v17, sizeof(v17), check) && check.talk == 3 && check.talk_car && check.eye_hue == 200 &&
+			check.eye_sat == 40 && check.ui_hue == 0 && settings_eye_rgb(check) == settings_hue_rgb(200, 40));
+		p.text_color = 7; p.text_hue = 9; p.card_color = 1; p.card_sat = 50; settings_encode(p, v17);
+		assert(settings_decode(v17, sizeof(v17), check) && check.text_color == 7 && check.text_hue == 9 && check.card_color == 1 && check.card_sat == 50);
+		v17[0] = 17; v17[30] = 0xA5;	// The 31-byte v17 has no text and box colors.
+		for (uint8_t i = 0; i < 30; ++i) { v17[30] ^= v17[i]; }
+		assert(settings_decode(v17, SETTINGS_V17_BYTES, check) && check.talk == 3 && !check.text_color && !check.card_color);
+		p.color = 2; p.ui_color = 0; settings_encode(p, v17);
+		v17[0] = 16; v17[25] = 0xA5;
+		for (uint8_t i = 0; i < 25; ++i) { v17[25] ^= v17[i]; }
+		assert(settings_decode(v17, SETTINGS_V15_BYTES, check) && check.color == 2 && check.talk == 2 && !check.talk_car);
+	}
+	assert(settings_hue_rgb(0, 100) == 0xF800 && settings_hue_rgb(99, 0) == 0xFFFF && settings_hue_rgb(255, 100) == 0xF800);
+	assert(settings_legible(0x001F) != 0x001F && settings_legible(0x07FF) == 0x07FF);
+	assert(settings_percent(5, 5, 90) == 0 && settings_percent(90, 5, 90) == 100 && settings_percent(10, 0, 30) == 33);
 	assert(decoded.font == UiFont::DmSans && !decoded.obd_scan && decoded.sound_charging);
 	uint8_t v12[SETTINGS_V10_BYTES]; memcpy(v12, v14, sizeof(v12));
 	v12[0] = 13; v12[15] = 9; v12[16] = 0xA5;
@@ -255,7 +274,11 @@ static void usb_tests() {
 	assert(settings_parse("set sound on", current).profile.sound);
 	assert(!settings_parse("set sound-ambient off", current).profile.sound_ambient);
 	assert(!settings_parse("set sound-charging off", current).profile.sound_charging);
-	assert(settings_parse("set sound-level 0", current).action == UsbAction::Invalid);
+	assert(settings_parse("set sound-level 0", current).profile.sound_level == 0);
+	assert(settings_parse("set talk often", current).profile.talk == 3 && settings_parse("set talk loud", current).action == UsbAction::Invalid);
+	assert(settings_parse("set talk-car on", current).profile.talk_car && settings_parse("set text-color cyan", current).profile.text_color == 3 &&
+		settings_parse("set box-color default", current).profile.card_color == 0 && settings_parse("set box-color mud", current).action == UsbAction::Invalid && settings_parse("set color custom", current).profile.color == COLOR_PRESETS);
+	assert(settings_parse("set eye-hue 200", current).profile.eye_hue == 200 && settings_parse("set ui-intensity 101", current).action == UsbAction::Invalid);
 	assert(settings_parse("set sound-level 31", current).action == UsbAction::Invalid);
 	assert(settings_parse("set animation playful", current).profile.animation == 2);
 	assert(settings_parse("set animation invalid", current).action == UsbAction::Invalid);
@@ -281,6 +304,7 @@ static void usb_tests() {
 	assert(settings_parse("SOUND UNPLUGGED", current).action == UsbAction::UnpluggedTest);
 	assert(settings_parse("sound unplugged extra", current).action == UsbAction::Invalid);
 	assert(settings_parse("reboot", current).action == UsbAction::Reboot);
+	assert(settings_parse("standby", current).action == UsbAction::Standby);
 	assert(settings_parse("reboot now", current).action == UsbAction::Invalid);
 	assert(settings_parse("save extra", current).action == UsbAction::Invalid);
 	assert(settings_parse(nullptr, current).action == UsbAction::Invalid);
@@ -333,8 +357,10 @@ static void menu_tests() {
 	assert(settings_menu_tap(ui_s(20), ui_s(60)) == MenuAction::Changed);
 	settings_menu_draw(&gfx);
 	assert(settings_menu_tap(20, 100) == MenuAction::Changed);
+	assert(settings_menu_tap(60, 119) == MenuAction::Changed);
 	assert(settings_get().style == 2);
 	assert(settings_menu_tap(20, 150) == MenuAction::Changed);
+	assert(settings_menu_tap(72, 118) == MenuAction::Changed && settings_menu_tap(120, 250) == MenuAction::Changed);
 	assert(settings_get().color == 1);
 	// Minimal dark: the eye color is only the accent; ink and warnings stay neutral/amber.
 	assert(UI_ACCENT == 0x6FBA && UI_TEXT == 0xEF5D && UI_WARM == 0xFD20);
@@ -342,7 +368,7 @@ static void menu_tests() {
 	assert(!settings_menu_scroll(-1));
 	assert(settings_menu_tap(210, 65) == MenuAction::Changed);
 	settings_menu_draw(&gfx);
-	settings_menu_tap(20, 155);
+	settings_menu_tap(20, 155); settings_menu_tap(180, 88);
 	assert(settings_get().dim && settings_get().dim_delay == 0);	// Second Display row: OFF -> 30 S.
 	// DISPLAY keeps brightness controls together; orientation belongs to SENSORS.
 	for (uint8_t i = 0; i < 4; ++i) { assert(settings_menu_scroll(1)); }
@@ -352,10 +378,10 @@ static void menu_tests() {
 		CompanionSettings p = settings_get(); p.dim_delay = 3; p.obd_gauge = 2;
 		uint8_t bytes[SETTINGS_BYTES]; settings_encode(p, bytes);
 		CompanionSettings back;
-		assert(bytes[0] == 16 && settings_decode(bytes, sizeof(bytes), back) && back.dim_delay == 3 && back.obd_gauge == 2);
-		bytes[0] = 15; bytes[23] = 2; bytes[25] = 0xA5;
+		assert(bytes[0] == 18 && settings_decode(bytes, sizeof(bytes), back) && back.dim_delay == 3 && back.obd_gauge == 2);
+		bytes[0] = 15; bytes[23] = 2; bytes[25] = 0xA5;	// Legacy 26-byte record.
 		for (uint8_t i = 0; i < 25; ++i) { bytes[25] ^= bytes[i]; }
-		assert(settings_decode(bytes, sizeof(bytes), back) && back.dim_delay == 1 && back.obd_gauge == 2);
+		assert(settings_decode(bytes, SETTINGS_V15_BYTES, back) && back.dim_delay == 1 && back.obd_gauge == 2);
 		assert(settings_dim_seconds(0) == 30 && settings_dim_seconds(3) == 300 && settings_dim_seconds(9) == 60);
 	}
 	assert(settings_menu_tap(210, 65) == MenuAction::Changed);
@@ -420,8 +446,7 @@ static void menu_tests() {
 	for (uint8_t i = 0; i < 5; ++i) { assert(settings_menu_scroll(1)); }
 	assert(!settings_menu_scroll(1));
 	settings_menu_draw(&gfx);
-	assert(settings_menu_tap(20, 158) == MenuAction::Changed && settings_get().obd_slot4 == 5);
-	settings_menu_tap(20, 158);
+	assert(settings_menu_tap(20, 158) == MenuAction::Changed && settings_menu_tap(180, 88) == MenuAction::Changed && settings_get().obd_slot4 == 5);
 	// LEAN AXIS is the last CAR row.
 	assert(settings_menu_tap(20, 202) == MenuAction::Changed && settings_get().lean_swap);
 	settings_menu_tap(20, 202);
@@ -430,7 +455,7 @@ static void menu_tests() {
 	settings_menu_tap(30, 65);
 	settings_menu_tap(20, 100);
 	assert(settings_get().sound);
-	assert(settings_menu_scroll(1));
+	for (uint8_t i = 0; i < 3; ++i) { assert(settings_menu_scroll(1)); }
 	settings_menu_tap(20, 202);
 	settings_menu_tap(20, 100);
 	assert(!settings_get().sound_faces);
@@ -441,14 +466,14 @@ static void menu_tests() {
 	settings_menu_draw(&gfx);
 	assert(settings_menu_tap(160, 240) == MenuAction::Changed);
 	settings_menu_draw(&gfx);
-	assert(settings_menu_scroll(1) && settings_menu_scroll(1));
+	for (uint8_t i = 0; i < 4; ++i) { assert(settings_menu_scroll(1)); }
 	assert(!settings_menu_scroll(1));
 	settings_menu_draw(&gfx);
 	assert(std::find(gfx.text.begin(), gfx.text.end(), "PROVA SUONI") != gfx.text.end());
 	unsigned int writes = test_flash_writes;
 	assert(settings_menu_tap(20, 200) == MenuAction::Changed);
 	assert(test_flash_writes == writes);
-	assert(settings_menu_scroll(-1) && settings_menu_scroll(-1));
+	for (uint8_t i = 0; i < 4; ++i) { assert(settings_menu_scroll(-1)); }
 	if (settings_revertible()) { settings_menu_tap(20, 240); }	// Save first: with changes the right button is UNDO.
 	assert(settings_menu_tap(160, 240) == MenuAction::Exit);
 	settings_menu_tap(239, 52);
@@ -457,8 +482,9 @@ static void menu_tests() {
 	assert(!settings_menu_scroll(-1));
 	uint8_t style = settings_get().style;
 	assert(settings_menu_tap(239, 131) == MenuAction::Changed);
+	assert(settings_menu_tap(style % 2 ? 60 : 180, style % 2 ? 119 : 88) == MenuAction::Changed);
 	assert(settings_get().style == (style + 1) % EYE_STYLE_COUNT);
-	assert(settings_menu_tap(0, 132) == MenuAction::Changed);
+	assert(settings_menu_tap(0, 132) == MenuAction::Changed && settings_menu_tap(120, 250) == MenuAction::Changed);
 	// The LOOK tab's Mood row opens the expression grid instead of cycling five moods.
 	assert(settings_menu_tap(239, 221) == MenuAction::Changed);
 	assert(settings_menu_grid_open());
@@ -507,8 +533,7 @@ static void menu_tests() {
 	assert(settings_menu_tap(71, 52) == MenuAction::Changed);
 	assert(settings_menu_tap(168, 89) == MenuAction::Changed);
 	// LOOK has four rows (with UI COLOR): one scroll step, then it stops.
-	assert(settings_menu_scroll(1) && !settings_menu_scroll(1));
-	assert(settings_menu_scroll(-1) && !settings_menu_scroll(-1));
+	for (int8_t way : {1, -1}) { for (uint8_t i = 0; i < 3; ++i) { assert(settings_menu_scroll(way)); } assert(!settings_menu_scroll(way)); }
 	settings_defaults();
 	settings_apply();
 	assert(UI_TEXT == 0xEF5D && UI_ACCENT == 0xFFFF);

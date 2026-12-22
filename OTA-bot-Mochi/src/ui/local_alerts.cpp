@@ -8,6 +8,7 @@
 #include "i18n.h"
 #include "../power/backlight.h"
 #include "../power/battery.h"
+#include "../power/standby.h"
 #include "../power/charging.h"
 #include "../sound/sound.h"
 #include "../settings/settings.h"
@@ -40,7 +41,7 @@ void poll(uint32_t now, bool clock_ok, uint8_t hour, uint8_t minute, int16_t day
 	backlight_cap(value.doze.asleep && Doze::BRIGHTNESS < cap ? Doze::BRIGHTNESS : cap);
 	if (value.release.update(release_check::state())) { post(Text::UpdateTitle, Text::UpdateHint, now); }
 	if (value.alarm.save_due(now)) { alarm_set(value.alarm.minute); }
-	if (value.alarm.update(clock_ok, hour, minute, day)) { post(Text::AlarmTitle, Text::AlarmHint, now); }
+	if (value.alarm.update(clock_ok, hour, minute, day)) { standby().wake(); post(Text::AlarmTitle, Text::AlarmHint, now); }
 	if (value.sit.update(now, activity)) { post(Text::SitTitle, Text::SitHint, now); }
 	value.stats.update(now, clock_ok ? day : -1, ui_page_events().notifications, activity);
 }

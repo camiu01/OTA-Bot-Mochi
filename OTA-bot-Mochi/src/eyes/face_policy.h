@@ -123,6 +123,8 @@ public:
 	}
 	/** @brief Distinguish an automatic reaction from base/manual restoration. @return Automatic reaction. */
 	bool automatic() const { return active && !manual; }
+	/** @brief Distinguish a reaction to movement from a spontaneous change. @return Movement reaction. */
+	bool moved() const { return active && motion; }
 	/** @brief A due handoff must not be postponed forever by newly started idle gestures. */
 	bool waiting(uint32_t now) const {
 		return active ? (!manual && !motion && uint32_t(now - started) >= duration) :

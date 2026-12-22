@@ -108,12 +108,14 @@ private:
 		_mounted = true;
 		return true;
 	}
-	/** @brief Pick one of an expression's clips: `<face>.wav`, `<face>-02.wav` and on, up to the first gap. @param face Static expression name. @param seed Random variant 0..19. @return Supported WAV ready. */
-	bool open_expression(const char *face, uint8_t seed) {
-		char name[40], path[64];
+	/** @brief Pick one of an expression's clips: its own folder first, then the older flat names. @param face Static expression name. @param seed Random variant 0..19. @return Supported WAV ready. */
+	bool open_expression(const char *face, uint8_t seed) { return open_expression(face, seed, true) || open_expression(face, seed, false); }
+	/** @brief Try one layout, counting clips up to the first gap. @param face Static expression name. @param seed Random variant. @param folder `<face>/01.wav` instead of `<face>.wav`, `<face>-02.wav`. @return Supported WAV ready. */
+	bool open_expression(const char *face, uint8_t seed, bool folder) {
+		char name[48], path[72];
 		uint8_t count = 0;
 		for (; count < SOUND_FACE_VARIANTS; ++count) {
-			expression_name(name, sizeof(name), face, count);
+			expression_name(name, sizeof(name), face, count, folder);
 			snprintf(path, sizeof(path), "/otabot/sounds/%s.wav", name);
 			File probe = SD_MMC.open(path, "r");
 			if (!probe) { break; }
@@ -123,20 +125,21 @@ private:
 		uint8_t pick = seed % count;
 		if (count > 1 && face == _last_face && pick == _last_pick) { pick = (pick + 1) % count; }	// Never the same clip twice in a row.
 		_last_face = face; _last_pick = pick;
-		expression_name(name, sizeof(name), face, pick);
+		expression_name(name, sizeof(name), face, pick, folder);
 		if (open_file(name)) { return true; }
-		expression_name(name, sizeof(name), face, 0);
+		expression_name(name, sizeof(name), face, 0, folder);
 		return pick && open_file(name);
 	}
-	/** @brief Format a clip basename. @param out Buffer. @param size Buffer size. @param face Expression name. @param index Clip index; 0 has no number. */
-	static void expression_name(char *out, size_t size, const char *face, uint8_t index) {
-		if (index) { snprintf(out, size, "faces/%s-%02u", face, unsigned(index + 1)); }
+	/** @brief Format a clip basename. @param out Buffer. @param size Buffer size. @param face Expression name. @param index Clip index; 0 has no number in the flat layout. @param folder One folder per face. */
+	static void expression_name(char *out, size_t size, const char *face, uint8_t index, bool folder) {
+		if (folder) { snprintf(out, size, "faces/%s/%02u", face, unsigned(index + 1)); }
+		else if (index) { snprintf(out, size, "faces/%s-%02u", face, unsigned(index + 1)); }
 		else { snprintf(out, size, "faces/%s", face); }
 	}
 	/** @brief Validate a fixed basename without exposing arbitrary file paths. @param name Known cue name. @return Supported WAV ready. */
 	bool open_file(const char *name) {
 		stop();
-		char path[64];
+		char path[72];
 		snprintf(path, sizeof(path), "/otabot/sounds/%s.wav", name);
 		_file = SD_MMC.open(path, FILE_READ);
 		if (!_file || !wav_open(_file, _info)) { stop(); return false; }

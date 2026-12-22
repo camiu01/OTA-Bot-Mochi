@@ -2,7 +2,7 @@
 
 [← README](../README.md) · [Docs index](README.md)
 
-Open **Settings → SYSTEM → Wi-Fi settings** (sixth row, after Phone mode and Firmware update), or the face library's
+Open **Settings → SYSTEM → Set from phone** (after Firmware update), or the face library's
 **Wi-Fi** button. When connected to a saved network, scan the display's web QR
 while your phone is on the same network. Otherwise join OTA bot's displayed
 configuration network and open `http://192.168.4.1`.
@@ -18,7 +18,10 @@ the eye or interface color as soon as it is picked. A sticky bar holds a search
 field that filters settings by name, one chip per section (with the number of
 unsaved changes) and a five-minute session countdown. Sections are cards with
 two columns on wide screens. Switches replace checkboxes, numbers use sliders
-with their value and unit, and the eye and interface colors have swatches.
+with their value and unit, and the eye, menu, text and box colors have swatches.
+The **Custom** choice of each color uses its hue and intensity sliders
+(`eye_hue`/`eye_sat` and the matching interface, text and box fields). Brightness
+and volume read 0–100% as on the display; the API keeps the stored raw levels.
 Each changed setting gets a dot and a **Reset** button back to its saved value.
 Device status shows battery (bar, charge state, drain and the last four hours),
 firmware and release, today's alerts and alarm, and errors as cards, translated
@@ -52,7 +55,7 @@ Auto-rotation remains session-only, as on the display; IMU calibration uses its
 existing independent save. Display rotation follows the new preference after
 leaving maintenance mode.
 
-Phone mode is saved with display preferences and takes effect only after a
+Phone type is saved with display preferences and takes effect only after a
 manual restart. ANCS supplies iPhone notifications; Chronos runs in Android mode.
 
 Network settings have a separate **Save network, time and weather** button,

@@ -18,6 +18,7 @@
 #include "../OTA-bot-Mochi/src/eyes/eyes_api.h"
 #include "../OTA-bot-Mochi/src/play/drive_meter.h"
 #include "../OTA-bot-Mochi/src/ui/quick_panel.h"
+#include "../OTA-bot-Mochi/src/settings/quick_page.h"
 #include <assert.h>
 #include <algorithm>
 #include <iostream>
@@ -511,28 +512,47 @@ static void usage_tests() {
 }
 
 /** @brief Run native regression checks. @return Zero on success. */
-/** @brief Quick panel toggles stay in RAM, pages close it, holds swap and persist tiles, shading halves pixels. */
+/** @brief Quick panel toggles stay in RAM, pages close it, the Settings page swaps and persists tiles, shading halves pixels. */
 static void quick_panel_tests(Arduino_GFX &gfx) {
 	using namespace quick_panel;
 	test_nvs["mochi-quick/slots"] = {0, 0, 1, 2, 3, 4, 5, 6};	// Duplicate: defaults stay.
 	load();
-	assert(state().slot[0] == Item::Brightness && state().slot[4] == Item::Volume && state().slot[7] == Item::Desk);
+	assert(state().slot[0] == Item::Brightness && state().slot[4] == Item::Volume && state().slot[7] == Item::Standby);
 	const CompanionSettings before = settings_get();
 	const unsigned writes = test_flash_writes;
 	state().open = true;
 	int16_t x, y; tile(1, x, y);	// NIGHT toggles in RAM and keeps the panel open.
 	assert(tap(x + 4, y + 4) == UiPage::Eyes && settings_get().night != before.night && state().open);
 	assert(test_flash_writes == writes && settings_dirty());
-	tile(0, x, y); tap(x + 4, y + 4);
-	assert(settings_get().brightness > before.brightness || settings_get().brightness == 5);
-	for (uint8_t expected : {15, 20, 25, 30, 5, 10}) {	// VOLUME steps from the default 10% and wraps.
-		tile(4, x, y); assert(tap(x + 4, y + 4) == UiPage::Eyes && settings_get().sound_level == expected && state().open);
+	for (uint8_t slot : {0, 4}) {	// BRIGHTNESS and VOLUME open the slider and keep the panel under it.
+		tile(slot, x, y); assert(tap(x + 4, y + 4) == UiPage::Eyes && value_editor::open() && state().open);
+		assert(value_editor::tap(ui_s(219), ui_s(150)));
+		assert(slot ? settings_get().sound_level == VOLUME_MAX : settings_get().brightness == 90);
+		value_editor::close(); assert(!value_editor::open());
 	}
-	assert(value(Item::Volume) == "10%");
+	assert(value(Item::Volume) == "100%" && value(Item::Brightness) == "100%");
+	tile(7, x, y);	// STANDBY closes the panel; the waking touch is swallowed until released.
+	assert(tap(x + 4, y + 4) == UiPage::Eyes && standby().active && !state().open);
+	Standby nap; nap.enter(1000);
+	assert(nap.blocks(1100, true) && nap.active);	// Still the entering finger.
+	assert(nap.blocks(1500, false) && nap.active && nap.blocks(1600, true) && !nap.active);
+	assert(nap.blocks(1900, true) && nap.blocks(2200, false) && !nap.blocks(2300, false));
+	standby().wake(); state().open = true;
 	tile(5, x, y);	// TIMER opens its page and closes the panel.
 	assert(tap(x + 4, y + 4) == UiPage::Timer && !state().open);
 	assert(tap(ui_s(120), ui_s(250)) == UiPage::Eyes && slot_at(ui_s(116), ui_s(60)) == -1);
-	assert(hold(x + 4, y + 4) && state().slot[5] == Item::Weather);	// Next shortcut not already shown.
+	tile(2, x, y);	// DIM has five choices, so it opens the list.
+	assert(tap(x + 4, y + 4) == UiPage::Eyes && value_editor::list()); value_editor::close();
+	quick_page::begin(); quick_page::draw(&gfx);
+	assert(!quick_page::scroll(1) && quick_page::tap(ui_s(180), ui_s(156)));	// Sixth tile, then WEATHER.
+	quick_page::draw(&gfx);
+	assert(quick_page::scroll(1) && quick_page::scroll(-1) && quick_page::state().first == 0);
+	assert(quick_page::tap(ui_s(180), ui_s(193)) && state().slot[5] == Item::Weather && quick_page::state().open);
+	assert(quick_page::tap(ui_s(60), ui_s(88)) && quick_page::tap(ui_s(180), ui_s(193)));	// Already shown: swap places.
+	assert(state().slot[0] == Item::Weather && state().slot[5] == Item::Brightness);
+	assert(quick_page::tap(ui_s(60), ui_s(88)) && quick_page::tap(ui_s(120), ui_s(250)) && quick_page::state().open);	// Back leaves the list first.
+	quick_page::assign(0, Item::Brightness);
+	assert(quick_page::tap(ui_s(120), ui_s(250)) && !quick_page::state().open);
 	assert(test_nvs["mochi-quick/slots"][5] == uint8_t(Item::Weather));
 	state().loaded = false; state().slot[4] = Item::Timer; load();
 	assert(state().slot[5] == Item::Weather);
