@@ -15,10 +15,12 @@ State: native tests and local PlatformIO builds only. Nothing below has been che
 
 - [ ] **Sliders, lists and color pickers** — Needs hardware: drag, tap and − / + on both boards; scrolling lists; previews of eyes, gauge, text and boxes; readability of custom text and box colors.
 - [ ] **Quick panel page** — Needs hardware: choose tiles in Settings → DISPLAY and confirm the layout after a restart.
-- [ ] **Standby** — Needs hardware: black screen and silence, wake by touch, BOOT, alarm, finished timer and call; measure the current drawn in standby.
+- [ ] **Standby** — Needs hardware: black screen and silence, PWR click in and out (and a 4 s hold still powering off), wake by touch, BOOT, alarm, finished timer and call; measure the current drawn in standby.
 - [ ] **Spontaneous talk** — Needs hardware: the 1–5 minute interval, the car switch and SD clips by ear.
 
 ## Drive dashboard and OBD
+
+- [ ] **Custom Drive home** — Needs hardware: OBD dongle and sensors together, warnings with a real sender, microSD recording together with sounds, readability while driving, and the LCD board.
 
 State (added 2026-11-18): native suite and `git diff --check` passed; PlatformIO `esp32s3-amoled`
 compiled (flash 40.9%) and was installed on AMOLED V2 over USB on 2026-11-18.
@@ -220,8 +222,8 @@ longer an open device issue.
   detection is implemented, with hardware checks pending.
 - [ ] **Power consumption and runtime** — Needs hardware: measure power consumption and battery runtime.
 - [ ] **Idle and Wi-Fi savings** — Needs hardware: measure the current saved by 10 fps while idle-dimmed and by the Wi-Fi reconnect backoff away from home; only native policy tests exist.
-- [ ] **Lower CPU clock** — Needs hardware: try 160 MHz (or 80 MHz while dimmed) for frame time, BLE stability and current; the firmware still runs at 240 MHz.
-- [ ] **LCD partial flush** — the LCD OLD sends the whole 240x280 frame every Eyes frame; without PSRAM there is no room for the AMOLED's previous-frame copy, so a cheaper dirty-band tracker would be needed.
+- [ ] **CPU clock and idle savings** — Needs hardware: measure current, frame time, BLE and Wi-Fi stability at 160 MHz (idle-dimmed, power saver) and 80 MHz (standby), clock changes while sound or OBD is active, and the first sound after the AMOLED audio task has slept.
+- [ ] **Changed-row present and LCD panel sleep** — Needs hardware: check both panels for stale or torn rows (eyes, page slide, alert ring, return from OTA/SD screens), and that the LCD wakes from standby every time by touch, BOOT, call and timer.
 - [ ] **Low-battery alert and power saver** — Needs hardware: on AMOLED V2, confirm the alert at 15 %, the 20 % brightness cap and 20 fps, and that charging ends the saver.
 - [ ] **First-boot guide on hardware** — Needs hardware: erase the saved profile and check the guide on LCD OLD and AMOLED V2: button geometry, Italian label widths, the color swatch taps and the restart after choosing iPhone.
 - [ ] **BIG CLOCK alarm row and header estimate** — Needs hardware: check the alarm row fits above the page dots on both panels, the 3-second delayed save, and legibility of the alternating `~3H2` header label.

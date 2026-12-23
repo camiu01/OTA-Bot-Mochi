@@ -96,8 +96,8 @@ void automatic(uint32_t now) {
 		(!weather_tried || uint32_t(now - weather_at) >= (strcmp(weather_status, "ready") == 0 ? 900000u : 300000u))) {
 		network_weather_now(now);
 	}
-	auto status = release_check::state().status;
-	bool checked = status == release_check::Status::Current || status == release_check::Status::Available;
+	const auto release = release_check::state().status;
+	const bool checked = release == release_check::Status::Current || release == release_check::Status::Available;
 	if (config.weather && !ntp_sync_busy() && !worker_busy && (release_check::state().requested ||
 		!release_tried || uint32_t(now - release_at) >= (checked ? 86400000u : 3600000u))) {
 		if (network_release_now(now) != 429) { release_check::state().requested = false; }

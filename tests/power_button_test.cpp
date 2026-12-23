@@ -73,6 +73,22 @@ static void hold_tests() {
 	assert(!p.update(false, 4050) && p.update(false, 4080));
 }
 
+/** @brief One click per short release; never for the boot press, a bounce or a longer hold. */
+static void click_tests() {
+	PowerButtonHold p;
+	const auto press = [&p](uint32_t down, uint32_t up) {
+		(void)p.update(true, down); (void)p.update(true, down + 30);
+		(void)p.update(false, up); (void)p.update(false, up + 30);
+		return p.click();
+	};
+	p.begin(true, 0);
+	assert(!p.update(false, 100) && !p.update(false, 130) && !p.click());
+	assert(press(1000, 1200) && !p.click());
+	assert(!p.update(true, 2000) && !p.update(false, 2010) && !p.update(false, 2050) && !p.click());
+	assert(!press(3000, 4500) && !press(6000, 11000));
+	assert(press(UINT32_MAX - 100, 100));
+}
+
 #if defined(OTABOT_BOARD_AMOLED_18)
 /** @brief Preserve PMU power/charging settings and fail closed on I2C errors. */
 static void board_tests() {
@@ -136,6 +152,13 @@ static void preview_tests() {
 	assert(!power_button_init() && !power_button_preview(140));
 	wire.fail_write_register = -1;
 	assert(power_button_init());
+	const auto key = [&registers](uint8_t events, uint32_t now) { registers[0x49] = events; return power_button_preview(now); };
+	assert(!key(0x03, 5000) && !power_button_click());	// Latched before the first poll: not a click.
+	assert(!key(0x02, 5040) && !power_button_click());
+	assert(!key(0x01, 5200) && power_button_click() && !power_button_click());
+	assert(!key(0x03, 5240) && power_button_click());	// Both edges in one poll.
+	assert(!key(0x02, 5280) && key(0x04, 6260) && !key(0x01, 6400) && !power_button_click());	// A cancelled hold.
+	assert(!key(0x03, 9000) && !power_button_click());	// Pressed while an update screen owned the loop.
 }
 #else
 /** @brief Keep power latched, use original PWR pin, and reject wake configuration errors. */
@@ -149,7 +172,11 @@ static void board_tests() {
 	assert(!power_button_prepare_sleep() && test_gpio_wake_pin == -1);
 	assert(!power_button_poll(100) && !power_button_poll(130));
 	test_gpio_levels[SYS_OUT] = HIGH;
-	assert(!power_button_poll(4100) && power_button_poll(4130));
+	assert(!power_button_poll(4100) && power_button_poll(4130) && !power_button_click());
+	test_gpio_levels[SYS_OUT] = LOW;
+	assert(!power_button_poll(5000) && !power_button_poll(5030));
+	test_gpio_levels[SYS_OUT] = HIGH;
+	assert(!power_button_poll(5200) && !power_button_poll(5230) && power_button_click() && !power_button_click());
 	test_gpio_wake_error = 1;
 	assert(!power_button_prepare_sleep() && test_gpio_levels[SYS_EN] == HIGH);
 	test_gpio_wake_error = 0; test_sleep_enable_error = 1;
@@ -165,6 +192,7 @@ static void board_tests() {
 /** @brief Run register, GPIO and deterministic policy checks. */
 int main() {
 	hold_tests();
+	click_tests();
 	boot_button_tests();
 	board_tests();
 #if defined(OTABOT_BOARD_AMOLED_18)

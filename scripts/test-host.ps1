@@ -83,7 +83,7 @@ try {
 	Invoke-HostTest 'ota-boot' $boot @('-I', "$root\tests\stubs\ota", '-DCONFIG_APP_ROLLBACK_ENABLE=1', '-DCONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=1')
 	Invoke-HostTest 'ota-boot-disabled' $boot @('-I', "$root\tests\stubs\ota")
 	Invoke-HostTest 'ams' @("$root\tests\ams_test.cpp", "$root\OTA-bot-Mochi\src\ancs\ams_service.cpp", "$root\OTA-bot-Mochi\src\ui\ui_state.cpp") @('-I', "$root\tests\stubs\media")
-	Invoke-HostTest 'sd-audio' @("$root\tests\sd_audio_test.cpp") @('-DOTABOT_BOARD_AMOLED_18')
+	Invoke-HostTest 'sd-audio' @("$root\tests\sd_audio_test.cpp", "$root\OTA-bot-Mochi\src\vehicle\drive_log.cpp") @('-DOTABOT_BOARD_AMOLED_18', '-idirafter', "$root\tests\stubs\diagnostics")
 	$sdUpdate = @("$root\tests\sd_update_test.cpp", "$root\OTA-bot-Mochi\src\update\sd_update.cpp")
 	Invoke-HostTest 'sd-update-lcd' $sdUpdate @('-I', "$root\tests\stubs\ota")
 	Invoke-HostTest 'sd-update-amoled' $sdUpdate @('-I', "$root\tests\stubs\ota", '-DOTABOT_BOARD_AMOLED_18')

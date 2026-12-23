@@ -57,6 +57,8 @@ static const Entry entries[] = {
 	{Text::CallsAlerts, "Sound for phone calls and alerts.", "Suono per chiamate e avvisi."},
 	{Text::Ambient, "Short chirps now and then, without words.", "Brevi versi ogni tanto, senza parole."},
 	{Text::Charging, "Sound when you plug or unplug the cable.", "Suono quando attacchi o stacchi il cavo."},
+	{Text::DashPage, "Choose what the Drive home shows: motion, engine, sensors or phone.", "Scegli cosa mostra il Cruscotto: movimento, motore, sensori o telefono."},
+	{Text::RecordLabel, "Saves values once a second while Drive is on screen. ALL adds every sensor.", "Salva i valori ogni secondo con il Cruscotto aperto. TUTTO aggiunge ogni sensore."},
 	{Text::ObdScan, "Looks for the car's Bluetooth OBD adapter on Drive pages.", "Cerca l'adattatore OBD Bluetooth nelle pagine Cruscotto."},
 	{Text::ObdGauge, "How engine revs are drawn.", "Come vengono mostrati i giri motore."},
 	{Text::ObdRpmMax, "Highest value on the rev gauge.", "Il massimo del contagiri."},
@@ -85,8 +87,9 @@ inline const char *find(const char *label) {
 }
 /** @brief Centered wrapped sentence. @param gfx Canvas. @param sentence ASCII text, may be null. @param y Design top. @param most Line limit. @param color Ink. */
 inline void paragraph(Arduino_GFX *gfx, const char *sentence, int16_t y, uint8_t most, uint16_t color = UI_MUTED) {
-	const uint8_t columns = uint8_t(ui_s(200) / (6 * ui_text_size(1)));
-	const TextLines lines = wrap_text(sentence, columns > 34 ? 34 : columns, ui_s(200));
+	const int16_t room = LCD_WIDTH - ui_s(48);	// What ui_center() can show without cutting a line.
+	const uint8_t columns = uint8_t(room / (6 * ui_text_size(1)));
+	const TextLines lines = wrap_text(sentence, columns > 34 ? 34 : columns, room);
 	for (uint8_t i = 0; i < lines.count && i < most; ++i) { ui_center(gfx, lines.line[i], int16_t(y + i * 14), 1, color); }
 }
 }

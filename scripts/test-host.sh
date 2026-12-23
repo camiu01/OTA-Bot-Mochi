@@ -78,7 +78,7 @@ boot=("$root/tests/ota_boot_test.cpp" "$root/OTA-bot-Mochi/src/update/ota_boot.c
 build_test ota-boot -I "$root/tests/stubs/ota" -DCONFIG_APP_ROLLBACK_ENABLE=1 -DCONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=1 "${boot[@]}"
 build_test ota-boot-disabled -I "$root/tests/stubs/ota" "${boot[@]}"
 build_test ams -I "$root/tests/stubs/media" "$root/tests/ams_test.cpp" "$root/OTA-bot-Mochi/src/ancs/ams_service.cpp" "$root/OTA-bot-Mochi/src/ui/ui_state.cpp"
-build_test sd-audio -DOTABOT_BOARD_AMOLED_18 "$root/tests/sd_audio_test.cpp"
+build_test sd-audio -DOTABOT_BOARD_AMOLED_18 -idirafter "$root/tests/stubs/diagnostics" "$root/tests/sd_audio_test.cpp" "$root/OTA-bot-Mochi/src/vehicle/drive_log.cpp"
 sd_update=("$root/tests/sd_update_test.cpp" "$root/OTA-bot-Mochi/src/update/sd_update.cpp")
 build_test sd-update-lcd -I "$root/tests/stubs/ota" "${sd_update[@]}"
 build_test sd-update-amoled -I "$root/tests/stubs/ota" -DOTABOT_BOARD_AMOLED_18 "${sd_update[@]}"

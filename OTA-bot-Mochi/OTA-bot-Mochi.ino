@@ -37,6 +37,7 @@
 #include "src/ui/startup.h"
 #include "src/ui/boot_button.h"
 #include "src/power/standby.h"
+#include "src/power/cpu_speed.h"
 #include "src/play/drive_meter.h"
 #include "src/power/backlight.h"
 #include "src/power/battery.h"
@@ -46,6 +47,8 @@
 #include "src/settings/settings.h"
 #include "src/ui/quick_panel.h"
 #include "src/settings/quick_page.h"
+#include "src/settings/dash_page.h"
+#include "src/vehicle/drive_log.h"
 #include "src/settings/calibration_page.h"
 #include "src/settings/settings_menu.h"
 #include "src/settings/usb_commands.h"
@@ -217,38 +220,20 @@ void apply_display_brightness(uint8_t percent) {
 }
 #endif
 
-/**
- * @brief Send the canvas to the panel. On the AMOLED only the band of rows that differs from
- * the last presented frame is sent, using a PSRAM copy; without that copy the whole canvas goes.
- */
+/** @brief Send to the panel only the band of canvas rows that changed since the last call. */
 void present_frame() {
-#if OTABOT_DISPLAY_CO5300
-	static uint16_t *shown = nullptr;
-	static bool primed = false;
+	static uint32_t shown[LCD_HEIGHT] = {};
 	uint16_t *pixels = gfx->getFramebuffer();
-	if (!shown && pixels) {
-		shown = static_cast<uint16_t *>(psram_alloc(size_t(LCD_WIDTH) * LCD_HEIGHT * sizeof(uint16_t)));
+	if (!pixels) { return; }
+	dirty_rows::Band band = dirty_rows::take(pixels, shown, LCD_WIDTH, LCD_HEIGHT);
+	if (dirty_rows::stale()) { band.top = 0; band.bottom = LCD_HEIGHT; dirty_rows::stale() = false; }
+	if (band.empty()) { return; }
+	display->draw16bitRGBBitmap(0, band.top, pixels + int32_t(band.top) * LCD_WIDTH, LCD_WIDTH, band.bottom - band.top);
 #if OTABOT_RUNTIME_DIAGNOSTICS
-		Serial.printf("diag present_copy=%s\n", shown ? "psram" : "none");
+	static uint32_t frames = 0, rows = 0;
+	rows += uint32_t(band.bottom - band.top);
+	if (++frames == 300) { Serial.printf("diag present_rows_avg=%lu of %d\n", (unsigned long)(rows / frames), LCD_HEIGHT); frames = rows = 0; }
 #endif
-	}
-	if (shown && pixels) {
-		dirty_rows::Band band;
-		if (primed && !dirty_rows::stale()) { band = dirty_rows::find(pixels, shown, LCD_WIDTH, LCD_HEIGHT); } else { band.bottom = LCD_HEIGHT; }
-		if (band.empty()) { return; }
-		display->draw16bitRGBBitmap(0, band.top, pixels + int32_t(band.top) * LCD_WIDTH, LCD_WIDTH, band.bottom - band.top);
-		dirty_rows::keep(pixels, shown, LCD_WIDTH, band);
-#if OTABOT_RUNTIME_DIAGNOSTICS
-		static uint32_t frames = 0, rows = 0;
-		rows += uint32_t(band.bottom - band.top);
-		if (++frames == 300) { Serial.printf("diag present_rows_avg=%lu of %d\n", (unsigned long)(rows / frames), LCD_HEIGHT); frames = rows = 0; }
-#endif
-		primed = true;
-		dirty_rows::stale() = false;
-		return;
-	}
-#endif
-	gfx->flush();
 }
 
 /** @brief Initialize the buffered canvas; never draw after an allocation failure. */
@@ -287,7 +272,7 @@ void switch_screen(UiPage page, uint32_t now, int8_t direction) {
 	} else { page_slide.reset(); }
 	current_screen = page;
 	if (value_editor::open()) { value_editor::close(); }
-	quick_page::state().open = false; calibration_page::close();
+	quick_page::state().open = false; dash_page::close(); calibration_page::close();
 	if (page != UiPage::Eyes) { quick_panel::state().open = false; }
 	gfx->fillScreen(UI_BG);
 	screens_invalidate();
@@ -527,11 +512,17 @@ bool standby_poll(uint32_t now) {
 		switch_screen(UiPage::Eyes, now); page_slide.reset();
 		present_frame();	// Black pixels first: an AMOLED then draws almost nothing.
 	} else {
+#if OTABOT_DISPLAY_ST7789
+		display->displayOn();	// Waits 120 ms for the controller; its memory is kept.
+#endif
 		last_input = now; backlight_activity(now);
 		switch_screen(current_screen, now); page_slide.reset();
 		eyes_life_wake(now);
 	}
 	backlight_standby(dark);
+#if OTABOT_DISPLAY_ST7789
+	if (dark) { display->displayOff(); }	// Backlight first, so the panel sleeps unseen.
+#endif
 	return dark;
 }
 
@@ -556,6 +547,7 @@ void setup() {
 	bool ble_ready = false;
 	if (ios_mode_boot) { ble_ready = ancs_begin(); }
 	else { init_chronos(); ble_ready = watch.isRunning(); }
+	if (!drive_log_begin()) { Serial.println("Drive log unavailable"); }
 	if (ble_ready && !obd_begin()) { Serial.println("OBD worker unavailable"); }
 	ntp_sync_bind([](const tm &t) {
 		watch.setTime(t.tm_sec, t.tm_min, t.tm_hour, t.tm_mday, t.tm_mon + 1, t.tm_year + 1900);
@@ -606,8 +598,31 @@ void flush_ui(uint16_t *pixels, const notification_glow::Frame &alert) {
 	present_frame();
 }
 
+/** @brief Match the CPU clock to the work, once per change. @param now Timestamp. */
+void apply_cpu_speed(uint32_t now) {
+	static uint32_t applied = 0;
+	CpuLoad load;
+	load.updating = ota_status().active || sd_update_status().active;
+	load.standby = standby().active;
+	load.dimmed = backlight_dimmed(now);
+	load.saver = local_alerts::state().battery.saver;
+	const uint32_t wanted = cpu_speed_mhz(load);
+	if (wanted == applied) { return; }
+	applied = wanted;	// A refused change is not retried on every pass.
+	if (!setCpuFrequencyMhz(wanted)) { Serial.println("CPU clock change refused"); }
+}
+
+/** @brief A short PWR click enters or leaves standby; holding it still powers off. @param now Timestamp. */
+void handle_power_click(uint32_t now) {
+	if (!power_button_click()) { return; }
+	if (standby().active) { standby().wake(); return; }
+	if (starting || shutting_down || setup_wizard::state().active || screens_calling()) { return; }
+	standby().enter(now);
+}
+
 /** @brief Service BLE, battery telemetry and touch, observe OTA boot health, and render complete changed frames. */
 void loop() {
+	apply_cpu_speed(millis());
 	ota_boot_poll(millis(), boot_ready && screen_ready);
 	link_poll(millis(), !sd_update_status().active && !ota_status().active);
 	network_poll(millis(), !sd_update_status().active && (!ota_status().active || ota_status().faces));
@@ -654,6 +669,7 @@ void loop() {
 #if OTABOT_RUNTIME_DIAGNOSTICS
 	runtime_diagnostics::poll(now);
 #endif
+	handle_power_click(now);
 	handle_touch(now);
 	if (ota_status().active || sd_update_status().active) { return; }
 	eyes_imu_poll(now);
@@ -688,7 +704,12 @@ void loop() {
 	if (asleep) { delay(20); return; }	// Touch, phone and timers are still polled 50 times a second.
 	// The power saver slows frames to 20 fps; an idle-dimmed screen needs only 10 fps.
 	const uint32_t interval = backlight_dimmed(now) ? 100u : (local_alerts::state().battery.saver ? 50u : FRAME_INTERVAL_MS);
-	if ((uint32_t)(now - last_frame_ms) < interval) { return; }
+	const uint32_t elapsed = uint32_t(now - last_frame_ms);
+	if (elapsed < interval) {
+		// Touch is read every 10 ms at most: let the CPU idle between polls, unless notes are being timed.
+		if (interval - elapsed > 4 && !sound_busy()) { delay(4); }
+		return;
+	}
 	last_frame_ms = now;
 	if (shutting_down) {
 		if (!shutdown_animation.draw(gfx, now, UI_TEXT)) { gfx->fillScreen(UI_BG); }

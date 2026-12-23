@@ -7,6 +7,7 @@
 #include "../OTA-bot-Mochi/src/ui/music_view.h"
 #include "../OTA-bot-Mochi/src/settings/settings.h"
 #include "sensors_page_checks.h"
+#include "dash_checks.h"
 #include <cassert>
 #include <string>
 
@@ -74,6 +75,7 @@ inline void music_panel_checks(Arduino_GFX &gfx, ChronosESP32 &watch) {
 		assert(screens_draw(&gfx, watch, tool, 30000000 + i * 1000));
 	}
 	sensors_page_checks(gfx, watch);
+	dash_checks(gfx, watch);
 	assert(screens_draw(&gfx, watch, UiPage::DriveHub, 30010000));
 	CompanionSettings original = settings_get();
 	for (uint8_t language = 0; language < 2; ++language) {

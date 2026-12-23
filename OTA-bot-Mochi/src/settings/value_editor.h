@@ -200,7 +200,7 @@ inline bool drag(bool pressed, int16_t x, int16_t y) {
 
 /** @brief Preset circle geometry; pickers with a default look start with it. @param i Circle. @param count Circles. @return Design center X. */
 inline int16_t swatch_x(uint8_t i, uint8_t count) { return int16_t(120 - (count - 1) * 16 + i * 32); }
-constexpr int16_t SWATCH_Y = 118, BUTTON_Y = 178, BUTTON_H = 36;
+constexpr int16_t SWATCH_Y = 115, BUTTON_Y = 178, BUTTON_H = 36;
 
 /** @brief Process a released tap. @param x Pixel X. @param y Pixel Y. @return Something changed. */
 inline bool tap(int16_t x, int16_t y) {

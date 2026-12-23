@@ -30,6 +30,7 @@ bool power_button_poll(uint32_t now) {
 }
 
 bool power_button_preview(uint32_t) { return false; }
+bool power_button_click() { return button.click(); }
 
 bool power_button_prepare_sleep() {
 	if (digitalRead(SYS_OUT) == LOW) { return false; }

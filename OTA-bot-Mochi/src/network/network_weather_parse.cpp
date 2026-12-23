@@ -47,7 +47,8 @@ int weekday(const char *text) {
 	for (int i = 0; i < 10; ++i) {
 		if ((i == 4 || i == 7) ? text[i] != '-' : (text[i] < '0' || text[i] > '9')) { return -1; }
 	}
-	int year = 0, month = 0, day = 0; sscanf(text, "%d-%d-%d", &year, &month, &day);
+	int year = 0, month = 0, day = 0;
+	if (sscanf(text, "%d-%d-%d", &year, &month, &day) != 3) { return -1; }
 	static constexpr int days[] = {31,28,31,30,31,30,31,31,30,31,30,31};
 	if (year < 2024 || year > 2099 || month < 1 || month > 12 || day < 1 ||
 		day > days[month - 1] + (month == 2 && year % 4 == 0)) { return -1; }

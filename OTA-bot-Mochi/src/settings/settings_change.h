@@ -27,7 +27,7 @@ bool edit_row(uint8_t index) {
 		return index < 9 && value_editor::begin(rows[index]);
 	}
 	static const Text drive[] = {Text::ObdGauge, Text::ObdRpmMax, Text::ObdSlot1, Text::ObdSlot2, Text::ObdSlot3, Text::ObdSlot4};
-	return tab == TAB_DRIVE && index >= 1 && index < 7 && value_editor::begin(drive[index - 1]);
+	return tab == TAB_DRIVE && index >= 2 && index < 8 && value_editor::begin(drive[index - 2]);
 }
 
 /** @brief Apply one row tap. @param index Row index. */
@@ -68,8 +68,10 @@ void change_row(uint8_t index) {
 		if (index == SYS_ROUTE) { p.route_large = !p.route_large; }
 		if (index == SYS_PHONE) { p.phone_ios = !p.phone_ios; }
 	} else if (tab == TAB_DRIVE) {
-		if (index == 0) { p.obd_scan = !p.obd_scan; }
-		if (index == 7) { p.lean_swap = !p.lean_swap; }
+		if (index == 0) { dash_page::begin(); return; }
+		if (index == 9) { dash_page::next_record(); return; }
+		if (index == 1) { p.obd_scan = !p.obd_scan; }
+		if (index == 8) { p.lean_swap = !p.lean_swap; }
 	} else if (sound_options) {
 		if (index == 0) { p.sound_faces = !p.sound_faces; }
 		if (index == 1) { p.sound_timer = !p.sound_timer; }

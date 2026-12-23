@@ -62,7 +62,7 @@ every installation requires the menu and confirmation again. Flash NVS,
 calibration, partition table and bootloader are not rewritten.
 
 Audio pauses without changing saved sound preferences. A shared exclusive card
-lease waits for the audio worker to close its files and unmount SDMMC before
+lease waits for the audio and drive-log workers to close their files and unmount SDMMC before
 maintenance mounts it. A busy/stalled audio worker fails safely after ten seconds
 with a restart/retry message instead of accessing the card concurrently.
 The whole manual session expires after five minutes. Reads/writes advance at

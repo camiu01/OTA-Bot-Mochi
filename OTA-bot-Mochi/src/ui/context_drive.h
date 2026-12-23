@@ -52,37 +52,6 @@ inline bool drive_ready(Arduino_GFX *gfx, const DriveMeter &m) {
 	return false;
 }
 
-/** @brief Clock-style primary page: lean replaces the time; swipe down for tools. @param gfx Canvas. @param now Time. */
-inline void drive_home_draw(Arduino_GFX *gfx, uint32_t now) {
-	drive_alerts::draw(gfx, UiPage::Drive, now);
-	const DriveMeter &m = drive_meter();
-	char text[32], pitch[20];
-	ui_card(gfx, 62, 152);
-	bool ready = eyes_imu_ready() && m.tared;
-	drive_center(gfx, tr(ready ? Text::DriveLean : (eyes_imu_ready() ? Text::DriveHint : Text::DriveNoSensor)), 76, 1, UI_MUTED);
-	if (ready) { drive_lean_text(text, sizeof(text), m.roll); } else { snprintf(text, sizeof(text), "--"); }
-	drive_center(gfx, text, 100, 5, UI_TEXT);
-	if (ready) {
-		drive_pitch_text(pitch, sizeof(pitch), m.pitch);
-		snprintf(text, sizeof(text), "%.2fG  %s", double(drive_g(m)), pitch);
-		drive_center(gfx, text, 150, 1, drive_g(m) > 0.5f ? UI_WARM : UI_ACCENT);
-		// Lean gauge: the marker slides left/right up to 60 degrees.
-		int16_t left = ui_s(40), width = LCD_WIDTH - 2 * ui_s(40), mid = left + width / 2;
-		gfx->fillRoundRect(left, ui_s(168), width, ui_s(4), ui_s(2), UI_LINE);
-		gfx->drawFastVLine(mid, ui_s(165), ui_s(10), UI_MUTED);
-		float lean = m.roll > 60 ? 60 : (m.roll < -60 ? -60 : m.roll);
-		gfx->fillCircle(mid + int16_t(lean * (width / 2) / 60), ui_s(170), ui_s(5), UI_ACCENT);
-		snprintf(text, sizeof(text), "MAX L%d R%d", int(m.max_left), int(m.max_right));
-		drive_center(gfx, text, 180, 1, UI_MUTED);
-	}
-	const VehicleData obd = obd_snapshot();
-	if (obd.status == ObdStatus::Live && (obd.valid & OBD_SPEED) && uint32_t(now - obd.updated) <= 3000) {
-		snprintf(text, sizeof(text), "%d KM/H  %d RPM", int(obd.speed), int(obd.rpm));
-		drive_center(gfx, text, 198, 1, UI_TEXT);
-	}
-	ui_label(gfx, tr(Text::DriveMore), ui_s(12), ui_s(238), ui_s(216), 1, UI_MUTED);
-}
-
 /** @brief Huge lean with pitch and maxima, like Big Clock. @param gfx Canvas. @param m Meter. */
 inline void drive_big_lean(Arduino_GFX *gfx, const DriveMeter &m) {
 	ui_card(gfx, 62, 152);
@@ -160,20 +129,23 @@ inline String drive_field(const VehicleData &d, uint32_t bit, float value, const
 	return d.valid & bit ? String(int(lroundf(value))) + unit : String("--");
 }
 static_assert(OBD_SLOT_CHOICES == OBD_VALUE_COUNT, "OBD slot choices follow ObdValue");
-/** @brief One configurable OBD value with its short label. @param d Snapshot. @param v ObdValue (1-16). @return Text. */
+/** @brief One configurable OBD value with its unit. @param d Snapshot. @param v ObdValue (1-16). @return Text, "--" when not reported. */
+inline String drive_slot_value(const VehicleData &d, uint8_t v) {
+	static const char *units[OBD_VALUE_COUNT] = {"", "C", "%", "%", "V", "C", "%", "KPA", "", "%", "%", "V", "V", "G/S", "C", "KPA", "MIN"};
+	static const uint8_t decimals[OBD_VALUE_COUNT] = {0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 2, 1, 1, 0, 0, 0};
+	if (!(d.valid & obd_bit(v))) { return "--"; }
+	char number[16];
+	snprintf(number, sizeof(number), "%.*f%s", int(decimals[v]), double(d.value[v]), units[v]);
+	return number;
+}
+/** @brief The same value after its short label. @param d Snapshot. @param v ObdValue (1-16). @return Text. */
 inline String drive_slot_text(const VehicleData &d, uint8_t v) {
 	static const char *labels[OBD_VALUE_COUNT][2] = {
 		{"", ""}, {"H2O ", "ACQUA "}, {"GAS ", "GAS "}, {"FUEL ", "BENZ. "}, {"BAT ", "BAT "}, {"AIR ", "ARIA "},
 		{"LOAD ", "CARICO "}, {"MAP ", "MAP "}, {"ADV ", "ANTIC. "}, {"STFT ", "STFT "}, {"LTFT ", "LTFT "},
 		{"O2 ", "O2 "}, {"ECU ", "ECU "}, {"MAF ", "MAF "}, {"OUT ", "EST. "}, {"BARO ", "BARO "}, {"ON ", "ACCESO "}
 	};
-	static const char *units[OBD_VALUE_COUNT] = {"", "C", "%", "%", "V", "C", "%", "KPA", "", "%", "%", "V", "V", "G/S", "C", "KPA", "MIN"};
-	static const uint8_t decimals[OBD_VALUE_COUNT] = {0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 2, 1, 1, 0, 0, 0};
-	String text = labels[v][settings_get().language == 1 ? 1 : 0];
-	if (!(d.valid & obd_bit(v))) { return text + "--"; }
-	char number[16];
-	snprintf(number, sizeof(number), "%.*f%s", int(decimals[v]), double(d.value[v]), units[v]);
-	return text + number;
+	return String(labels[v][settings_get().language == 1 ? 1 : 0]) + drive_slot_value(d, v);
 }
 /**
  * @brief Tachometer in the selected style: bar, shift-light segments, dot dial beside the speed, or none.
@@ -243,14 +215,24 @@ inline void drive_tool_draw(Arduino_GFX *gfx, ChronosESP32 &watch, const UiSnaps
 	if (!drive_has_zero(page)) { return; }
 	ui_button(gfx, ui_s(6), ui_s(226), ui_s(228), ui_s(30), tr(Text::DriveZero), true);
 }
-/** @brief Choose the radio a page needs: ESP-NOW on SENSORS, BLE OBD on the other Drive pages. @param page Visible page. */
+#include "drive_home.h"
+
+/**
+ * @brief Choose the radios a page needs: ESP-NOW on SENSORS, BLE OBD on the other Drive pages.
+ * The Drive home follows its places; only a mix of both keeps the two radios on together.
+ * @param page Visible page.
+ */
 inline void drive_radios(UiPage page) {
-	const bool sensors = page == UiPage::DriveSensors;
-	link_wanted = sensors;
-	if (!sensors) { sensor_view() = SensorView{}; }
+	const DashLayout &dash = drive_dash::layout();
+	const bool home = page == UiPage::Drive, sensors = page == UiPage::DriveSensors ||
+		(home && (dash_needs(dash, true) || dash.record == DashRecord::All));
+	link_wanted = sensors || drive_dash::state().browsing;
+	if (page != UiPage::DriveSensors) { sensor_view() = SensorView{}; }
 	const CompanionSettings &prefs = settings_get();
-	obd_want(screens_drive(page) && !sensors && prefs.obd_scan, (uint32_t(1) << prefs.obd_slot1) | (uint32_t(1) << prefs.obd_slot2) |
-		(uint32_t(1) << prefs.obd_slot3) | (uint32_t(1) << prefs.obd_slot4) | DRIVE_ASSIST_VALUES);
+	uint32_t values = (uint32_t(1) << prefs.obd_slot1) | (uint32_t(1) << prefs.obd_slot2) |
+		(uint32_t(1) << prefs.obd_slot3) | (uint32_t(1) << prefs.obd_slot4) | DRIVE_ASSIST_VALUES;
+	for (const DashSlot &s : dash.slot) { if (s.source > DASH_OBD && s.source <= DASH_OBD_LAST) { values |= uint32_t(1) << (s.source - DASH_OBD); } }
+	obd_want(screens_drive(page) && (!sensors || (home && dash_needs(dash, false))) && prefs.obd_scan, values);
 }
 /** @brief ZERO is the only control; gauges are read-only. @param page Tool. @param x Pixel X. @param y Pixel Y. @return Meter reset. */
 inline bool drive_tap(UiPage page, int16_t x, int16_t y) {

@@ -4,6 +4,7 @@
 #pragma once
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 constexpr uint32_t MALLOC_CAP_INTERNAL = 1, MALLOC_CAP_8BIT = 2, MALLOC_CAP_SPIRAM = 4;
 inline size_t test_internal_free = 123456, test_internal_min = 34567, test_psram_free = 7654321;
 inline size_t test_internal_largest = 65536, test_psram_largest = 0;
@@ -19,3 +20,5 @@ inline size_t heap_caps_get_free_size(uint32_t caps) {
 inline size_t heap_caps_get_minimum_free_size(uint32_t caps) {
 	return caps == (MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) ? test_internal_min : 0;
 }
+/** @brief Allocate from the host heap. @param size Bytes. @return Memory. */
+inline void *heap_caps_malloc(size_t size, uint32_t) { return std::malloc(size); }

@@ -13,6 +13,7 @@
 #include "../power/charging.h"
 #include "../power/standby.h"
 #include "../diagnostics/error_log.h"
+#include "../link/link_report.h"
 #include "../update/release_check.h"
 #include "usb_tools.h"
 #include "../../pin_config.h"
@@ -229,7 +230,7 @@ void help() {
 	Serial.println("sound/sound-faces/sound-timer/sound-alerts/sound-ambient/sound-charging/sound-night-mute on/off");
 	Serial.println("weather: packet counters only; weather sync: request app synchronization");
 	Serial.println("log: error log; log clear; battery: 4 h history; update: firmware and release check");
-	Serial.println("update check: check now; alarm HH:MM/off; stats: alarm and today; export / import <hex>: settings backup; standby: screen off / on");
+	Serial.println("update check: check now; alarm HH:MM/off; stats: alarm and today; export / import <hex>: settings backup; standby: screen off / on; link: sensor radio log");
 	Serial.println("sound: mute/PWM status; sound test: two bench tones (master/night mute respected)");
 	Serial.println("sound charging/unplugged: preview a power variant (category/mute/cooldown respected)");
 }
@@ -295,6 +296,7 @@ void execute(const UsbCommand &command) {
 			Serial.println(local_alerts::alarm_set(command.alarm_minute) ? "OK, alarm saved" : "ERROR, alarm not saved");
 			break;
 		case UsbAction::Stats: usb_tools::print_stats(); break;
+		case UsbAction::Link: link_report(millis()); break;
 		case UsbAction::Standby:
 			if (standby().active) { standby().wake(); } else { standby().enter(millis()); }
 			Serial.println(standby().active ? "OK, standby" : "OK, awake");
@@ -335,6 +337,7 @@ UsbCommand settings_parse(const char *input, const CompanionSettings &current) {
 		if (strcmp(verb, "update") == 0) { result.action = UsbAction::Update; }
 		if (strcmp(verb, "stats") == 0) { result.action = UsbAction::Stats; }
 		if (strcmp(verb, "standby") == 0) { result.action = UsbAction::Standby; }
+		if (strcmp(verb, "link") == 0) { result.action = UsbAction::Link; }
 		if (strcmp(verb, "export") == 0) { result.action = UsbAction::Export; }
 	} else if (tokens == 3 && strcmp(verb, "set") == 0 &&
 		assign(field, value, result.profile) && settings_valid(result.profile)) {

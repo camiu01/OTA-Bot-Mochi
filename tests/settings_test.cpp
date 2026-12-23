@@ -305,6 +305,7 @@ static void usb_tests() {
 	assert(settings_parse("sound unplugged extra", current).action == UsbAction::Invalid);
 	assert(settings_parse("reboot", current).action == UsbAction::Reboot);
 	assert(settings_parse("standby", current).action == UsbAction::Standby);
+	assert(settings_parse("link", current).action == UsbAction::Link);
 	assert(settings_parse("reboot now", current).action == UsbAction::Invalid);
 	assert(settings_parse("save extra", current).action == UsbAction::Invalid);
 	assert(settings_parse(nullptr, current).action == UsbAction::Invalid);
@@ -437,13 +438,13 @@ static void menu_tests() {
 	assert(settings_menu_tap(20, 202) == MenuAction::Changed);
 	assert(settings_menu_tap(160, 240) == MenuAction::Changed);
 	assert(!settings_menu_scroll(1));
-	// CAR sits before SYSTEM: OBD scan, gauge, max RPM and four values.
+	// CAR sits before SYSTEM: Drive home, OBD scan, gauge, max RPM and four values.
 	settings_menu_tap(30, 65);
 	settings_menu_draw(&gfx);
-	assert(settings_menu_tap(20, 100) == MenuAction::Changed && !settings_get().obd_scan);
-	settings_menu_tap(20, 100);
+	assert(settings_menu_tap(20, 158) == MenuAction::Changed && !settings_get().obd_scan);
+	settings_menu_tap(20, 158);
 	assert(settings_get().obd_scan);
-	for (uint8_t i = 0; i < 5; ++i) { assert(settings_menu_scroll(1)); }
+	for (uint8_t i = 0; i < 6; ++i) { assert(settings_menu_scroll(1)); }
 	assert(!settings_menu_scroll(1));
 	settings_menu_draw(&gfx);
 	assert(settings_menu_tap(20, 158) == MenuAction::Changed && settings_menu_tap(180, 88) == MenuAction::Changed && settings_get().obd_slot4 == 5);

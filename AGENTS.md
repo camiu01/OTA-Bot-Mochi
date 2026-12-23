@@ -71,7 +71,9 @@ native tests and attaches binaries to releases, without OTA deployment.
 
 - **Main loop.** The sketch owns hardware init and the loop. BLE/USB/touch,
   timers, sync, sound and brightness run between bounded 33 ms frames; an
-  `Arduino_Canvas` composes each frame before `flush()`.
+  `Arduino_Canvas` composes each frame, then `present_frame()` sends only the rows whose
+  hash changed (`ui/dirty_rows.h`); set `dirty_rows::stale()` after drawing to the panel any
+  other way. `power/cpu_speed.h` picks the CPU clock.
 - **Callbacks.** Chronos, ANCS, OBD and network callbacks only fill bounded,
   mutex-protected snapshots or counters (`src/ui/ui_state.*`, `obd_state.h`).
   Never draw, play sound, write preferences or issue sync from a callback.
@@ -108,7 +110,7 @@ native tests and attaches binaries to releases, without OTA deployment.
   taps, stationary holds, horizontal page swipes and vertical scrolling are
   separate; a gesture never also edits a setting. The one exception is
   `settings/value_editor.h`: while its bar, list or color picker is open it owns every gesture.
-- **ESP-NOW.** `link_espnow.cpp` runs only while SENSORS is visible (`link_wanted`); its callback only
+- **ESP-NOW.** `link_espnow.cpp` runs only while a visible page needs it: SENSORS, a Drive home with sensor places, or their Settings list (`link_wanted`); its callback only
   queues bytes. `link_sensors.h` (readings, pairing) is host-tested. Peers and keys live in NVS
   `otabot-link` and never reach a log. The robot rules are not used yet. See `docs/ESPNOW.md`. The separate Obbo project (https://github.com/camiu01/Obbo)
   keeps an identical copy of `link_protocol.h`; update both.
@@ -117,6 +119,9 @@ native tests and attaches binaries to releases, without OTA deployment.
   `pwm_channels.h`. Sound defaults off, night mute on; no blocking tone loops.
   AMOLED charge-start cues read the PMU on the shared bus without configuring
   charging; SD reaction WAVs fall back to `face.wav`, then the expression's chirp.
+- **Drive home.** `vehicle/dash_layout.h` (host-tested) owns the five places and their record in NVS `otabot-dash`;
+  `ui/drive_dash.h` and `ui/drive_home.h` draw them and `settings/dash_page.h` edits them. Sources and names are append-only.
+  `ui/drive_record.h` builds optional CSV rows; the `drive_log.cpp` worker writes them. Mount the card only through `bus/sd_card.h`.
 - **Vehicle.** `src/vehicle` is the optional BLE ELM327 client: a priority-1
   worker scans, connects and polls only while a Drive page is visible and OBD
   scan is on, remembers the last dongle in NVS namespace `mochi-obd`, and its
