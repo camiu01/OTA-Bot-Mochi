@@ -60,6 +60,10 @@ int main() {
 	assert(!weather_memory_ready());
 	test_internal_largest = 45 * 1024;
 	assert(weather_memory_ready());
+	test_internal_largest = 32 * 1024; assert(!weather_memory_ready());	// Measured on AMOLED V2 with BLE and Wi-Fi.
+	test_psram_largest = 64 * 1024; assert(weather_memory_ready());
+	test_internal_largest = 16 * 1024 - 1; assert(!weather_memory_ready());
+	test_internal_largest = 65536; test_psram_largest = 0;
 	forecasts(); locations();
 	assert(network_weather_icon(0) == 1 && network_weather_icon(2) == 0 && network_weather_icon(3) == 4);
 	assert(network_weather_icon(51) == 3 && network_weather_icon(71) == 2 && network_weather_icon(99) == 3);

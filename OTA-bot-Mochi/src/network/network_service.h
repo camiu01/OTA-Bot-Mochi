@@ -17,6 +17,11 @@ void network_portal(bool active, bool access_point = false);
 bool network_connected();
 /** @brief Preserve managed station mode after a maintenance AP is closed. */
 void network_restore_radio();
+/**
+ * @brief Keep the station radio on for ESP-NOW and pause reconnections, which would change channel.
+ * @param active Link running. @return Radio ready.
+ */
+bool network_link(bool active);
 /** @brief Current DHCP address, or empty when offline. */
 String network_address();
 /** @brief Public status without credentials. */

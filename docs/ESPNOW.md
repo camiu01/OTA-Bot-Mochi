@@ -2,17 +2,16 @@
 
 [← README](../README.md) · [Docs index](README.md)
 
-Status: **phase 1 only**. The wire format, robot stop rules, tilt mapping and peer
-record exist in `src/link/` with native tests. The firmware does not use them yet:
-there is no radio code or page. The sensor side exists as the [Obbo](https://github.com/camiu01/Obbo)
-library, a separate project, but it has nothing to pair with yet. Written 2026-12-22 against v1.13.0.
+Status: **sensors implemented, robot planned**. The radio, pairing and the SENSORS page
+work with [Obbo](https://github.com/camiu01/Obbo) nodes, a separate project; for daily use see
+[DESK.md](DESK.md#sensors). There is no ROBOT page yet. Written 2026-12-22, updated 2026-12-23.
 
 ## Goal and scope
 
 OTA bot drives a small ESP32 robot and shows readings from ESP32 sensor nodes over
 ESP-NOW, without a router, while the phone stays connected over BLE.
 
-Version 1 covers one paired robot, up to four paired sensor nodes, one ROBOT page
+Version 1 covers one paired robot, up to six paired sensor nodes, one ROBOT page
 and one SENSORS page. It excludes video, firmware updates over ESP-NOW, mesh
 routing, battery-powered sleeping sensors and anything that moves a vehicle or
 could hurt someone. ESP-NOW is best effort and is not a safety link.
@@ -26,7 +25,7 @@ could hurt someone. ESP-NOW is best effort and is not a safety link.
 | A connected station fixes the radio to the router channel. | Peers follow OTA bot's channel; OTA bot never picks one while connected. |
 | Wi-Fi and BLE share one radio, and ESP-IDF requires modem sleep while both are active. | Do not call `WiFi.setSleep(false)`. Telemetry can be lost while connected, so every packet carries full state, never a delta. |
 | `screens.cpp` enables OBD scanning for every page in `screens_drive()`. | The ROBOT and SENSORS pages must be excluded, or a BLE scan competes with control. |
-| DRIVE TOOLS has five tiles and one empty sixth slot. | ROBOT takes the sixth slot. SENSORS opens from ROBOT with a swipe down. |
+| DRIVE TOOLS holds six tiles. | SENSORS has the sixth. ROBOT will need another place. |
 | `DriveMeter` already provides zeroed roll and pitch, active on Drive pages. | Tilt control reuses it. No new IMU code. |
 
 ## Architecture
@@ -44,8 +43,10 @@ Wi-Fi task callbacks ── copy bounded bytes ── FreeRTOS queue (8 entries)
 | :--- | :--- | :--- |
 | `src/link/link_protocol.h` | Encode, decode, sequence check, control mapping, timeouts. No Arduino headers. | Host tests |
 | `src/link/link_espnow.cpp`, `.h` | Init, peers, callbacks, queue, send. | Syntax check with stubs, like `obd_ble.cpp` |
-| `src/link/link_store.h` | Paired peers in NVS namespace `mochi-link`. | Host tests for the record codec |
-| `src/ui/context_robot.h` | ROBOT and SENSORS views. | Host UI tests |
+| `src/link/link_store.h` | Paired peers in NVS namespace `otabot-link`. | Host tests for the record codec |
+| `src/link/link_sensors.h` | Paired nodes, latest readings, pairing steps. | Host tests |
+| `src/ui/context_sensors.h` | SENSORS page. | Host UI tests |
+| `src/ui/context_robot.h` | ROBOT page (planned). | Host UI tests |
 
 No worker task is needed: `esp_now_send` only queues a frame, and the callbacks
 copy bytes and return. The main loop decodes, draws and decides everything.
@@ -113,7 +114,7 @@ timeout. V1 accepts that risk for a toy; a challenge from the robot would close 
 
 ## Pairing and security
 
-1. Hold ROBOT for the normal hold time to open a 30-second pairing window.
+1. Tap ADD SENSOR on SENSORS to open a 30-second pairing window.
 2. Hold the pairing button on the robot or sensor. It broadcasts `PAIR` with its
    role, name and a new random key.
 3. OTA bot shows the name and the last two MAC bytes; the user taps to accept.
@@ -128,7 +129,7 @@ during those 30 seconds. Pair at home. After that, control and telemetry are
 encrypted unicast. NVS is not encrypted on this device (see
 [NETWORK.md](NETWORK.md)), so keys can be read from its flash.
 
-Five encrypted peers fit the limit of six in the pinned core. FORGET removes a
+The pinned core encrypts at most seven peers: six sensors and one robot. FORGET removes a
 peer from NVS and from the radio. Keys never appear in USB, web or log output.
 
 ## Control and stopping
@@ -171,10 +172,10 @@ Each phase is one PR and leaves the firmware usable.
 | 1 | `link_protocol.h`, peer record codec, host tests in both runners. | Tests cover bad length, version, replay, sequence wrap, timeout and mapping limits. |
 | 2 | `network_link()`, `link_espnow.*`, pairing and NVS. | Two boards pair, survive a restart and recover from a channel change. |
 | 3 | ROBOT page, robot sketch, stop rules. | Every row of the stop table passes with the wheels off the ground. |
-| 4 | SENSORS page for [Obbo](https://github.com/camiu01/Obbo) nodes. | Four nodes update; a silent node is marked stale after 5 seconds. |
+| 4 | SENSORS page for [Obbo](https://github.com/camiu01/Obbo) nodes. | Six nodes update; a silent node is marked stale after 5 seconds. |
 
-Phase 1 can start before the hardware is available. Phase 0 must pass before
-phase 2.
+Phases 1, 2 and 4 are written; their hardware checks are in [TODO.md](../TODO.md). Phase 0 must
+pass before phase 3: a lost reading is replaced a second later, a lost command is not.
 
 **Phase 0 measurements**, for ten minutes each: phone connected or not, router
 connected or not, on both boards.
@@ -208,12 +209,10 @@ before any UI work.
 
 ## Existing code to change
 
-- `screens.h`: add `DriveRobot` and `DriveSensors` after `DriveObd` and extend the
-  `screens_drive()` range.
-- `screens.cpp`: exclude both pages from `obd_want()` and call `link_want()`.
+- `screens.h`: add `DriveRobot` after `DriveSensors` and extend the `screens_drive()` range.
+- `context_drive.h`: add it to `drive_radios()`, which already excludes SENSORS from OBD.
 - `context_hubs.h`, `context_views.cpp`, `page_chrome.h`, `tile_icons.h`, `i18n.h`:
-  sixth tile, navigation, title, icon and EN/IT labels.
-- `tests/music_panel_checks.h`: it asserts that the sixth slot is empty.
+  entry point, navigation, title, icon and EN/IT labels.
 - `scripts/test-host.ps1` and `scripts/test-host.sh`: add the new suite to both.
 
 ## Open decisions

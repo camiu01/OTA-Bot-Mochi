@@ -22,7 +22,7 @@ moods and the opponent in the games. Some stored names, such as update files, st
 | [Companion UI](UI.md) | Pages, gestures, quick panel, eye styles and iPhone mode |
 | [Settings](SETTINGS.md) | Touch menu, USB console, saved profile and diagnostics |
 | [Browser settings](WEB_SETTINGS.md) | The local settings page over Wi-Fi |
-| [Desk and Drive tools](DESK.md) | Timers, games, lean and G-meter, OBD-II data |
+| [Desk and Drive tools](DESK.md) | Timers, games, lean and G-meter, OBD-II data, wireless sensors |
 | [Android phone tools](CHRONOS.md) | What the Chronos app adds |
 | [Network](NETWORK.md) | Saved Wi-Fi, automatic time and Internet weather |
 | [Sound, motion and language](SOUND.md) | Expression sounds, microSD WAVs, motion presets, English and Italian |
@@ -35,5 +35,5 @@ moods and the opponent in the games. Some stored names, such as update files, st
 | [Continuous integration](CI.md) | The GitHub Actions workflow and release files |
 | [Hardware validation](HARDWARE_VALIDATION.md) | Repeatable checks on real boards and what counts as evidence |
 | [Dependencies](DEPENDENCIES.md) | Library versions, licenses and provenance |
-| [ESP-NOW robot and sensors](ESPNOW.md) | Plan; only the protocol and its tests exist |
+| [ESP-NOW robot and sensors](ESPNOW.md) | Radio design and robot plan; sensors work, the robot does not exist yet |
 | [Audit follow-up, 2026-11-02](AUDIT_REMEDIATION.md) | Historical record of the fixes made after an audit |

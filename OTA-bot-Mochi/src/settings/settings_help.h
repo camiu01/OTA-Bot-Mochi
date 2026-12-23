@@ -40,7 +40,7 @@ static const Entry entries[] = {
 	{Text::EditFavorites, "Add or remove a star from any face.", "Aggiungi o togli facce dalle preferite."},
 	{Text::ImuMood, "Makes a face when you tilt, lift or bump it.", "Fa una faccia se lo inclini, alzi o urti."},
 	{Text::Shake, "Shaking it makes it dizzy.", "Se lo scuoti, gli gira la testa."},
-	{Text::CalibrateImu, "Put it on a flat surface, then tap.", "Appoggialo in piano, poi tocca."},
+	{Text::CalibrateImu, "Teaches the motion sensor what still and level mean. Opens a guided page.", "Insegna al sensore com'e' fermo e dritto. Apre una pagina guidata."},
 	{Text::AutoRotate, "Turns the picture when you turn the device. Off again after a restart.", "Gira l'immagine se giri il dispositivo. Al riavvio torna spento."},
 	{Text::ScreenFlip, "Turns the picture upside down.", "Capovolge l'immagine."},
 	{Text::Sound, "Turns every sound on or off.", "Accende o spegne tutti i suoni."},

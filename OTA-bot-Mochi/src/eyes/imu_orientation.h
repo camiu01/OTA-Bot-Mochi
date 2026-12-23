@@ -9,6 +9,9 @@
 
 enum class ImuCalibration : uint8_t { Idle, Sampling, Ready, Failed };
 
+/** @brief Is this squared acceleration plausible for a still device? Chips read up to 0.15 g off. @param energy Squared g. @return Plausible. */
+inline bool imu_still_energy(float energy) { return energy >= 0.72f && energy <= 1.33f; }
+
 class ImuOrientation {
 	float reference[3] = {}, sum[3] = {}, first[3] = {};
 	uint8_t count = 0;
@@ -44,9 +47,12 @@ public:
 		reference_flip = wanted = flip; manual_at_calibration = manual;
 		status = ImuCalibration::Ready; persisted = true; save_failed = tracking = false;
 	}
+	/** @brief How much of the calibration is done. @return 0 to 1000. */
+	int32_t progress() const { return status == ImuCalibration::Sampling ? count * 50 : 0; }
 	/** @brief Expire calibration even if sensor reads stop arriving. @param now Time. */
 	void tick(uint32_t now) {
-		if (status == ImuCalibration::Sampling && uint32_t(now - started) >= 5000) { status = ImuCalibration::Failed; }
+		// Signed: the loop's timestamp can be a little older than the start.
+		if (status == ImuCalibration::Sampling && int32_t(now - started) >= 5000) { status = ImuCalibration::Failed; }
 	}
 
 	/** @brief Accumulate stable gravity or detect a sustained turnover, rejecting flat/side poses. @param x X g. @param y Y g. @param z Z g. @param now Time. @return Calibration just completed. */
@@ -55,9 +61,9 @@ public:
 		float axes[] = {x, y, z};
 		float energy = x * x + y * y + z * z;
 		if (status == ImuCalibration::Sampling) {
-			bool stable = isfinite(energy) && energy >= 0.81f && energy <= 1.21f;
+			bool stable = isfinite(energy) && imu_still_energy(energy);
 			for (uint8_t i = 0; i < 3 && count; ++i) { stable &= fabsf(axes[i] - first[i]) < 0.06f; }
-			if (!stable || uint32_t(now - previous) > 150) {
+			if (!stable || int32_t(now - previous) > 500) {	// Slow pages leave gaps between readings.
 				count = 0;
 				for (float &v : sum) { v = 0; }
 			}
@@ -74,7 +80,7 @@ public:
 		if (!enabled || status != ImuCalibration::Ready) { tracking = false; return false; }
 		float xy = x * x + y * y, ref_xy = reference[0] * reference[0] + reference[1] * reference[1];
 		float dot = (x * reference[0] + y * reference[1]) / sqrtf(xy * ref_xy);
-		if (!isfinite(dot) || energy < 0.81f || energy > 1.21f || xy < 0.25f || ref_xy < 0.25f || fabsf(dot) < 0.85f) {
+		if (!isfinite(dot) || !imu_still_energy(energy) || xy < 0.25f || ref_xy < 0.25f || fabsf(dot) < 0.85f) {
 			tracking = false; return false;
 		}
 		bool candidate = reference_flip != (dot < 0);

@@ -146,7 +146,7 @@ Main pages: `Eyes → Clock → Music → Route → Alerts → Weather → Drive
 | Drag down from the top edge on Eyes | Quick panel with brightness, volume, standby and shortcuts; choose the tiles in Settings → DISPLAY |
 | Swipe down on Clock | Desk tools; swipe down again for Games |
 | Swipe up | Back one level |
-| Swipe down on Drive | Drive tools: big lean, G-meter, graph, trip, OBD |
+| Swipe down on Drive | Drive tools: big lean, G-meter, graph, trip, OBD, wireless sensors |
 | Tap the Drive home | Reopen the last Drive tool |
 | Hold on Drive, Timer, Tally or Score | Zero / reset |
 | Swipe down on Route / Weather | Toggle route layout / refresh weather |
@@ -198,7 +198,7 @@ Paths are relative to `OTA-bot-Mochi/`.
 | `src/vehicle/` | BLE ELM327 client: worker task, framing and PID decoding |
 | `src/settings/` | Validated profile (v16), NVS save, touch menu, USB parser |
 | `src/network/`, `src/update/` | Wi-Fi, NTP, weather worker, browser settings and OTA |
-| `src/link/` | ESP-NOW packet format and robot stop rules; not used by the firmware yet ([plan](docs/ESPNOW.md)) |
+| `src/link/` | ESP-NOW radio, sensor pairing and robot stop rules ([plan](docs/ESPNOW.md)) |
 | `src/ancs/`, `src/touch/`, `src/sound/`, `src/power/`, `src/play/`, `src/bus/` | iPhone, touch, audio, power, games, shared I2C |
 
 Each frame is drawn into an `Arduino_Canvas` and flushed whole; the AMOLED canvas lives in PSRAM. BLE, OBD and
@@ -212,6 +212,7 @@ HTTPS callbacks only copy bounded data; the main task draws, plays sound and sav
   show `--` and stop being polled.
 - No GPS, voice, call answering or battery-charger configuration. Battery percentage is an estimate.
 - Power use, battery runtime and long-term stability are not measured; open items are in [TODO](TODO.md).
+- Wireless sensors update only while the SENSORS page is open, up to six nodes. Robot control is planned, not available.
 - The bitmap font approximates accents; emoji are not rendered.
 
 | Symptom | Check |
@@ -221,6 +222,8 @@ HTTPS callbacks only copy bounded data; the main task draws, plays sound and sav
 | OBD stuck on "searching" | Ignition on, dongle not connected to a phone, OBD scan enabled |
 | Changes lost after reboot | Tap SAVE and check it succeeded |
 | No sound | Sound is off by default; check master switch and night mute |
+| Gaze is off-center | Settings → SENSORS → Level the sensor, with the device still |
+| Wireless sensor shows NO DATA | Node powered and close; it needs a few seconds after the page opens |
 
 ## Development
 

@@ -342,11 +342,9 @@ bool screens_draw(Arduino_GFX *gfx, ChronosESP32 &watch, UiPage page, uint32_t n
 		desk_dice().roll([](uint8_t limit) { return random(long(limit)); }); invalidated = true;
 	}
 	input.pending = false;
-	bool drive = screens_drive(page);
+	const bool drive = screens_drive(page);
 	drive_meter().active = drive && !overlay_active;
-	const CompanionSettings &prefs = settings_get();
-	obd_want(drive && prefs.obd_scan, (uint32_t(1) << prefs.obd_slot1) | (uint32_t(1) << prefs.obd_slot2) |
-		(uint32_t(1) << prefs.obd_slot3) | (uint32_t(1) << prefs.obd_slot4) | DRIVE_ASSIST_VALUES);
+	drive_radios(page);
 	bool transition = page != previous_page || overlay_active != previous_call;
 	const bool settings_visible = page == UiPage::Settings && !overlay_active;
 	const bool slide_frame = settings_menu_animate(now, settings_visible);

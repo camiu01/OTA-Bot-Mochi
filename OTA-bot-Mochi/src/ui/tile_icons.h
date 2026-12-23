@@ -74,6 +74,13 @@ inline void draw(Arduino_GFX *g, UiPage page, int16_t x, int16_t y, int16_t s, u
 		case UiPage::DriveTrip:
 			g->drawCircle(x, y - q + d, q, c); g->drawLine(x - q, y - q + d, x, y + r, c); g->drawLine(x + q, y - q + d, x, y + r, c);
 			break;
+		case UiPage::DriveSensors:	// Node with radio waves.
+			g->fillCircle(x, y, d, c);
+			for (int8_t side = -1; side <= 1; side += 2) {
+				g->drawLine(x + side * q, y - q, x + side * (q + d), y, c); g->drawLine(x + side * (q + d), y, x + side * q, y + q, c);
+				g->drawLine(x + side * (r - d), y - r, x + side * r, y, c); g->drawLine(x + side * r, y, x + side * (r - d), y + r, c);
+			}
+			break;
 		case UiPage::DriveObd:
 			g->drawRoundRect(x - r, y - q + d, s, r, d, c);
 			g->fillRect(x - q, y - r, d, q, c); g->fillRect(x + q - d, y - r, d, q, c);

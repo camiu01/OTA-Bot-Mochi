@@ -12,7 +12,8 @@
 #include <string.h>
 
 namespace {
-bool initialized = false, portal_ap = false;
+bool initialized = false, portal_ap = false, portal_open = false;
+bool link_active = false;	/**< ESP-NOW owns the channel. */
 bool online = false, associating = false, worker_ready = false, worker_busy = false;
 bool ntp_tried = false, weather_tried = false, release_tried = false, changed = false;
 uint32_t seen_revision = 0, changed_at = 0, attempt_at = 0, ntp_at = 0, weather_at = 0, release_at = 0;
@@ -45,7 +46,7 @@ void configure(uint32_t now) {
 	if (network_config().enabled) { connect(now); }
 	else {
 		status = network_config_exists() ? "disabled" : "unconfigured";
-		if (!portal_ap) { WiFi.mode(WIFI_OFF); }
+		if (!portal_ap && !link_active) { WiFi.mode(WIFI_OFF); }
 	}
 }
 /** @brief Publish a release-check reply; failures are logged and retried after an hour. */
@@ -130,10 +131,10 @@ void network_poll(uint32_t now, bool allow_jobs) {
 		if (misses < 255) { ++misses; }
 		WiFi.disconnect(false, true);
 	}
-	if (!associating && uint32_t(now - attempt_at) >= reconnect_ms()) { connect(now); }
+	if (!associating && !link_active && uint32_t(now - attempt_at) >= reconnect_ms()) { connect(now); }
 }
 void network_portal(bool active, bool access_point) {
-	portal_ap = active && access_point;
+	portal_open = active; portal_ap = active && access_point;
 }
 bool network_connected() {
 	return initialized && seen_revision == network_config_revision() && network_config().enabled && online && WiFi.status() == WL_CONNECTED;
@@ -141,6 +142,17 @@ bool network_connected() {
 void network_restore_radio() {
 	if (initialized && network_config().enabled) { WiFi.mode(WIFI_STA); }
 	else { WiFi.mode(WIFI_OFF); }
+}
+bool network_link(bool active) {
+	if (!active) {
+		if (link_active && !portal_open) { link_active = false; network_restore_radio(); }
+		link_active = false;
+		return true;
+	}
+	if (!initialized || portal_open) { return false; }
+	if (!network_config().enabled) { WiFi.persistent(false); }
+	if (!WiFi.mode(WIFI_STA)) { return false; }
+	return link_active = true;
 }
 String network_address() { return network_connected() ? WiFi.localIP().toString() : String(""); }
 const char *network_status() { return initialized && seen_revision != network_config_revision() ? "updating" : status; }

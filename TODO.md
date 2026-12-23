@@ -86,7 +86,8 @@ recorded; measurement and tuning items stay open.
 - [ ] **Error log on hardware** — Needs hardware: confirm a forced panic or watchdog reset appears in USB `log` after reboot, the boot counter increments, and NVS writes stay at most once a minute.
 - [ ] **Worst-case frame time and heap** — Needs hardware: measure worst-case frame time and extended-session heap behavior.
 - [ ] **Memory headroom** — Needs hardware: measure internal largest-free-block and task stack headroom during Wi-Fi/BLE
-  coexistence and repeated HTTPS work; calibrate the conservative 45 KiB gate.
+  coexistence and repeated HTTPS work on LCD; check whether its 45 KiB gate blocks weather there too.
+  AMOLED V2 is measured in [NETWORK.md](docs/NETWORK.md).
 - [ ] **Companion cache and task stacks** — Needs hardware: measure the new bounded companion cache and BLE/HTTPS/audio task stack
   headroom on LCD (no PSRAM) and AMOLED; native tests are not RAM profiling.
 - [ ] **Physical fault injection** — perform it if required; native failure tests
@@ -167,7 +168,7 @@ See `docs/UI.md`, `docs/SETTINGS.md`, `docs/BOARDS.md`, `docs/TESTING.md` and
 ## Wi-Fi, phone and connectivity
 
 - [ ] **ESP-NOW robot and sensors** — Needs hardware: run the phase 0 radio measurements in [the plan](docs/ESPNOW.md) with a second ESP32: 3 m distance, without phone, without router, LCD board, send rate and frame time. The first ten-minute run on the AMOLED lost no packets.
-- [ ] **Obbo pairing and SENSORS page** — OTA bot cannot pair with [Obbo](https://github.com/camiu01/Obbo) nodes yet. Needs hardware afterwards: pairing, encrypted readings, restart and channel change.
+- [ ] **Obbo pairing and SENSORS page** — Needs hardware: router channel change, no saved network, several nodes at once, and the LCD board. Pairing, encrypted readings and reconnection after a restart work on AMOLED V2 with one ESP32-C3 node (2026-12-23).
 - [ ] **Web IMU/audio actions and NTP failures** — Needs hardware: complete them on both boards: association/channel changes, invalid credentials, unreachable server, BACK/expiry, retained station ownership and time, and later Android/Chronos resync. Native SNTP tests do not exercise real radio or UDP.
 - [ ] **AP v1-to-v2 migration** — Needs hardware: unchanged SSID suffix (the prefix is now `Otabot-`), new twelve-character password,
   failed-write refusal, updated phone Wi-Fi credentials and scannable QR.
@@ -296,7 +297,7 @@ complaint; the agent did not listen to or test physical audio.
 - [x] Verify mounting-relative gaze, eye-pair roll, and shake-to-dizzy restoration.
 - [x] Calibrate from stable parked samples, with timeout/missing-sensor feedback.
 - [x] Automatically save successful calibration in a separate validated NVS record.
-- [x] Restore calibration at boot and allow replacement through IMU zero.
+- [x] Restore calibration at boot and allow replacement from the calibration page.
 - [x] Verify IMU calibration and the associated device checks.
 - [x] Verify upright/upside-down automatic rotation, manual fallback, and touch alignment.
 - [x] Poll IMU on every page and defer display rotation while touch is held.

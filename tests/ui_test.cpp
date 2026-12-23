@@ -19,6 +19,7 @@
 #include "../OTA-bot-Mochi/src/play/drive_meter.h"
 #include "../OTA-bot-Mochi/src/ui/quick_panel.h"
 #include "../OTA-bot-Mochi/src/settings/quick_page.h"
+#include "../OTA-bot-Mochi/src/settings/calibration_page.h"
 #include <assert.h>
 #include <algorithm>
 #include <iostream>
@@ -511,6 +512,28 @@ static void usage_tests() {
 	view_timer() = DeskTimer{};
 }
 
+extern bool test_calibrates;
+/** @brief The page waits for the hand to leave, then reports success, movement and a missing sensor. */
+static void calibration_checks(Arduino_GFX &gfx) {
+	using namespace calibration_page;
+	const int16_t left = ui_s(60), right = ui_s(180), y = ui_s(245);
+	begin(); draw(&gfx, 0); assert(open() && !tap(right, ui_s(120), 0) && !busy());
+	assert(tap(left, y, 0) && !open());
+	begin(); assert(tap(right, y, 1000) && busy() && !tap(left, y, 1100));
+	poll(2999); assert(state().step == Step::Settle); draw(&gfx, 2999);
+	poll(3000); assert(state().step == Step::Failed); draw(&gfx, 3000);	// The fake has no sensor.
+	test_calibrates = true;
+	ImuOrientation saved = imu_orientation(); imu_orientation() = ImuOrientation{};
+	assert(tap(right, y, 4000)); imu_orientation().calibrate(6000, false); poll(6000); assert(state().step == Step::Measure);
+	// Slow pages leave gaps of a quarter second between readings; that must not restart the measurement.
+	uint32_t now = 6000;
+	for (uint8_t i = 0; i < 19; ++i) { now += i % 4 == 3 ? 250 : 80; imu_orientation().sample(0, 0, 1, now); }
+	assert(imu_orientation().progress() == 950); poll(now); assert(busy()); draw(&gfx, now);
+	imu_orientation().sample(0, 0, 1, now + 80); poll(now + 80); assert(state().step == Step::Done); draw(&gfx, now);
+	assert(tap(right, y, now) && !open());
+	imu_orientation() = saved; test_calibrates = false;
+}
+
 /** @brief Run native regression checks. @return Zero on success. */
 /** @brief Quick panel toggles stay in RAM, pages close it, the Settings page swaps and persists tiles, shading halves pixels. */
 static void quick_panel_tests(Arduino_GFX &gfx) {
@@ -543,6 +566,7 @@ static void quick_panel_tests(Arduino_GFX &gfx) {
 	assert(tap(ui_s(120), ui_s(250)) == UiPage::Eyes && slot_at(ui_s(116), ui_s(60)) == -1);
 	tile(2, x, y);	// DIM has five choices, so it opens the list.
 	assert(tap(x + 4, y + 4) == UiPage::Eyes && value_editor::list()); value_editor::close();
+	calibration_checks(gfx);
 	quick_page::begin(); quick_page::draw(&gfx);
 	assert(!quick_page::scroll(1) && quick_page::tap(ui_s(180), ui_s(156)));	// Sixth tile, then WEATHER.
 	quick_page::draw(&gfx);

@@ -55,7 +55,7 @@ Do not include notification text, callers or location in logs/screenshots.
 | --- | --- | --- |
 | H1 | Three cold starts, then USB `reboot`; record startup diagnostics | UI/touch/IMU ready or explicit missing-device status; greeting returns to selected eyes; no unexpected resets |
 | H2 | Swipe all eight pages; tap corners and settings rows; flip manually; hold a finger during automatic turnover | Touch follows orientation, rotation waits for release; swipes do not edit rows |
-| H3 | Hold still, use SENSORS → IMU zero; reboot; tilt gently; recalibrate in a different supported mounting | SAVED reference restores at boot; second successful calibration replaces it; gaze and automatic 180° rotation follow mounting |
+| H3 | Hold still, use SENSORS → Level the sensor → START; reboot; tilt gently; recalibrate in a different supported mounting | SAVED reference restores at boot; second successful calibration replaces it; gaze and automatic 180° rotation follow mounting |
 | H4 | Pair Chronos, sync time, disconnect/reconnect three times, reboot and resync | Connection state follows link; clock continues offline, waits after reboot until synced |
 | H5 | Send synthetic short/long alerts; browse/dismiss eight entries; deliver a ninth | Newest opens Alerts; pagination readable, oldest bounded entry drops; no phone payload logging |
 | H6 | Sync current weather/forecast, refresh; start/stop/restart phone navigation, swipe away during updates | Weather/forecast visible, refresh throttled; new route opens Route, ordinary updates preserve manual selection; inactive state after end/disconnect |

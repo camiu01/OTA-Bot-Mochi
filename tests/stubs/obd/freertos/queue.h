@@ -9,4 +9,5 @@ using QueueHandle_t = void *;
 #define pdTRUE 1
 QueueHandle_t xQueueCreate(unsigned length, unsigned item_size);
 int xQueueSend(QueueHandle_t queue, const void *item, unsigned ticks);
+int xQueueReset(QueueHandle_t queue);
 int xQueueReceive(QueueHandle_t queue, void *item, unsigned ticks);

@@ -14,6 +14,7 @@
 #include "../play/drive_meter.h"
 #include "../vehicle/obd_state.h"
 #include "drive_alerts.h"
+#include "context_sensors.h"
 #include "../settings/settings.h"
 #include "../eyes/eyes_api.h"
 #include "../clock/clock_ui.h"
@@ -232,6 +233,7 @@ inline bool drive_has_zero(UiPage page) {
 /** @brief Render one DRIVE TOOLS page. @param gfx Canvas. @param watch Clock. @param data Snapshot. @param page Tool. @param now Time. */
 inline void drive_tool_draw(Arduino_GFX *gfx, ChronosESP32 &watch, const UiSnapshot &data, UiPage page, uint32_t now) {
 	drive_alerts::draw(gfx, page, now);
+	if (page == UiPage::DriveSensors) { sensors_draw(gfx, now); return; }
 	const DriveMeter &m = drive_meter();
 	if (page == UiPage::DriveLean) { drive_big_lean(gfx, m); }
 	else if (page == UiPage::DriveG) { drive_g_meter(gfx, m); }
@@ -240,6 +242,15 @@ inline void drive_tool_draw(Arduino_GFX *gfx, ChronosESP32 &watch, const UiSnaps
 	else if (page == UiPage::DriveObd) { drive_obd(gfx, now); }
 	if (!drive_has_zero(page)) { return; }
 	ui_button(gfx, ui_s(6), ui_s(226), ui_s(228), ui_s(30), tr(Text::DriveZero), true);
+}
+/** @brief Choose the radio a page needs: ESP-NOW on SENSORS, BLE OBD on the other Drive pages. @param page Visible page. */
+inline void drive_radios(UiPage page) {
+	const bool sensors = page == UiPage::DriveSensors;
+	link_wanted = sensors;
+	if (!sensors) { sensor_view() = SensorView{}; }
+	const CompanionSettings &prefs = settings_get();
+	obd_want(screens_drive(page) && !sensors && prefs.obd_scan, (uint32_t(1) << prefs.obd_slot1) | (uint32_t(1) << prefs.obd_slot2) |
+		(uint32_t(1) << prefs.obd_slot3) | (uint32_t(1) << prefs.obd_slot4) | DRIVE_ASSIST_VALUES);
 }
 /** @brief ZERO is the only control; gauges are read-only. @param page Tool. @param x Pixel X. @param y Pixel Y. @return Meter reset. */
 inline bool drive_tap(UiPage page, int16_t x, int16_t y) {

@@ -52,7 +52,7 @@ other rows move to the next choice. Swipes do not also activate rows. Changes ar
 | FACES | Edit favorites | tap cells to toggle `*` stars; an empty list is allowed |
 | SENSORS | React to movement | off / on |
 | SENSORS | Shake = dizzy | off / on |
-| SENSORS | Level the sensor | calibrate / keep still / SAVED / FAILED |
+| SENSORS | Level the sensor | opens the guided calibration page |
 | SENSORS | Auto rotate | on / off, session-only, requires calibration |
 | SENSORS | Upside down | normal / flipped |
 | SOUND | Sound | off / on |
@@ -105,12 +105,13 @@ persists only after SAVE; `set flip on|off` is the USB equivalent.
 
 With the device parked, first use **Screen flip** if needed so the screen is
 readable. Hold OTA bot still in its normal upright mounting position, then choose
-**SENSORS → IMU zero**. Twenty stable samples (about one second) establish a gaze
+**SENSORS → Level the sensor** and tap START on the guided page. It waits two seconds
+for your hand to leave, then twenty stable samples (one to two seconds) establish a gaze
 zero and gravity reference. Movement restarts the average; after five seconds
-without a stable result it reports FAILED. A missing sensor also reports FAILED.
-Retry while still. Do not calibrate while driving. A successful calibration is
+without a stable result it reports FAILED. The page tells movement, a missing sensor
+and a storage error apart. Tap TRY AGAIN while still. Do not calibrate while driving. A successful calibration is
 saved automatically, including the first one; no separate SAVE is needed.
-Choose IMU zero again at any time to replace it with a new stable calibration.
+Open the page again at any time to replace it with a new stable calibration.
 SAVED confirms persistence. FAILED also covers storage/write errors: the new
 reference can still work in RAM after a write error, but it was not saved.
 Failed sampling or saving never removes the previous saved record.

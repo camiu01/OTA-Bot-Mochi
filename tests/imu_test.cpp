@@ -390,6 +390,16 @@ int main() {
 	assert(imu_orientation().status == ImuCalibration::Ready && imu_orientation().save_failed);
 	assert(test_nvs["mochi-imu/zero"] == saved_zero && test_flash_writes == writes + 1);
 	test_save_fails = false;
+	// The loop timestamp is older than the start, and this chip reads 1.10 g at rest.
+	test_now = 28010;
+	assert(eyes_imu_calibrate());
+	eyes_imu_poll(28000);
+	assert(imu_orientation().status == ImuCalibration::Sampling);
+	for (uint32_t now = 28200; now <= 32600; now += 200) {
+		axis(0x35, -91); axis(0x37, -162); axis(0x39, -2251);
+		eyes_imu_poll(now);
+	}
+	assert(imu_orientation().status == ImuCalibration::Ready && !imu_orientation().save_failed);
 	continuous_shake_recovery();
 	pickup_driver_tests();
 	gesture_driver_tests();

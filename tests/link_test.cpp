@@ -3,7 +3,7 @@
  * @brief ESP-NOW wire format, replay and stop rules, tilt mapping and the paired-peer record.
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-#include "../OTA-bot-Mochi/src/link/link_store.h"
+#include "../OTA-bot-Mochi/src/link/link_sensors.h"
 #include <assert.h>
 #include <iostream>
 
@@ -134,25 +134,65 @@ static void store_checks() {
 	uint8_t bytes[LINK_STORE_BYTES] = {};
 	LinkPeers out, v = full();
 	size_t size = link_store_encode(v, bytes);
-	assert(size == LINK_STORE_BYTES && link_store_decode(bytes, size, out) && out.count == 5);
+	assert(size == LINK_STORE_BYTES && link_store_decode(bytes, size, out) && out.count == 7);
 	assert(out.peer[4].mac[5] == 5 && out.peer[4].id.key[0] == 5 && !strcmp(out.peer[0].id.name, "ROBOT"));
 	for (size_t i = 0; i < size; ++i) {	// Any single corrupted byte, then any wrong length.
 		bytes[i] ^= 0x10; assert(!link_store_decode(bytes, size, out)); bytes[i] ^= 0x10;
 		assert(!link_store_decode(bytes, i, out));
 	}
-	assert(out.count == 5 && !link_store_decode(nullptr, size, out));
+	assert(out.count == 7 && !link_store_decode(nullptr, size, out));
 	LinkPeers bad = v; bad.peer[1].id.role = LinkRole::Robot; assert(!link_store_encode(bad, bytes));
 	bad = v; bad.peer[0].id.role = LinkRole::Sensor; assert(!link_store_encode(bad, bytes));	// Five sensors.
 	bad = v; bad.peer[3].mac[5] = 1; assert(!link_store_encode(bad, bytes));	// Duplicate MAC.
 	bad = v; bad.peer[0].mac[0] = 0xFF; assert(!link_store_encode(bad, bytes));	// Broadcast or multicast.
 	bad = v; memset(bad.peer[0].mac, 0, LINK_MAC_BYTES); assert(!link_store_encode(bad, bytes));
-	bad = v; bad.count = 6; assert(!link_store_encode(bad, bytes));
+	bad = v; bad.count = 8; assert(!link_store_encode(bad, bytes));
 	size = link_store_encode(LinkPeers{}, bytes);
 	assert(size == 3 && link_store_decode(bytes, size, out) && !out.count);
 }
 
+static void send(LinkHub &hub, uint8_t from, const LinkPacket &p, uint32_t now) {
+	const uint8_t mac[LINK_MAC_BYTES] = {0x24, 0, 0, 0, 0, from};
+	hub.receive(mac, p.bytes, p.size, now);
+}
+/** @brief Offer, accept and confirm one node. */
+static void pair_node(LinkHub &hub, uint8_t from, uint8_t key, uint32_t now) {
+	LinkSensors v; v.count = 1;
+	hub.open(now); send(hub, from, link_pack(at(1, 1), identity(LinkRole::Sensor, "NODE", key)), now);
+	hub.accept(now); assert(hub.pairing() == LinkPairing::Waiting);
+	send(hub, from, link_pack(at(1, 2), v), now); assert(hub.pairing() == LinkPairing::Closed);
+}
+
+static void hub_checks() {
+	LinkHub hub; LinkSensors v; v.count = 1; v.reading[0].milli = 5;
+	const LinkPacket offer = link_pack(at(1, 1), identity(LinkRole::Sensor, "NODE", 7));
+	send(hub, 1, offer, 0); hub.accept(0); assert(hub.pairing() == LinkPairing::Closed);	// Nothing happens unasked.
+	hub.open(100);
+	send(hub, 1, link_pack(at(1, 1), identity(LinkRole::Robot, "ROBOT", 7)), 100); assert(hub.pairing() == LinkPairing::Open);
+	send(hub, 1, offer, 200); send(hub, 2, offer, 201);
+	assert(hub.pairing() == LinkPairing::Found && hub.found().mac[5] == 1 && !hub.trusted().count);
+	send(hub, 1, link_pack(at(1, 2), v), 202); assert(!hub.sensors());	// Data does not replace the user's answer.
+	hub.accept(300); assert(hub.trusted().count == 1 && !hub.sensors() && !hub.save);
+	send(hub, 2, link_pack(at(1, 2), v), 301); assert(!hub.sensors());
+	send(hub, 1, link_pack(at(1, 3), v), 400);
+	assert(hub.sensors() == 1 && hub.save && hub.live(0, 5399) && !hub.live(0, 5400) && hub.node(0).data.reading[0].milli == 5);
+	v.reading[0].milli = 9; send(hub, 1, link_pack(at(1, 3), v), 500); assert(hub.node(0).data.reading[0].milli == 5);
+	hub.open(1000); hub.tick(30999); assert(hub.pairing() == LinkPairing::Open && hub.seconds(30999) == 1);
+	hub.tick(31000); assert(hub.pairing() == LinkPairing::Failed); hub.close(31000);
+	hub.open(40000); send(hub, 1, link_pack(at(2, 1), identity(LinkRole::Sensor, "NODE", 8)), 40000); hub.accept(40000);
+	assert(hub.trusted().count == 1 && hub.trusted().peer[0].id.key[0] == 8);
+	hub.tick(50000); assert(hub.pairing() == LinkPairing::Failed && hub.trusted().peer[0].id.key[0] == 7);	// Old key kept.
+	pair_node(hub, 1, 9, 60000); assert(hub.sensors() == 1 && hub.peers().peer[0].id.key[0] == 9);
+	for (uint8_t i = 2; i <= 6; ++i) { pair_node(hub, i, i, 60000); }
+	hub.open(61000); send(hub, 7, offer, 61000); assert(hub.pairing() == LinkPairing::Full && hub.sensors() == 6);
+	pair_node(hub, 3, 33, 62000); assert(hub.sensors() == 6);
+	hub.forget(1); assert(hub.sensors() == 5 && hub.peers().peer[1].mac[5] == 3 && hub.node(1).heard && !hub.node(5).heard);
+	uint8_t bytes[LINK_STORE_BYTES]; LinkPeers out; const size_t size = link_store_encode(hub.peers(), bytes);
+	assert(link_store_decode(bytes, size, out)); LinkHub again; again.load(out); assert(again.sensors() == 5 && !again.live(0, 0));
+}
+
 int main() {
 	control_checks(); telemetry_checks(); pair_checks(); sequence_checks();
-	gate_checks(); mapping_checks(); store_checks();
+	gate_checks(); mapping_checks(); store_checks(); hub_checks();
 	std::cout << "link: ok\n";
 }

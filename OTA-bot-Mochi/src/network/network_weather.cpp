@@ -10,6 +10,7 @@
 #include <esp_log.h>
 #include <esp_http_client.h>
 #include <esp_crt_bundle.h>
+#include <mbedtls/platform.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/queue.h>
 #include <freertos/task.h>
@@ -84,6 +85,10 @@ void fetch(const WeatherJob &job, WeatherReply &reply) {
 	}
 	free(buffer);
 }
+/** @brief Allocate TLS state in PSRAM, falling back to internal memory. @param count Items. @param size Item bytes. @return Zeroed block or null. */
+void *tls_calloc(size_t count, size_t size) {
+	return heap_caps_calloc_prefer(count, size, 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+}
 /** @brief Block only this worker; transfer complete owned records back to the main task. */
 void worker(void *) {
 	WeatherJob job;
@@ -97,6 +102,7 @@ void worker(void *) {
 }
 bool weather_worker_begin() {
 	if (requests && replies) { return true; }
+	if (weather_memory_external()) { mbedtls_platform_set_calloc_free(tls_calloc, heap_caps_free); }	// Same heap: earlier blocks stay valid.
 	requests = xQueueCreate(1, sizeof(WeatherJob)); replies = xQueueCreate(1, sizeof(WeatherReply));
 	if (requests && replies && xTaskCreate(worker, "otabot-weather", 8192, nullptr, 1, nullptr) == pdPASS) { return true; }
 	if (requests) { vQueueDelete(requests); }

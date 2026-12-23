@@ -58,7 +58,7 @@ void change_row(uint8_t index) {
 	} else if (tab == 3) {
 		if (index == 0) { p.imu_faces = !p.imu_faces; }
 		if (index == 1) { p.shake = !p.shake; }
-		if (index == 2) { if (!eyes_imu_calibrate()) { imu_orientation().status = ImuCalibration::Failed; } return; }
+		if (index == 2) { calibration_page::begin(); return; }
 		if (index == 3) { imu_orientation().enabled = !imu_orientation().enabled; return; }
 		if (index == 4) { p.flipped = !p.flipped; }
 	} else if (tab == TAB_SYSTEM) {

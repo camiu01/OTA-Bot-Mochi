@@ -6,14 +6,14 @@
 #pragma once
 #include "link_protocol.h"
 
-constexpr uint8_t LINK_MAX_SENSORS = 4, LINK_MAX_PEERS = LINK_MAX_SENSORS + 1, LINK_MAC_BYTES = 6;
+constexpr uint8_t LINK_MAX_SENSORS = 6, LINK_MAX_PEERS = LINK_MAX_SENSORS + 1, LINK_MAC_BYTES = 6;	/**< ESP-NOW encrypts seven peers. */
 constexpr uint8_t LINK_PEER_BYTES = LINK_MAC_BYTES + LINK_PAIR_BYTES;
 constexpr uint8_t LINK_STORE_BYTES = 3 + LINK_MAX_PEERS * LINK_PEER_BYTES;	/**< Version, count, peers, checksum. */
 
 struct LinkPeer { uint8_t mac[LINK_MAC_BYTES] = {}; LinkPair id; };
 struct LinkPeers { uint8_t count = 0; LinkPeer peer[LINK_MAX_PEERS]; };
 
-/** @brief Check limits (one robot, four sensors), unicast non-zero MACs and duplicates. @param v Peers. @return Valid. */
+/** @brief Check limits (one robot, six sensors), unicast non-zero MACs and duplicates. @param v Peers. @return Valid. */
 inline bool link_peers_valid(const LinkPeers &v) {
 	if (v.count > LINK_MAX_PEERS) { return false; }
 	uint8_t robots = 0;

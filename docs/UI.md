@@ -303,10 +303,11 @@ actions. Calm disables them; dashboard/night reduce their intensity.
 - Settings → SENSORS → **Screen flip** mounts the whole interface upside down
   for bottom-up installations. Touch targets and the IMU gaze follow the
   180-degree rotation, and the choice is saved with the profile.
-- Settings → SENSORS → **IMU zero** calibrates the sensor while parked and still.
+- Settings → SENSORS → **Level the sensor** opens a guided calibration page: put the
+  device where you use it, tap START and take your hand away.
   **Auto rotate** follows calibrated 180-degree turnovers, on every page.
-  Successful calibration is saved automatically and restored at boot; repeat
-  IMU zero to replace it. Only the Auto rotate switch is session-only.
+  Successful calibration is saved automatically and restored at boot; run it
+  again to replace it. Only the Auto rotate switch is session-only.
 - Startup shows a silent 2.2-second OTA BOT / MOCHI title with opening/blinking
   eyes and a progress line. BLE, USB and touch polling continue; touch actions
   and automatic page changes wait until the intro ends. Mochi then greets with a
