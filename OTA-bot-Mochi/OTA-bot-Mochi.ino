@@ -46,6 +46,7 @@
 #include "src/settings/settings.h"
 #include "src/ui/quick_panel.h"
 #include "src/settings/quick_page.h"
+#include "src/settings/calibration_page.h"
 #include "src/settings/settings_menu.h"
 #include "src/settings/usb_commands.h"
 #include "src/update/ota_screen.h"
@@ -59,6 +60,8 @@
 #include "src/ancs/ancs_service.h"
 #include "src/vehicle/obd_ble.h"
 #include "src/vehicle/obd_state.h"
+#include "src/link/link_espnow.h"
+#include "src/link/link_sensors.h"
 #include "src/companion/companion_state.h"
 #include "src/companion/companion_service.h"
 #include "src/companion/companion_language.h"
@@ -284,7 +287,7 @@ void switch_screen(UiPage page, uint32_t now, int8_t direction) {
 	} else { page_slide.reset(); }
 	current_screen = page;
 	if (value_editor::open()) { value_editor::close(); }
-	quick_page::state().open = false;
+	quick_page::state().open = false; calibration_page::close();
 	if (page != UiPage::Eyes) { quick_panel::state().open = false; }
 	gfx->fillScreen(UI_BG);
 	screens_invalidate();
@@ -520,7 +523,7 @@ bool standby_poll(uint32_t now) {
 	dark = standby().active;
 	if (dark) {
 		quick_close();
-		drive_meter().active = false; obd_want(false, 0);
+		drive_meter().active = false; obd_want(false, 0); link_wanted = false;
 		switch_screen(UiPage::Eyes, now); page_slide.reset();
 		present_frame();	// Black pixels first: an AMOLED then draws almost nothing.
 	} else {
@@ -606,6 +609,7 @@ void flush_ui(uint16_t *pixels, const notification_glow::Frame &alert) {
 /** @brief Service BLE, battery telemetry and touch, observe OTA boot health, and render complete changed frames. */
 void loop() {
 	ota_boot_poll(millis(), boot_ready && screen_ready);
+	link_poll(millis(), !sd_update_status().active && !ota_status().active);
 	network_poll(millis(), !sd_update_status().active && (!ota_status().active || ota_status().faces));
 	settings_clock(clock_ready(), uint8_t(watch.getHour(true)));
 	if (sd_update_status().active) {

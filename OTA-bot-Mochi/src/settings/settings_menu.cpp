@@ -11,6 +11,7 @@
 #include "settings.h"
 #include "value_editor.h"
 #include "quick_page.h"
+#include "calibration_page.h"
 #include "../ui/ui_theme.h"
 #include "../ui/save_glow.h"
 #include "../ui/settings_effects.h"
@@ -206,6 +207,7 @@ void settings_menu_draw(Arduino_GFX *gfx) {
 	painted_tab = NO_ROW;
 	if (value_editor::open()) { value_editor::draw(gfx); return; }
 	if (quick_page::state().open) { quick_page::draw(gfx); return; }
+	if (calibration_page::open()) { calibration_page::draw(gfx, millis()); return; }
 	if (help_row != NO_ROW) { help_draw(gfx); return; }
 	if (diagnostics_open) { diagnostics_view::draw(gfx, diagnostics_first); return; }
 	if (grid_open) { grid_draw(gfx); return; }
@@ -238,6 +240,7 @@ MenuAction settings_menu_tap(int16_t x, int16_t y) {
 	if (x < 0 || x >= LCD_WIDTH || y < 0 || y >= LCD_HEIGHT) { return MenuAction::None; }
 	if (value_editor::open()) { return value_editor::tap(x, y) ? MenuAction::Changed : MenuAction::None; }
 	if (quick_page::state().open) { return quick_page::tap(x, y) ? MenuAction::Changed : MenuAction::None; }
+	if (calibration_page::open()) { return calibration_page::tap(x, y, millis()) ? MenuAction::Changed : MenuAction::None; }
 	if (help_row != NO_ROW) { help_row = NO_ROW; return MenuAction::Changed; }
 	if (diagnostics_open) {
 		if (y < ui_s(224) || y >= bottom_band_bottom()) { return MenuAction::None; }
@@ -287,7 +290,7 @@ MenuAction settings_menu_tap(int16_t x, int16_t y) {
 			const bool was_sound_options = sound_options;
 			change_row(index);
 			if (AMOLED_MENU && painted_tab == tab && painted_first == first_row &&
-				!grid_open && !value_editor::open() && !quick_page::state().open && was_sound_options == sound_options) {
+				!grid_open && !value_editor::open() && !quick_page::state().open && !calibration_page::open() && was_sound_options == sound_options) {
 				previous_value = painted_values[visible];
 				sliding_row = index;
 				title_direction = 0;
@@ -302,7 +305,7 @@ MenuAction settings_menu_tap(int16_t x, int16_t y) {
 bool settings_menu_scroll(int8_t direction) {
 	if (value_editor::open()) { return value_editor::scroll(direction); }
 	if (quick_page::state().open) { return quick_page::scroll(direction); }
-	if (sections_open || help_row != NO_ROW) { return false; }
+	if (sections_open || help_row != NO_ROW || calibration_page::open()) { return false; }
 	if (diagnostics_open) {
 		uint8_t next = diagnostics_first;
 		if (direction > 0 && next < diagnostics_view::ROWS - 3) { ++next; }
@@ -343,6 +346,7 @@ uint32_t settings_menu_save_elapsed(uint32_t now, bool visible) {
 }
 
 bool settings_menu_animate(uint32_t now, bool visible) {
+	if (visible && calibration_page::busy()) { calibration_page::poll(now); return true; }
 	if (!visible || grid_open || diagnostics_open) { sliding_row = NO_ROW; title_direction = 0; }
 	if (sliding_row == NO_ROW && !title_direction) { return false; }
 	if (slide_pending) { slide_started = now; slide_pending = false; }

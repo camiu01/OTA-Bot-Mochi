@@ -67,6 +67,20 @@ static void reconnect_backoff() {
 	tick(base + 220000); assert(WiFi.station_begins == begins + 2);
 	WiFi.connection = WL_CONNECTED; tick(base + 220001); assert(network_connected());	// A link resets the count.
 }
+/** @brief The link keeps the radio on without a saved network and pauses reconnections with one. */
+static void link_radio() {
+	NetworkConfig off = fixture(); off.enabled = false; assert(network_config_save(off));
+	network_portal(false); network_begin(5000); assert(WiFi.mode_value == WIFI_OFF);
+	assert(network_link(true) && WiFi.mode_value == WIFI_STA);
+	network_link(false); assert(WiFi.mode_value == WIFI_OFF);
+	network_portal(true, true); WiFi.mode(WIFI_AP); assert(!network_link(true));
+	network_link(false); assert(WiFi.mode_value == WIFI_AP);	// The portal keeps its radio.
+	network_portal(false);
+	assert(network_config_save(fixture())); WiFi.connection = 0; network_begin(10000);
+	const int begins = WiFi.station_begins;
+	assert(network_link(true)); tick(30000); tick(500000); assert(WiFi.station_begins == begins);
+	network_link(false); assert(WiFi.mode_value == WIFI_STA); tick(500001); assert(WiFi.station_begins == begins + 1);
+}
 static void policy() {
 	network_begin(UINT32_MAX - 1000); assert(!ota_status().active && WiFi.mode_value == WIFI_OFF);
 	assert(WiFi.station_begins == 0);
@@ -163,6 +177,6 @@ static void routes() {
 }
 int main() {
 	assert(ui_state_init() && settings_init()); ntp_sync_bind(clock_set);
-	persistence(); policy(); routes(); reconnect_backoff();
+	persistence(); policy(); routes(); reconnect_backoff(); link_radio();
 	std::cout << "Saved network integrity, rollover/reconnect, shared NTP, weather cadence/cache, LAN QR/token/Host and atomic web saves passed\n";
 }

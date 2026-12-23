@@ -28,9 +28,9 @@ inline ContextHub context_hub(UiPage page) {
 	static constexpr ContextTile drive[] = {
 		{UiPage::DriveLean, Text::DriveBigLean}, {UiPage::DriveG, Text::DriveGMeter},
 		{UiPage::DriveGraph, Text::DriveGraphTitle}, {UiPage::DriveTrip, Text::DriveTrip},
-		{UiPage::DriveObd, Text::DriveObd}
+		{UiPage::DriveObd, Text::DriveObd}, {UiPage::DriveSensors, Text::Sensors}
 	};
-	if (page == UiPage::DriveHub) { return ContextHub{drive, 5}; }
+	if (page == UiPage::DriveHub) { return ContextHub{drive, 6}; }
 	return page == UiPage::Games ? ContextHub{play, 5} : ContextHub{desk, uint8_t(settings_get().phone_ios ? 7 : 8)};
 }
 /** @brief Render scaled tiles and the adjacent layer's navigation hint. @param gfx Canvas. @param page Hub page. */

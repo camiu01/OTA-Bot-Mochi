@@ -10,13 +10,13 @@
 enum class UiPage : uint8_t {
 	Eyes, Clock, Music, Navigation, Notification, Weather, Drive, Settings,
 	Desk, BigClock, Overview, Timer, Device, Pong, AnalogClock, Tris, Phone, Games, Dice, FlappyBird, Tally, Score, Bubbles,
-	DriveHub, DriveLean, DriveG, DriveGraph, DriveTrip, DriveObd,
+	DriveHub, DriveLean, DriveG, DriveGraph, DriveTrip, DriveObd, DriveSensors,
 	MusicHistory, RouteTrip, AlertStats, AlertMuted, WeatherDetail, Count
 };
 
 /** @brief Drive page or one of its contextual tools. @param page Page. @return Drive family. */
 inline bool screens_drive(UiPage page) {
-	return page == UiPage::Drive || (uint8_t(page) >= uint8_t(UiPage::DriveHub) && uint8_t(page) <= uint8_t(UiPage::DriveObd));
+	return page == UiPage::Drive || (uint8_t(page) >= uint8_t(UiPage::DriveHub) && uint8_t(page) <= uint8_t(UiPage::DriveSensors));
 }
 /** @brief Page under Music, Route or Alerts. @param page Page. @return Feed layer. */
 inline bool screens_feed(UiPage page) { return uint8_t(page) >= uint8_t(UiPage::MusicHistory) && page != UiPage::Count; }

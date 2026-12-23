@@ -25,7 +25,10 @@
 #include "../OTA-bot-Mochi/src/settings/settings_menu.h"
 #include "../OTA-bot-Mochi/src/settings/value_editor.h"
 #include "../OTA-bot-Mochi/src/settings/quick_page.h"
+#include "../OTA-bot-Mochi/src/settings/calibration_page.h"
 #include "../OTA-bot-Mochi/src/vehicle/obd_state.h"
+#include "../OTA-bot-Mochi/src/ui/context_sensors.h"
+#include <cstring>
 #include <cstdio>
 #include <string>
 
@@ -36,7 +39,7 @@ ChronosESP32 watch;
 /** @brief File-safe page names in UiPage order. */
 const char *const names[] = {"eyes", "clock", "music", "route", "alerts", "weather", "drive", "settings",
 	"desk", "bigclock", "overview", "timer", "device", "pong", "analogclock", "tris", "phone", "games", "dice",
-	"flappy", "tally", "score", "bubbles", "drivehub", "drivelean", "driveg", "drivegraph", "drivetrip", "driveobd",
+	"flappy", "tally", "score", "bubbles", "drivehub", "drivelean", "driveg", "drivegraph", "drivetrip", "driveobd", "drivesensors",
 	"musichistory", "routetrip", "alertstats", "alertmuted", "weatherdetail"};
 static_assert(sizeof(names) / sizeof(names[0]) == size_t(UiPage::Count), "One name per page");
 
@@ -91,6 +94,27 @@ bool capture(UiPage page, uint32_t now, const std::string &path) {
 	return write_ppm(path);
 }
 
+/** @brief SENSORS page: search, confirmation, list and one node. @param folder Output. @return Failures. */
+int sensors(const std::string &folder) {
+	int failures = 0;
+	const uint32_t now = 100000;
+	const uint8_t mac[6] = {0x24, 0, 0, 0, 0xA1, 0xB2};
+	LinkHub &hub = link_hub();
+	auto shot = [&](const char *name) { failures += !capture(UiPage::DriveSensors, now, folder + "/sensors-" + name + ".ppm"); };
+	hub.open(now); shot("search");
+	LinkPair id; id.role = LinkRole::Sensor; std::strcpy(id.name, "OBBO"); id.key[0] = 1;
+	LinkHeader h; h.sequence = 1;
+	LinkPacket p = link_pack(h, id); hub.receive(mac, p.bytes, p.size, now); shot("found");
+	hub.accept(now);
+	LinkSensors v; v.count = 6;
+	const int32_t milli[] = {1500, 23400, 48000, 1013000, 420, 12600};
+	for (uint8_t i = 0; i < v.count; ++i) { v.reading[i] = LinkReading{LinkKind(i), milli[i]}; }
+	p = link_pack(h, v); hub.receive(mac, p.bytes, p.size, now); shot("list");
+	sensor_view().open = 0; shot("node");
+	sensor_view() = SensorView{};
+	return failures;
+}
+
 /** @brief Live OBD page in every gauge style, then an incoming call. @param folder Output. @return Failures. */
 int extras(const std::string &folder) {
 	int failures = 0;
@@ -107,6 +131,7 @@ int extras(const std::string &folder) {
 		CompanionSettings value = settings_get(); value.obd_scan = true; value.obd_gauge = style; settings_update(value);
 		if (!capture(UiPage::DriveObd, now, folder + "/driveobd-live" + std::to_string(style) + ".ppm")) { ++failures; }
 	}
+	failures += sensors(folder);
 	ui_ringer("Anna", true);
 	if (!capture(UiPage::Notification, now + 2000, folder + "/call.ppm")) { ++failures; }
 	ui_ringer("Anna", false);
@@ -179,6 +204,11 @@ int main(int argc, char **argv) {
 		value_editor::begin(Text::ObdSlot1); settings_shot("list"); value_editor::scroll(1); value_editor::scroll(1); settings_shot("list2"); value_editor::close();
 		value_editor::begin(Text::EyesLabel); settings_shot("styles"); value_editor::begin(Text::IdleDim); settings_shot("dimlist"); value_editor::begin(Text::ObdGauge); settings_shot("gauges"); value_editor::close();
 		quick_page::begin(); settings_shot("quickpage"); quick_page::tap(ui_s(60), ui_s(88)); settings_shot("quickput"); quick_page::state().open = false;
+		using calibration_page::Step;
+		const Step steps[] = {Step::Intro, Step::Settle, Step::Failed, Step::Done};
+		const char *const step_names[] = {"cal-intro", "cal-settle", "cal-failed", "cal-done"};
+		for (uint8_t i = 0; i < 4; ++i) { calibration_page::state() = {steps[i], 90000}; settings_shot(step_names[i]); }
+		calibration_page::close();
 	}
 	settings_menu_tap(ui_s(210), ui_s(60)); settings_menu_tap(ui_s(60), ui_s(110)); settings_shot("slider");
 	settings_menu_tap(20, LCD_HEIGHT - 20);

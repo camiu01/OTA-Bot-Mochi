@@ -101,6 +101,28 @@
 	X(DriveForward, "FWD", "AVANTI") \
 	X(DriveBack, "BACK", "INDIETRO") \
 	X(DriveObd, "OBD", "OBD") \
+	X(Sensors, "SENSORS", "SENSORI") \
+	X(SensorNone, "NO SENSORS PAIRED", "NESSUN SENSORE ABBINATO") \
+	X(SensorAdd, "ADD SENSOR", "AGGIUNGI SENSORE") \
+	X(SensorSearch, "SEARCHING FOR A SENSOR", "CERCO UN SENSORE") \
+	X(SensorBoot, "HOLD ITS BOOT BUTTON 2 S", "TIENI IL SUO BOOT 2 S") \
+	X(SensorAsk, "PAIR THIS SENSOR?", "ABBINARE IL SENSORE?") \
+	X(SensorPair, "PAIR", "ABBINA") \
+	X(SensorWait, "PAIRING...", "ABBINAMENTO...") \
+	X(SensorFailed, "NOT PAIRED: TRY AGAIN", "NON ABBINATO: RIPROVA") \
+	X(SensorFull, "6 SENSORS MAX: FORGET ONE", "MASSIMO 6: DIMENTICANE UNO") \
+	X(SensorCancel, "CLOSE", "CHIUDI") \
+	X(SensorForget, "FORGET", "DIMENTICA") \
+	X(SensorSure, "TAP AGAIN TO FORGET", "TOCCA ANCORA: DIMENTICA") \
+	X(SensorLive, "LIVE", "ATTIVO") \
+	X(SensorSilent, "NO DATA", "ASSENTE") \
+	X(SensorRadio, "RADIO NOT AVAILABLE", "RADIO NON DISPONIBILE") \
+	X(SensorValue, "VALUE", "VALORE") \
+	X(SensorTemperature, "TEMP.", "TEMP.") \
+	X(SensorHumidity, "HUMIDITY", "UMIDITA'") \
+	X(SensorPressure, "PRESSURE", "PRESSIONE") \
+	X(SensorDistance, "DISTANCE", "DISTANZA") \
+	X(SensorVoltage, "VOLTAGE", "TENSIONE") \
 	X(ObdIdle, "OBD: IDLE", "OBD: INATTIVO") \
 	X(ObdScanning, "SEARCHING BLE OBD DONGLE", "CERCO DONGLE OBD BLE") \
 	X(ObdConnecting, "CONNECTING TO DONGLE", "CONNESSIONE AL DONGLE") \
@@ -158,6 +180,8 @@
 	X(Dismiss, "CLEAR", "TOGLI") \
 	X(CalibrateImu, "LEVEL THE SENSOR", "CALIBRA SENSORE") \
 	X(Calibrating, "KEEP STILL", "FERMO") \
+	X(HandsOff, "HANDS OFF", "NON TOCCARE") \
+	X(Retry, "TRY AGAIN", "RIPROVA") \
 	X(Calibrate, "CALIBRATE", "CALIBRA") \
 	X(Calibrated, "READY", "PRONTO") \
 	X(AutoRotate, "AUTO ROTATE", "RUOTA DA SOLO") \

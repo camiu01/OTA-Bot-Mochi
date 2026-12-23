@@ -110,6 +110,9 @@ try {
 	# Device-only BLE OBD client: parse against declaration-only NimBLE/FreeRTOS stubs.
 	& g++ -std=c++17 -Wall -Wextra -Werror -I "$root\tests\stubs\obd" -I "$root\tests\stubs" -DOTABOT_BOARD_LCD_169 -fsyntax-only "$root\OTA-bot-Mochi\src\vehicle\obd_ble.cpp"
 	if ($LASTEXITCODE -ne 0) { throw 'OBD BLE syntax check failed' }
+	# ESP-NOW transport: the same kind of parse-only check.
+	& g++ -std=c++17 -Wall -Wextra -Werror -I "$root\tests\stubs\link" -I "$root\tests\stubs\ota" -I "$root\tests\stubs\obd" -I "$root\tests\stubs" -fsyntax-only "$root\OTA-bot-Mochi\src\link\link_espnow.cpp"
+	if ($LASTEXITCODE -ne 0) { throw 'ESP-NOW syntax check failed' }
 	$ota = $runtime + @("$root\tests\ota_test.cpp", "$root\OTA-bot-Mochi\src\update\ota_update.cpp", "$root\OTA-bot-Mochi\src\update\ntp_sync.cpp", "$root\tests\stubs\imu_noop.cpp")
 	Invoke-HostTest 'ota-lcd' $ota @('-I', "$root\tests\stubs\ota")
 	Invoke-HostTest 'ota-amoled' $ota @('-I', "$root\tests\stubs\ota", '-DOTABOT_BOARD_AMOLED_18')

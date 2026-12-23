@@ -222,6 +222,7 @@ UiPage screens_tap(UiPage page, int16_t x, int16_t y, uint32_t now) {
 	if ((page == UiPage::Tally || page == UiPage::Score) && desk_count_tap(page, x, y)) { screens_invalidate(); }
 	if (page == UiPage::FlappyBird && desk_flappy_tap(x, y, now)) { screens_invalidate(); }
 	if (page == UiPage::Bubbles && desk_bubbles_tap(x, y, now)) { screens_invalidate(); }
+	if (page == UiPage::DriveSensors && sensors_tap(x, y, now)) { screens_invalidate(); }
 	if (screens_drive(page) && drive_tap(page, x, y)) { screens_invalidate(); }
 	if (page == UiPage::Phone) { phone_view_tap(x, y); return page; }
 	if (page == UiPage::Tris) { desk_tris_tap(x, y, now); screens_invalidate(); }
