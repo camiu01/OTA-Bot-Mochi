@@ -25,6 +25,7 @@ down** for **DRIVE TOOLS / STRUMENTI GUIDA**, a tile menu:
 | LEAN GRAPH / GRAFICO PIEGA | Ten seconds of lean (accent, ±60°) and lateral G (warm, ±1.2 g) |
 | TRIP / VIAGGIO | Synchronized clock, trip time since zero, lean/acceleration/braking/total peaks, phone next turn when a route is active |
 | OBD | Engine data from a BLE ELM327 dongle (see below) |
+| SENSORS / SENSORI | Readings from wireless Obbo nodes (see below) |
 
 Tap a tile to open it; swipe up from a tool to DRIVE TOOLS and from DRIVE TOOLS
 to Drive. Swiping down on a tool or on the menu stays there; horizontal swipes
@@ -51,6 +52,22 @@ small, so in a car the G-ball is the useful part. The gyroscope is powered only
 while this page is visible and the accelerometer keeps its usual 50 ms poll; the
 page redraws every 100 ms and keeps the backlight from idle-dimming. No GPS
 speed is read.
+
+### Sensors
+
+**SENSORS / SENSORI** in DRIVE TOOLS shows readings from up to six wireless
+[Obbo](https://github.com/camiu01/Obbo) nodes (small ESP32 boards), with up to eight
+readings each. They use ESP-NOW: no router or phone is needed.
+
+1. Tap **ADD SENSOR**, then hold the node's BOOT button for two seconds.
+2. Check the name and the last two address bytes, then tap **PAIR**.
+3. Tap a node to see all its readings; tap outside the button to go back.
+
+- **NO DATA** means that nothing arrived for five seconds; `--` means that the sensor
+  is connected but has no value now.
+- **FORGET** needs a second tap. Pair the node again to use it again.
+- The radio is on only while this page is open. OBD scanning pauses meanwhile.
+- Pair at home: the key travels unencrypted during pairing. Later packets are encrypted.
 
 ### BLE OBD dongle
 

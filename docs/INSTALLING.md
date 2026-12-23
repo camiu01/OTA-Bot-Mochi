@@ -86,6 +86,6 @@ record your settings and use the destructive full-image procedure instead.
 
 Restart, keep the board still, and check `UI ready`, touch address and IMU status
 at 115200 baud. Connect Chronos to `OTA bot` and synchronize time. Verify touch,
-sound (off by default), orientation, saved preferences and IMU zero restoration.
+sound (off by default), orientation, saved preferences and sensor calibration.
 An installed binary is not yet a verified device: record the
 [hardware checklist](HARDWARE_VALIDATION.md), including exact version and board.

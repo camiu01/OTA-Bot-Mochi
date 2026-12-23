@@ -31,7 +31,7 @@
 | Settings | Profile v1–v18 migration, validation, SAVE/UNDO, USB parser, web form, menu scrolling |
 | Touch and IMU | Real touch driver on both boards, pickup and shake policies, drive meter (tare, lean, axis swap) |
 | Drive and OBD | ELM327 framing and PIDs, engine-hot / car-battery / break reminders, fuel estimate |
-| ESP-NOW link | Packet format, replay and stop rules, tilt mapping, paired-peer record; no radio code yet |
+| ESP-NOW link | Packet format, replay and stop rules, tilt mapping, paired-peer record, pairing steps, SENSORS page; the radio gets a syntax check only |
 | Sound | PWM adapters, ES8311 codec and PCM worker, SD WAV fallback, night mute |
 | Network and OTA | Saved networks, NTP, weather cache, updater/QR doubles |
 | Power | AMOLED PMU key, LCD power hold, backlight, battery plausibility, doze |

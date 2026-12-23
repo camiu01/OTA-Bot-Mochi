@@ -8,10 +8,25 @@ Release notes on GitHub hold the full detail for each version.
 
 ## [Unreleased]
 
+### Added
+
+- SENSORS page in DRIVE TOOLS: pair up to six wireless
+  [Obbo](https://github.com/camiu01/Obbo) nodes over ESP-NOW, confirm them on screen and
+  read up to eight values from each.
+- Level the sensor opens a guided page: it says to keep the device still, waits for your
+  hand to leave, shows progress and explains a failure.
+
 ### Changed
 
 - ESP-NOW packets carry the sender's Wi-Fi channel, and readings can be marked as not
-  available. The firmware does not use this protocol yet.
+  available.
+
+### Fixed
+
+- Internet weather, city search and the release check could fail every time on AMOLED:
+  their HTTPS memory now lives in PSRAM.
+- Sensor calibration could fail at once without reading the sensor, or reject a still
+  device whose chip reads slightly above 1 g.
 
 ## [1.14.0] - 2026-12-22
 
