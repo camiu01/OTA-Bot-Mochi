@@ -16,6 +16,8 @@ constexpr uint8_t LINK_MAX_BYTES = LINK_HEADER_BYTES + 1 + LINK_MAX_READINGS * 5
 constexpr uint32_t LINK_STOP_MS = 300;	/**< Robot stops after this long without a valid CONTROL. */
 constexpr uint32_t LINK_STALE_MS = 5000;	/**< A silent sensor is shown as stale. */
 constexpr uint16_t LINK_NO_VALUE = 0xFFFF;	/**< Battery or distance not available. */
+constexpr int32_t LINK_NO_READING = INT32_MIN;	/**< Sensor fitted, but its value is not available now. */
+constexpr uint8_t LINK_MAX_CHANNEL = 14;
 constexpr float LINK_DEAD_DEG = 5, LINK_FULL_DEG = 30;	/**< Tilt from neutral: no output, full output. */
 constexpr uint8_t LINK_THROTTLE_CAP = 60;	/**< Default throttle limit in percent. */
 
@@ -30,6 +32,7 @@ struct LinkHeader {
 	LinkType type = LinkType::Hello;
 	uint16_t session = 0;	/**< Random at each link start. */
 	uint32_t sequence = 0;	/**< Increases within a session. */
+	uint8_t channel = 0;	/**< Sender Wi-Fi channel, 0 if unknown: a close sender is also heard on wrong channels. */
 };
 struct LinkControl { int8_t throttle = 0, steering = 0; uint8_t buttons = 0; };	/**< Percent, + forward and right. */
 struct LinkRobot { uint16_t battery_mv = LINK_NO_VALUE, distance_mm = LINK_NO_VALUE; int8_t rssi = 0; uint8_t state = 0; };
@@ -57,7 +60,7 @@ inline int32_t get_signed(const uint8_t *at, uint8_t bytes) {
 /** @brief Start a packet. @param type Packet type. @param h Session and sequence; its type is ignored. */
 inline LinkPacket begin(LinkType type, const LinkHeader &h) {
 	LinkPacket p;
-	put(p, LINK_MAGIC, 1); put(p, LINK_VERSION, 1); put(p, uint8_t(type), 1); put(p, 0, 1);
+	put(p, LINK_MAGIC, 1); put(p, LINK_VERSION, 1); put(p, uint8_t(type), 1); put(p, h.channel, 1);
 	put(p, h.session, 2); put(p, h.sequence, 4);
 	return p;
 }
@@ -128,7 +131,7 @@ inline LinkPacket link_pack(const LinkHeader &h, const LinkPair &v) {
 
 /** @brief Check magic, version, type and exact length. @param in Bytes. @param size Length. @param h Unchanged on failure. @return Accepted. */
 inline bool link_open(const uint8_t *in, size_t size, LinkHeader &h) {
-	if (!in || size < LINK_HEADER_BYTES || in[0] != LINK_MAGIC || in[1] != LINK_VERSION) { return false; }
+	if (!in || size < LINK_HEADER_BYTES || in[0] != LINK_MAGIC || in[1] != LINK_VERSION || in[3] > LINK_MAX_CHANNEL) { return false; }
 	size_t payload = 0;
 	switch (LinkType(in[2])) {
 		case LinkType::Hello: break;
@@ -142,6 +145,7 @@ inline bool link_open(const uint8_t *in, size_t size, LinkHeader &h) {
 	}
 	if (size != LINK_HEADER_BYTES + payload) { return false; }
 	h.type = LinkType(in[2]); h.session = uint16_t(link_detail::get(in + 4, 2)); h.sequence = link_detail::get(in + 6, 4);
+	h.channel = in[3];
 	return true;
 }
 /** @brief Decode CONTROL. @param in Bytes. @param size Length. @param h Header. @param v Unchanged on failure. @return Accepted. */
