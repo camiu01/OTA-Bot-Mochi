@@ -26,7 +26,7 @@ inline bool imu_calibration_decode(const uint8_t *bytes, size_t length, ImuOrien
 		axes[i] = signed_raw / 16384.0f;
 		energy += axes[i] * axes[i];
 	}
-	if (energy < 0.80f || energy > 1.22f) { return false; }
+	if (!imu_still_energy(energy)) { return false; }
 	policy.restore(axes, bytes[1] & 1, manual);
 	return true;
 }
@@ -48,7 +48,7 @@ inline bool imu_calibration_save(const ImuOrientation &policy) {
 	uint8_t bytes[IMU_CALIBRATION_BYTES] = {1, uint8_t(IMU_CALIBRATION_BOARD | policy.reference_flipped())};
 	for (uint8_t i = 0; i < 3; ++i) {
 		float value = policy.gravity(i);
-		if (!isfinite(value) || fabsf(value) > 1.11f) { return false; }
+		if (!isfinite(value) || fabsf(value) > 1.16f) { return false; }
 		uint16_t raw = uint16_t(int16_t(lroundf(value * 16384)));
 		bytes[2 + i * 2] = raw & 255; bytes[3 + i * 2] = raw >> 8;
 	}
