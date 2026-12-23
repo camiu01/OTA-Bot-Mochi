@@ -105,11 +105,16 @@ The authorized `GET /status` endpoint returns battery history, the error log,
 release-check state, the alarm and today's counters as JSON; the browser settings
 page shows it under Device status. It contains no credentials or phone content.
 
-Before allocating the HTTPS body or starting TLS, the weather worker requires
-an internal, byte-addressable contiguous free block of at least 45 KiB. Below
-that threshold it emits a structured warning and returns a failed reply; the
+TLS needs about 45 KiB of contiguous memory. On AMOLED V2 those buffers live in
+PSRAM, and the weather worker only asks for 16 KiB of contiguous internal memory.
+A board without PSRAM must have the whole 45 KiB free internally. Below the
+threshold the worker emits a structured warning and returns a failed reply; the
 automatic weather policy retries after its existing five-minute failure backoff.
 An explicit request remains subject to its existing thirty-second rate limit.
-This conservative gate also applies to location searches. It is a starting
-threshold, not measured proof of TLS headroom on either board; native tests
-cover its boundary but do not measure radio/TLS allocations or task stacks.
+The same gate applies to location searches and the release check.
+
+Measured on AMOLED V2 on 2026-12-23, with BLE and Wi-Fi connected: the largest
+internal block was 32 KiB, so the former 45 KiB rule blocked every request. With TLS
+in PSRAM the forecast arrived in 2 seconds and internal free memory never fell
+below 63 KB; with TLS in internal memory it fell to 13 KB. The LCD board has no PSRAM
+and has not been measured: weather can still fail there.
