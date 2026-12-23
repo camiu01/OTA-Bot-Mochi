@@ -152,6 +152,7 @@ static void playback_tests() {
 	test_now = UINT32_MAX - 10;
 	assert(buzzer_write(1800, 10) && test_gpio_levels[AUDIO_PA] == HIGH);
 	test_now = 5; pump();
+	assert(test_audio_notifications == 1);	// Starting a tone wakes the sleeping worker.
 	assert(std::any_of(test_i2s_samples.begin(), test_i2s_samples.end(), [](int16_t v) { return v != 0; }));
 	test_now = 100; pump();
 	assert(std::all_of(test_i2s_samples.begin(), test_i2s_samples.end(), [](int16_t v) { return v == 0; }));

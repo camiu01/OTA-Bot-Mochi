@@ -14,6 +14,7 @@
 #include "../OTA-bot-Mochi/src/settings/usb_commands.h"
 #include "../OTA-bot-Mochi/src/clock/clock_ui.h"
 #include "../OTA-bot-Mochi/src/power/brightness_policy.h"
+#include "../OTA-bot-Mochi/src/power/cpu_speed.h"
 #include "../OTA-bot-Mochi/src/settings/settings.h"
 #include "../OTA-bot-Mochi/src/eyes/eyes_api.h"
 #include "../OTA-bot-Mochi/src/play/drive_meter.h"
@@ -59,6 +60,18 @@ static void brightness_tests() {
 	assert(!quick.dimmed(29999) && quick.dimmed(30000) && quick.output(30000) == 3);
 	quick.dim = false;
 	assert(!quick.dimmed(600000));
+	quick.dim = true; quick.brightness = 3;	// Too low to dim further, yet still idle.
+	assert(quick.dimmed(30000) && quick.output(30000) == 3);
+}
+
+/** @brief The CPU slows only when nobody needs it, and never below what the radios accept. */
+static void cpu_speed_tests() {
+	CpuLoad load;
+	assert(cpu_speed_mhz(load) == 240);
+	load.saver = true; assert(cpu_speed_mhz(load) == 160);
+	load.saver = false; load.dimmed = true; assert(cpu_speed_mhz(load) == 160);
+	load.standby = true; assert(cpu_speed_mhz(load) == 80);
+	load.updating = true; assert(cpu_speed_mhz(load) == 240);
 }
 
 /** @brief Check clock fields and 12/24-hour modes. @param gfx Canvas. @param watch Source. */
@@ -603,6 +616,7 @@ static void quick_panel_tests(Arduino_GFX &gfx) {
 int main() {
 	text_tests();
 	brightness_tests();
+	cpu_speed_tests();
 	assert(ui_state_init());
 	assert(settings_init());
 	ChronosESP32 watch;

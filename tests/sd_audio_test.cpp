@@ -167,8 +167,11 @@ static void log_checks() {
 	const char *const path = "/otabot/logs/drive-a.csv";
 	log_memory(memory); SD_MMC.present = true; SD_MMC.files.clear();
 	assert(!drive_log_write(spare) && sd_owner.load() == SdOwner::None);
+	int task = 0; log_writer = &task; test_audio_notifications = 0;
 	assert(log_append(LOG_HOME, path, "one\r\n") && log_append(LOG_HOME, path, "two\r\n"));
 	assert(!log_append(LOG_HOME, "/otabot/logs/drive-b.csv", "x"));	// Old lines go first.
+	assert(test_audio_notifications == 2);	// Accepted lines wake the sleeping writer; refused ones do not.
+	log_writer = nullptr; test_audio_notifications = 0;
 	SdAudio sd; SD_MMC.files["/otabot/sounds/tap.wav"] = wav_fixture();
 	assert(sd.start(uint8_t(SoundCue::Tap)));
 	const unsigned mounts = SD_MMC.mounts, unmounts = SD_MMC.unmounts;

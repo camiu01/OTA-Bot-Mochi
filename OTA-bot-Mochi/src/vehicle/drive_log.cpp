@@ -22,10 +22,13 @@ bool append(const char *name, const char *text, size_t size) {
 	file.close();
 	return ok;
 }
-/** @brief Write a batch every two seconds. */
+/** @brief Write a batch every two seconds; once a pass finds nothing and lets go of the card, sleep until the next line. */
 void worker(void *memory) {
 	char *spare = static_cast<char *>(memory);
-	for (;;) { drive_log_write(spare); vTaskDelay(pdMS_TO_TICKS(2000)); }
+	for (;;) {
+		if (!drive_log_write(spare)) { (void)ulTaskNotifyTake(pdTRUE, portMAX_DELAY); }
+		vTaskDelay(pdMS_TO_TICKS(2000));	// Let lines gather into one write.
+	}
 }
 }
 
@@ -49,7 +52,7 @@ bool drive_log_begin() {
 	char *memory = static_cast<char *>(heap_caps_malloc((LOG_FILES + 1) * LOG_BUFFER, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
 	if (!memory) { return false; }
 	log_memory(memory);
-	return xTaskCreate(worker, "otabot-log", 4096, memory + LOG_FILES * LOG_BUFFER, 1, nullptr) == pdPASS;
+	return xTaskCreate(worker, "otabot-log", 4096, memory + LOG_FILES * LOG_BUFFER, 1, &log_writer) == pdPASS;
 }
 #else
 bool drive_log_begin() { return true; }

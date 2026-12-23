@@ -29,10 +29,11 @@ struct AudioCommand {
 };
 StaticSemaphore_t command_storage;
 SemaphoreHandle_t command_lock = nullptr;
+TaskHandle_t audio_worker = nullptr;	/**< Written once, before the main task publishes sound. */
 AudioCommand command;
 std::atomic<bool> transport_failed{false}, playing{false};
 
-/** @brief Publish under the same lock used by the worker's amplifier updates. @param next Copied command. */
+/** @brief Publish under the same lock used by the worker's amplifier updates, then wake it. @param next Copied command. */
 void publish(AudioCommand next) {
 	xSemaphoreTake(command_lock, portMAX_DELAY);
 	next.revision = command.revision + 1;
@@ -40,6 +41,7 @@ void publish(AudioCommand next) {
 	playing.store(next.sequence);
 	digitalWrite(AUDIO_PA, next.level ? HIGH : LOW);
 	xSemaphoreGive(command_lock);
+	if (audio_worker) { xTaskNotifyGive(audio_worker); }
 }
 
 /** @brief Write one codec register on the main task's existing bus. @param reg Register. @param value Value. @return Acknowledged. */
@@ -97,11 +99,11 @@ bool render_block(int16_t *out, const AudioCommand &next) {
 	return enabled;
 }
 
-/** @brief Own PCM/DMA and amplifier completion; never access I2C or preferences here. @param unused Unused. */
+/** @brief Own PCM/DMA and amplifier completion, sleeping while silent (the DMA repeats zeros by itself); never access I2C or preferences here. @param unused Unused. */
 void audio_task(void *) {
 	int16_t samples[160];
 	for (;;) {
-		if (transport_failed.load()) { vTaskDelay(pdMS_TO_TICKS(10)); continue; }
+		if (transport_failed.load()) { (void)ulTaskNotifyTake(pdTRUE, portMAX_DELAY); continue; }
 		xSemaphoreTake(command_lock, portMAX_DELAY);
 		AudioCommand next = command;
 		xSemaphoreGive(command_lock);
@@ -119,6 +121,9 @@ void audio_task(void *) {
 			transport_failed.store(true); playing.store(false);
 			digitalWrite(AUDIO_PA, LOW);
 			xSemaphoreGive(command_lock);
+		} else if (!enabled) {
+			// A command published meanwhile has already notified, so it is never missed.
+			(void)ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
 		}
 	}
 }
@@ -164,7 +169,7 @@ bool es8311_begin() {
 		Serial.println("ES8311 initialization failed; amplifier muted");
 		return false;
 	}
-	if (xTaskCreate(audio_task, "otabot-audio", 6144, nullptr, 2, nullptr) != pdPASS) {
+	if (xTaskCreate(audio_task, "otabot-audio", 6144, nullptr, 2, &audio_worker) != pdPASS) {
 		cleanup();
 		Serial.println("ES8311 PCM task allocation failed; amplifier muted");
 		return false;

@@ -22,18 +22,13 @@ struct BrightnessPolicy {
 		if (touching || keep_awake) { last_activity = now; }
 	}
 
+	/** @brief Whether the idle time has passed, also at a brightness too low to dim further. @param now Timestamp. @return Dimmed. */
+	bool dimmed(uint32_t now) const { return dim && uint32_t(now - last_activity) >= dim_ms; }
+
 	/**
 	 * @brief Dim only when requested, never increasing a low night brightness.
 	 * @param now Timestamp.
 	 * @return Selected brightness or an idle cap of 3 percent.
 	 */
-	/** @brief Whether idle dimming is lowering the screen now. @param now Timestamp. @return Dimmed. */
-	bool dimmed(uint32_t now) const { return output(now) < brightness; }
-
-	uint8_t output(uint32_t now) const {
-		if (dim && uint32_t(now - last_activity) >= dim_ms) {
-			return brightness < 3 ? brightness : 3;
-		}
-		return brightness;
-	}
+	uint8_t output(uint32_t now) const { return dimmed(now) && brightness > 3 ? 3 : brightness; }
 };

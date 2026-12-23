@@ -8,6 +8,7 @@
 #pragma once
 #include <freertos/FreeRTOS.h>
 #include <freertos/semphr.h>
+#include <freertos/task.h>
 #include <atomic>
 #include <stdint.h>
 #include <string.h>
@@ -29,12 +30,13 @@ inline SemaphoreHandle_t lock() {
 inline Shared &shared() { static Shared value; return value; }
 }
 inline std::atomic<LogState> log_state{LogState::Idle};
+inline TaskHandle_t log_writer = nullptr;	/**< Writer task; set once by drive_log_begin(), before the main loop appends. */
 
 /** @brief Give the buffers their memory, before anything is appended. @param memory LOG_FILES * LOG_BUFFER bytes. */
 inline void log_memory(char *memory) {
 	for (uint8_t i = 0; i < LOG_FILES; ++i) { log_detail::shared().file[i].text = memory ? memory + i * LOG_BUFFER : nullptr; }
 }
-/** @brief Append whole lines, or nothing. @param file File. @param name Path; a new one waits until the old lines are written. @param text Lines. @return Accepted. */
+/** @brief Append whole lines and wake the writer, or do nothing. @param file File. @param name Path; a new one waits until the old lines are written. @param text Lines. @return Accepted. */
 inline bool log_append(LogFile file, const char *name, const char *text) {
 	xSemaphoreTake(log_detail::lock(), portMAX_DELAY);
 	log_detail::Channel &c = log_detail::shared().file[file];
@@ -45,6 +47,7 @@ inline bool log_append(LogFile file, const char *name, const char *text) {
 		memcpy(c.text + c.used, text, size); c.used += size;
 	}
 	xSemaphoreGive(log_detail::lock());
+	if (ok && log_writer) { xTaskNotifyGive(log_writer); }
 	return ok;
 }
 /** @brief Take the waiting lines by swapping buffers. @param file File. @param spare Empty buffer in, full buffer out. @param name Path out. @return Bytes. */

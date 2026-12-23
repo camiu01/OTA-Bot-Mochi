@@ -64,10 +64,11 @@ it too.
 
 ### Standby
 
-The STANDBY tile, Settings → DISPLAY → Standby and the USB command `standby` turn
+A short PWR click, the STANDBY tile, Settings → DISPLAY → Standby and the USB command `standby` turn
 the screen black and mute every sound. OTA bot stays on: Bluetooth, clock, alarm
-and timers keep running, so it still uses battery; hold PWR to power it off.
-Touching the screen or pressing BOOT wakes it without triggering anything else.
+and timers keep running, so it still uses battery; hold PWR to power it off. The CPU
+drops from 240 to 80 MHz and the LCD controller sleeps; the LCD takes about 0.1 s more to wake.
+Touching the screen, clicking PWR or pressing BOOT wakes it without triggering anything else.
 The alarm, a finished timer, a due break and calls that open the call screen (calm
 mode off) also wake it. Other notifications arrive silently and are there on waking.
 Standby is not saved: a restart always comes back awake.

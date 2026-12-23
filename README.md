@@ -143,6 +143,7 @@ Main pages: `Eyes → Clock → Music → Route → Alerts → Weather → Drive
 | Swipe left / right | Next / previous main page |
 | Tap, double tap or stroke on Eyes | Glance, playful face, or petting heart |
 | Hold on Eyes for 1.2 s | Open Settings |
+| Click PWR | Standby on or off; hold it 4 seconds to power off |
 | Drag down from the top edge on Eyes | Quick panel with brightness, volume, standby and shortcuts; choose the tiles in Settings → DISPLAY |
 | Swipe down on Clock | Desk tools; swipe down again for Games |
 | Swipe up | Back one level |

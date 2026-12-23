@@ -29,6 +29,8 @@ constexpr uint8_t SOUND_NO_FACE = 255;
 void sound_request_face(FaceTone tone, uint32_t now, uint8_t face = SOUND_NO_FACE);
 /** @brief Service events and notes from the main loop. @param now Time. @param events Coherent BLE counters. @param eyesVisible Ambient context. @param resting Timer phase. @param done Timer finished. */
 void sound_poll(uint32_t now, const UiPageEvents &events, bool eyesVisible, bool resting, bool done);
+/** @brief Whether a cue is waiting or its notes are being timed. @return Busy. */
+bool sound_busy();
 /** @brief Report configuration/backend status, not physical audibility. @return Status. */
 SoundStatus sound_status();
 /** @brief Stable USB diagnostic name; not a measurement of audibility. @return Status label. */

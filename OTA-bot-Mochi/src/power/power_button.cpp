@@ -15,7 +15,7 @@ constexpr uint8_t POWER_KEY_TIMING = 0x27;
 constexpr uint8_t KEY_IRQ_ENABLE = 0x41, KEY_IRQ_STATUS = 0x49;
 constexpr uint8_t KEY_RELEASE = 0x01, KEY_PRESS = 0x02, KEY_LONG = 0x04;
 constexpr uint8_t KEY_EVENTS = KEY_RELEASE | KEY_PRESS | KEY_LONG;
-bool preview_ready = false, key_down = false, preview = false;
+bool preview_ready = false, key_down = false, preview = false, clicked = false;
 uint32_t last_poll = 0;
 
 /** @brief Read one PMU register, rejecting missing or truncated responses. */
@@ -49,7 +49,7 @@ bool write_register(uint8_t reg, uint8_t value) {
 
 #if OTABOT_HAS_AXP2101
 bool power_button_init() {
-	preview_ready = key_down = preview = false;
+	preview_ready = key_down = preview = clicked = false;
 	last_poll = 0;
 	if (!i2c_bus_begin(IIC_SDA, IIC_SCL, 400000)) { return false; }
 	uint8_t control = 0, timing = 0;
@@ -73,6 +73,7 @@ bool power_button_init() {
 
 bool power_button_preview(uint32_t now) {
 	if (!preview_ready || uint32_t(now - last_poll) < 40) { return preview; }
+	const bool fresh = uint32_t(now - last_poll) < PowerButtonTiming::STALE_MS;
 	last_poll = now;
 	uint8_t events = 0;
 	if (!read_register(KEY_IRQ_STATUS, events)) { key_down = preview = false; return false; }
@@ -82,8 +83,17 @@ bool power_button_preview(uint32_t now) {
 	if (events & KEY_PRESS) { key_down = true; }
 	if (key_down && (events & KEY_LONG)) { preview = true; }
 	// Release wins if both edges accumulated while the main task was busy.
-	if (events & KEY_RELEASE) { key_down = preview = false; }
+	if (events & KEY_RELEASE) {
+		clicked = fresh && key_down && !preview;
+		key_down = preview = false;
+	}
 	return preview;
+}
+
+bool power_button_click() {
+	const bool taken = clicked;
+	clicked = false;
+	return taken;
 }
 
 bool power_button_poll(uint32_t) { return false; }

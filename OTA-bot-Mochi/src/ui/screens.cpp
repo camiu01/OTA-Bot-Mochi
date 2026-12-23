@@ -5,6 +5,7 @@
  */
 #include "screens.h"
 #include "alert_layout.h"
+#include "call_view.h"
 #include "fonts/classic_bitmap.h"
 #include "music_view.h"
 #include "save_glow.h"
@@ -171,20 +172,6 @@ void notification_screen(Arduino_GFX *gfx, uint32_t now) {
 }
 
 /**
- * @brief Draw an incoming-call overlay without claiming on-device answering.
- * @param gfx Canvas.
- */
-void call_screen(Arduino_GFX *gfx) {
-	ui_card(gfx, 62, 152);
-	gfx->drawCircle(ui_s(120), ui_s(98), ui_s(28), UI_LINE);
-	gfx->fillCircle(ui_s(120), ui_s(98), ui_s(22), UI_WARM);
-	ui_center(gfx, tr(Text::CallTag), 95, 1, UI_BG);
-	ui_center(gfx, tr(Text::Incoming), 137, 2, UI_TEXT);
-	paragraph(gfx, cached.caller.length() ? cached.caller : tr(Text::UnknownCaller), 172, 3, UI_WARM);
-	ui_center(gfx, tr(Text::AnswerPhone), 226, 1, UI_MUTED);
-}
-
-/**
  * @brief Draw turn icon, instructions, distance, and estimated arrival.
  * @param gfx Canvas.
  */
@@ -263,7 +250,7 @@ void weather_screen(Arduino_GFX *gfx, uint32_t now) {
 void content(Arduino_GFX *gfx, ChronosESP32 &watch, UiPage page, uint32_t now) {
 	const int16_t height = page == UiPage::Notification ? alert_layout::button_bottom() - ui_s(52) : ui_s(206);
 	gfx->fillRect(0, ui_s(52), LCD_WIDTH, height, UI_BG);
-	if (overlay_active) { call_screen(gfx); }
+	if (overlay_active) { call_view::draw(gfx, cached.caller); }
 	else if (page == UiPage::Notification) { notification_screen(gfx, now); }
 	else if (page == UiPage::Navigation) { navigation_screen(gfx, now); }
 	else if (page == UiPage::WeatherDetail) { feed_views::weather_detail(gfx, cached); }

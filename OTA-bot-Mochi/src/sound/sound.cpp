@@ -211,6 +211,7 @@ void sound_poll(uint32_t now, const UiPageEvents &events, bool eyesVisible, bool
 	}
 	if (active != SoundCue::Count) { play(now); }
 }
+bool sound_busy() { return active != SoundCue::Count || queued != SoundCue::Count; }
 /** @brief Status reflects configuration and PWM allocation, not measured sound. @return Status. */
 SoundStatus sound_status() {
 	const auto &p = settings_get();

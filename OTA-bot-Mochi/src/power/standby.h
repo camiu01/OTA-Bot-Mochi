@@ -1,6 +1,6 @@
 /**
  * @file standby.h
- * @brief Manual standby: screen off and silent until a touch, BOOT, a call or a timer.
+ * @brief Manual standby: screen off and silent until a touch, PWR, BOOT, a call or a timer.
  *
  * The device stays on: Bluetooth, clock, alarm and timers keep running. Nothing is stored,
  * so a restart always comes back awake.

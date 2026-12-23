@@ -71,7 +71,9 @@ native tests and attaches binaries to releases, without OTA deployment.
 
 - **Main loop.** The sketch owns hardware init and the loop. BLE/USB/touch,
   timers, sync, sound and brightness run between bounded 33 ms frames; an
-  `Arduino_Canvas` composes each frame before `flush()`.
+  `Arduino_Canvas` composes each frame, then `present_frame()` sends only the rows whose
+  hash changed (`ui/dirty_rows.h`); set `dirty_rows::stale()` after drawing to the panel any
+  other way. `power/cpu_speed.h` picks the CPU clock.
 - **Callbacks.** Chronos, ANCS, OBD and network callbacks only fill bounded,
   mutex-protected snapshots or counters (`src/ui/ui_state.*`, `obd_state.h`).
   Never draw, play sound, write preferences or issue sync from a callback.

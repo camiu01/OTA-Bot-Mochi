@@ -34,13 +34,17 @@ std::string app_response;
 bool app_pending = false;
 uint32_t app_started = 0;
 
-/** @brief Copy only bounded BLE callback data into the worker queue. */
+/** @brief Copy only bounded BLE callback data into the worker queue; a link change replaces a full backlog, which belongs to the old link. */
 void enqueue(Kind kind, uint16_t handle, const uint8_t *data, size_t length) {
 	if (!events || length > sizeof(Event::bytes)) { return; }
 	Event event{};
 	event.kind = kind; event.handle = handle; event.length = uint16_t(length);
 	if (length) { memcpy(event.bytes, data, length); }
-	xQueueSend(events, &event, 0);
+	if (xQueueSend(events, &event, 0) == pdTRUE) { return; }
+	if (kind == Kind::Connected || kind == Kind::Disconnected) {
+		xQueueReset(events);
+		(void)xQueueSend(events, &event, 0);
+	}
 }
 
 class ServerCallbacks : public NimBLEServerCallbacks {

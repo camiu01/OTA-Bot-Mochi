@@ -128,7 +128,7 @@ behavior then depends on the PMU's existing configuration.
 
 Power-off discards RAM-only edits, timers and BLE connections. Use explicit
 **SAVE** before powering off to retain preference changes; the button does not
-write preferences. A short press is not assigned a new firmware action.
+write preferences. A press shorter than one second enters or leaves [standby](UI.md#standby).
 Native tests verify registers and error paths, not physical switching or standby
 current. Verify PWR off/on on battery and USB on the actual V2 board.
 
@@ -147,7 +147,8 @@ assignments of newer boards. BOOT and RESET retain their original functions.
 OPI PSRAM must remain disabled because it conflicts with these original-board pins.
 
 Hold PWR for **4 seconds, then release** to shut down. The startup press is
-ignored until release; short clicks and contact bounce do not shut down.
+ignored until release; a click shorter than one second enters or
+leaves [standby](UI.md#standby), and contact bounce does nothing.
 The firmware asserts the battery latch before initializing storage/display.
 
 - **Battery only:** shutdown blanks the display, silences audio, stops BLE and
