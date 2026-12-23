@@ -3,6 +3,7 @@
  * @brief ESP-NOW wire format, replay and stop rules, tilt mapping and the paired-peer record.
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
+#include "../OTA-bot-Mochi/src/link/link_log.h"
 #include "../OTA-bot-Mochi/src/link/link_sensors.h"
 #include <assert.h>
 #include <iostream>
@@ -191,8 +192,28 @@ static void hub_checks() {
 	assert(link_store_decode(bytes, size, out)); LinkHub again; again.load(out); assert(again.sensors() == 5 && !again.live(0, 0));
 }
 
+/** @brief Packets are counted by outcome; events keep order, conditions and only the newest 24. */
+static void log_checks() {
+	LinkHub hub; hub.load(full());
+	LinkHeader h; h.session = 3; h.sequence = 1;
+	LinkSensors v; v.count = 1;
+	const LinkPacket p = link_pack(h, v);
+	const uint8_t node[LINK_MAC_BYTES] = {0x24, 0, 0, 0, 0, 2}, stranger[LINK_MAC_BYTES] = {0x24, 0, 0, 0, 0, 99};
+	hub.receive(node, p.bytes, p.size, 10); hub.receive(node, p.bytes, p.size, 20);
+	hub.receive(stranger, p.bytes, p.size, 30); hub.receive(node, p.bytes, 1, 40);
+	assert(hub.counts.taken == 1 && hub.counts.old == 1 && hub.counts.unknown == 1 && hub.counts.unreadable == 1);
+	link_log::State log;
+	link_log::Radio radio; radio.channel = 6;
+	log.observe(radio, 100, 1); log.observe(radio, 200, 1);
+	assert(log.count == 1 && log.event(0).kind == link_log::Kind::Channel && log.event(0).at == 100 && log.event(0).radio.channel == 6);
+	radio.wifi = 3; radio.obd = 1; log.observe(radio, 300, 2);
+	assert(log.count == 3 && log.event(1).kind == link_log::Kind::Wifi && log.event(2).kind == link_log::Kind::Obd);
+	for (uint8_t i = 0; i < 30; ++i) { log.add(link_log::Kind::Lost, 1000u + i, 2, 1); }
+	assert(log.count == 24 && log.event(0).at == 1006 && log.event(23).at == 1029 && log.event(23).node == 1);
+}
+
 int main() {
 	control_checks(); telemetry_checks(); pair_checks(); sequence_checks();
-	gate_checks(); mapping_checks(); store_checks(); hub_checks();
+	gate_checks(); mapping_checks(); store_checks(); hub_checks(); log_checks();
 	std::cout << "link: ok\n";
 }

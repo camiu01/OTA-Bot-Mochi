@@ -132,6 +132,8 @@ readings each. They use ESP-NOW: no router or phone is needed.
   is connected but has no value now.
 - **FORGET** needs a second tap. Pair the node again to use it again.
 - The radio is on only while this page is open. OBD scanning pauses meanwhile.
+- If a node drops out, USB `link` prints packet counters, the age of each node and the last 24 radio
+  events (since power-on; no addresses or keys). `wifi` is the Arduino Wi-Fi status and `obd` the OBD state.
 - Pair at home: the key travels unencrypted during pairing. Later packets are encrypted.
 
 ### BLE OBD dongle

@@ -305,6 +305,7 @@ static void usb_tests() {
 	assert(settings_parse("sound unplugged extra", current).action == UsbAction::Invalid);
 	assert(settings_parse("reboot", current).action == UsbAction::Reboot);
 	assert(settings_parse("standby", current).action == UsbAction::Standby);
+	assert(settings_parse("link", current).action == UsbAction::Link);
 	assert(settings_parse("reboot now", current).action == UsbAction::Invalid);
 	assert(settings_parse("save extra", current).action == UsbAction::Invalid);
 	assert(settings_parse(nullptr, current).action == UsbAction::Invalid);

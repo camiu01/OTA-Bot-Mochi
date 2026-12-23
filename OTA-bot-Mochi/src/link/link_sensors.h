@@ -11,6 +11,8 @@ constexpr uint32_t LINK_CONFIRM_MS = 10000;	/**< Time for the first encrypted pa
 
 /** @brief Pairing step. Found waits for the user; Waiting answers the node until it sends an encrypted packet. */
 enum class LinkPairing : uint8_t { Closed, Open, Found, Waiting, Failed, Full };
+/** @brief Packets by outcome, for the USB report. */
+struct LinkCounts { uint32_t taken = 0, unknown = 0, unreadable = 0, old = 0; };
 struct LinkNode { LinkSensors data; LinkSequence order; uint32_t seen = 0; bool heard = false; };
 
 /** @brief Main-task state shared by the radio and the SENSORS page. */
@@ -50,6 +52,7 @@ class LinkHub {
 	}
 
 public:
+	LinkCounts counts;
 	uint32_t revision = 0;	/**< Changes whenever the page must be drawn again. */
 	uint32_t keys = 0;	/**< Changes whenever trusted() may differ. */
 	bool save = false;	/**< Peers changed and must be stored. */
@@ -111,10 +114,12 @@ public:
 	void receive(const uint8_t *mac, const uint8_t *in, size_t size, uint32_t now) {
 		LinkHeader h; LinkPair id; LinkSensors v;
 		if (link_read(in, size, h, id)) { offered(mac, id, now); return; }
-		if (!link_read(in, size, h, v)) { return; }
+		if (!link_read(in, size, h, v)) { ++counts.unreadable; return; }
 		int8_t at = find(mac);
 		if (step == LinkPairing::Waiting && !memcmp(mac, candidate.mac, LINK_MAC_BYTES)) { at = confirm(now); }
-		if (at < 0 || list.peer[at].id.role != LinkRole::Sensor || !nodes[at].order.accept(h)) { return; }
+		if (at < 0 || list.peer[at].id.role != LinkRole::Sensor) { ++counts.unknown; return; }
+		if (!nodes[at].order.accept(h)) { ++counts.old; return; }
+		++counts.taken;
 		nodes[at].data = v; nodes[at].seen = now; nodes[at].heard = true; ++revision;
 	}
 };

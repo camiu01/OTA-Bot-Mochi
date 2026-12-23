@@ -4,8 +4,10 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #include "link_espnow.h"
+#include "link_log.h"
 #include "link_sensors.h"
 #include "../network/network_service.h"
+#include "../vehicle/obd_state.h"
 #include <Preferences.h>
 #include <WiFi.h>
 #include <esp_now.h>
@@ -29,7 +31,10 @@ uint16_t session = 0;
 void received(const esp_now_recv_info_t *info, const uint8_t *data, int size) {
 	if (!info || size <= 0 || size > LINK_MAX_BYTES) { return; }
 	Frame f; memcpy(f.mac, info->src_addr, LINK_MAC_BYTES); f.size = uint8_t(size); memcpy(f.bytes, data, size_t(size));
-	xQueueSend(inbox, &f, 0);
+	link_log::State &log = link_log::state();
+	++log.heard;
+	if (info->rx_ctrl) { log.rssi = int8_t(info->rx_ctrl->rssi); }
+	if (xQueueSend(inbox, &f, 0) != pdTRUE) { ++log.full; }
 }
 /** @brief Read the stored peers once. */
 void load() {
@@ -86,7 +91,33 @@ void announce(uint32_t now) {
 	if (esp_wifi_get_channel(&h.channel, &second) != ESP_OK) { h.channel = 0; }
 	const bool answer = link_hub().pairing() == LinkPairing::Waiting;
 	const LinkPacket p = answer ? link_pack(h, link_hub().found().id) : link_pack(h);
-	esp_now_send(EVERYONE, p.bytes, p.size);
+	link_log::State &log = link_log::state();
+	const int error = esp_now_send(EVERYONE, p.bytes, p.size);
+	++log.hello;
+	if (error != ESP_OK) { ++log.hello_failed; log.hello_error = error; }
+}
+/** @brief Log changes of the radio conditions and nodes that fall silent or return. @param now Time. */
+void watch(uint32_t now) {
+	static bool live[LINK_MAX_PEERS] = {};
+	link_log::State &log = link_log::state();
+	const LinkHub &hub = link_hub();
+	link_log::Radio seen;
+	wifi_second_chan_t second;
+	if (esp_wifi_get_channel(&seen.channel, &second) != ESP_OK) { seen.channel = 0; }
+	seen.wifi = uint8_t(WiFi.status()); seen.obd = uint8_t(obd_snapshot().status); seen.rssi = log.rssi.load();
+	log.observe(seen, now, hub.counts.taken);
+	for (uint8_t i = 0; i < LINK_MAX_PEERS; ++i) {
+		const bool now_live = i < hub.peers().count && hub.live(i, now);
+		if (now_live == live[i]) { continue; }
+		live[i] = now_live;
+		log.add(now_live ? link_log::Kind::Back : link_log::Kind::Lost, now, hub.counts.taken, uint8_t(i + 1));
+	}
+}
+/** @brief Log the radio switching on or off. @param on Running. @param failed Start refused. @param now Time. */
+void switched(bool on, bool failed, uint32_t now) {
+	link_log::State &log = link_log::state();
+	log.running = on;
+	log.add(on ? link_log::Kind::Started : (failed ? link_log::Kind::Failed : link_log::Kind::Stopped), now, link_hub().counts.taken);
 }
 }
 
@@ -95,7 +126,7 @@ void link_poll(uint32_t now, bool allowed) {
 	if (hub.save) { save(); }
 	const bool want = link_wanted && allowed;
 	if (!want) {
-		if (running) { hub.close(now); stop(); }
+		if (running) { hub.close(now); stop(); switched(false, false, now); }
 		tried_at = 0;
 		return;
 	}
@@ -104,6 +135,7 @@ void link_poll(uint32_t now, bool allowed) {
 		if (tried_at && uint32_t(now - tried_at) < RETRY_MS) { return; }
 		tried_at = now ? now : 1;
 		const bool ready = start();
+		switched(ready, !ready, now);
 		if (ready != hub.radio) { hub.radio = ready; ++hub.revision; }
 		if (!ready) { return; }
 	}
@@ -111,5 +143,6 @@ void link_poll(uint32_t now, bool allowed) {
 	while (xQueueReceive(inbox, &f, 0) == pdTRUE) { hub.receive(f.mac, f.bytes, f.size, now); }
 	hub.tick(now);
 	if (applied_keys != hub.keys) { refresh_keys(); }
+	watch(now);
 	announce(now);
 }

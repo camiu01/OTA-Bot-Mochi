@@ -16,6 +16,7 @@ Release notes on GitHub hold the full detail for each version.
   wireless sensors, clock and route. Each OBD or sensor value has its own style (bar,
   shift light, dial, number), scale and warnings; ready-made layouts and mph/°F/psi.
 - Optional CSV recording of the Drive home, and of every paired sensor, on microSD (AMOLED V2).
+- USB `link` prints counters and recent events of the wireless sensor radio.
 - A short PWR click enters or leaves standby; holding it 4 seconds still powers off.
 
 ### Changed
