@@ -46,6 +46,8 @@
 #include "src/settings/settings.h"
 #include "src/ui/quick_panel.h"
 #include "src/settings/quick_page.h"
+#include "src/settings/dash_page.h"
+#include "src/vehicle/drive_log.h"
 #include "src/settings/calibration_page.h"
 #include "src/settings/settings_menu.h"
 #include "src/settings/usb_commands.h"
@@ -287,7 +289,7 @@ void switch_screen(UiPage page, uint32_t now, int8_t direction) {
 	} else { page_slide.reset(); }
 	current_screen = page;
 	if (value_editor::open()) { value_editor::close(); }
-	quick_page::state().open = false; calibration_page::close();
+	quick_page::state().open = false; dash_page::close(); calibration_page::close();
 	if (page != UiPage::Eyes) { quick_panel::state().open = false; }
 	gfx->fillScreen(UI_BG);
 	screens_invalidate();
@@ -556,6 +558,7 @@ void setup() {
 	bool ble_ready = false;
 	if (ios_mode_boot) { ble_ready = ancs_begin(); }
 	else { init_chronos(); ble_ready = watch.isRunning(); }
+	if (!drive_log_begin()) { Serial.println("Drive log unavailable"); }
 	if (ble_ready && !obd_begin()) { Serial.println("OBD worker unavailable"); }
 	ntp_sync_bind([](const tm &t) {
 		watch.setTime(t.tm_sec, t.tm_min, t.tm_hour, t.tm_mday, t.tm_mon + 1, t.tm_year + 1900);

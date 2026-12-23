@@ -13,9 +13,10 @@ Use touch controls only while parked.
 right from Eyes, or BOOT after Weather). It is meant for a dash or handlebar
 mount; operate it only while stopped.
 
-Drive uses the Clock layout with lean in place of the time: a large L/R value,
-then total G with FWD/AVANTI or BACK/INDIETRO pitch, session lean maxima, and
-live OBD speed/RPM when a dongle reports them. Like Clock → Scrivania, **swipe
+Drive shows one large value and four tiles. Until you change it, the large value is
+lean (L/R, a gauge up to 60° and the session maxima) and the tiles are pitch, total G,
+OBD speed and RPM; `--` means no recent data. See
+[Choose what Drive shows](#choose-what-drive-shows). Like Clock → Scrivania, **swipe
 down** for **DRIVE TOOLS / STRUMENTI GUIDA**, a tile menu:
 
 | Tile | Content |
@@ -33,8 +34,72 @@ move relative to Drive. Every motion tool has a **ZERO / AZZERA** button that
 resets the reference, trip time, peaks and graph. Values are RAM-only.
 Shortcuts: **hold** on the Drive home or on a motion tool does the same ZERO;
 **tap** the Drive home (below the status row) to reopen the last tool opened
-from DRIVE TOOLS in this session, or DRIVE TOOLS itself the first time. The
-home also shows a lean gauge: a dot slides left/right up to 60°.
+from DRIVE TOOLS in this session, or DRIVE TOOLS itself the first time.
+
+### Choose what Drive shows
+
+Open **Settings → CAR / AUTO → DRIVE HOME / COMPONI CRUSCOTTO**, tap a place, then
+a group and a value. Each choice is stored at once, without SAVE.
+
+To start quickly, open **READY-MADE / GIA' PRONTI** and tap a layout twice. It
+replaces all five places:
+
+| Layout | Large value | Tiles |
+| --- | --- | --- |
+| CLASSIC / CLASSICO | lean | pitch, G, speed, RPM |
+| MOTORBIKE / MOTO | lean | G, pitch, time, trip |
+| CAR + OBD / AUTO + OBD | RPM | speed, coolant, fuel, battery |
+| NO OBD / SENZA OBD | time | trip, next turn, G, pitch |
+
+The button beside it switches these values between km/h, °C, bar, m and mph, °F, psi, ft.
+It does not change the other Drive pages, or the distance text sent by the phone.
+
+| Group | Values |
+| --- | --- |
+| MOTION / MOVIMENTO | lean, pitch, total G |
+| OBD | speed, RPM and the sixteen engine values |
+| SENSORS / SENSORI | any reading of a paired Obbo node that is sending now |
+| OTHER / ALTRO | time, trip time, distance to the phone's next turn |
+
+OBD and sensor places also have:
+
+- **STYLE / STILE:** four tiles with a drawing: bar, shift light, dial or number
+  only, for example coolant as a shift light. A new value follows
+  **CAR / AUTO → RPM gauge** until you pick one. RPM uses **Max RPM** from the same tab.
+- **MIN, MAX and WARN < / WARN > (AVV.):** the ends of the gauge, and the limits outside
+  which the place turns orange. RPM has none. Warnings work only while Drive is on
+  screen and make no sound: do not use them as the only alarm.
+- **NAME / NOME** (sensors only)**:** OIL, FUEL, BOOST, BATTERY and others, because a node only reports
+  the kind of reading. RPM and AIR/FUEL also change the range of a plain number.
+
+If the node changes the order of its readings, the place
+shows `--` instead of a wrong value when the kind no longer matches.
+
+The home turns on only the radios it needs. With sensors and no OBD value, the OBD
+search and its overheating and battery banners pause on this page. With both, ESP-NOW and
+Bluetooth run together: **this mix has not been tested with a real dongle.**
+
+### Record to microSD
+
+AMOLED V2 only. **Settings → CAR / AUTO → RECORD TO SD / REGISTRA SU SD** is off until
+you choose. The choice is stored at once.
+
+| Choice | Files in `/otabot/logs/` |
+| --- | --- |
+| OFF / NO | none |
+| DRIVE / CRUSCOTTO | `drive-*.csv`: the five places, one row a second |
+| ALL / TUTTO | also `sensors-*.csv`: every reading of every paired node, one per row |
+
+- It records **only while the Drive home is on screen**: other pages turn the radios off.
+  An empty cell means no recent data. ALL turns ESP-NOW on even when no place shows a sensor.
+- The bottom line says RECORDING TO SD, or SD ERROR when the card is missing or full.
+- A new pair of files starts after a restart, a change of places, units or language, or ten
+  minutes away from the page. Names use the date, or `noclock-` before the clock is set.
+- Italian files use `;` and a decimal comma, English ones `,` and a point, so Excel opens
+  them in columns. The next-turn distance is stored; street names are not.
+- Data is written every two seconds. **Leave Drive and wait five seconds before removing
+  the card or turning off**, or the last rows can be lost. Files are never deleted
+  automatically.
 
 The first stable reading after the page opens or after ZERO defines "up" and
 the gyroscope bias (the device must be still: under about 6°/s). Screen X

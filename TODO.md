@@ -20,6 +20,8 @@ State: native tests and local PlatformIO builds only. Nothing below has been che
 
 ## Drive dashboard and OBD
 
+- [ ] **Custom Drive home** — Needs hardware: OBD dongle and sensors together, warnings with a real sender, microSD recording together with sounds, readability while driving, and the LCD board.
+
 State (added 2026-11-18): native suite and `git diff --check` passed; PlatformIO `esp32s3-amoled`
 compiled (flash 40.9%) and was installed on AMOLED V2 over USB on 2026-11-18.
 Nothing has been checked on screen, in a vehicle or with a dongle yet. See also

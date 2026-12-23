@@ -3,6 +3,7 @@
  * @brief WAV validation, bounded decoding, SD fallback, and cancellation.
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
+#include "../OTA-bot-Mochi/src/vehicle/drive_log.h"
 #include "../OTA-bot-Mochi/src/sound/sd_audio.h"
 #include "../OTA-bot-Mochi/src/sound/face_sounds.h"
 #include "../OTA-bot-Mochi/src/sound/power_sounds.h"
@@ -159,9 +160,37 @@ void power_file_checks() {
 	assert(!sd.start(SOUND_SD_POWER_BASE + 2 * SOUND_POWER_VARIANTS));
 	sd.release();
 }
+/** @brief The log shares the card with sound, appends batches and recovers from a full or missing card. */
+static void log_checks() {
+	static char memory[LOG_FILES * LOG_BUFFER], extra[LOG_BUFFER];
+	char *spare = extra;
+	const char *const path = "/otabot/logs/drive-a.csv";
+	log_memory(memory); SD_MMC.present = true; SD_MMC.files.clear();
+	assert(!drive_log_write(spare) && sd_owner.load() == SdOwner::None);
+	assert(log_append(LOG_HOME, path, "one\r\n") && log_append(LOG_HOME, path, "two\r\n"));
+	assert(!log_append(LOG_HOME, "/otabot/logs/drive-b.csv", "x"));	// Old lines go first.
+	SdAudio sd; SD_MMC.files["/otabot/sounds/tap.wav"] = wav_fixture();
+	assert(sd.start(uint8_t(SoundCue::Tap)));
+	const unsigned mounts = SD_MMC.mounts, unmounts = SD_MMC.unmounts;
+	assert(drive_log_write(spare) && log_state.load() == LogState::Writing && SD_MMC.mounts == mounts);
+	assert(!sd_acquire(SdOwner::Update));
+	const std::vector<uint8_t> &saved = SD_MMC.files[path];
+	assert(std::string(saved.begin(), saved.end()) == "one\r\ntwo\r\n");
+	sd.release(); assert(SD_MMC.unmounts == unmounts && sd_owner.load() == SdOwner::Log);
+	assert(!drive_log_write(spare) && SD_MMC.unmounts == unmounts + 1 && sd_owner.load() == SdOwner::None);
+	File::full = true; assert(log_append(LOG_SENSORS, path, "x")); drive_log_write(spare);
+	assert(log_state.load() == LogState::Failed && sd_owner.load() == SdOwner::None); File::full = false;
+	SD_MMC.present = false; assert(log_append(LOG_HOME, path, "y")); drive_log_write(spare);
+	assert(log_state.load() == LogState::Failed && sd_owner.load() == SdOwner::None); SD_MMC.present = true;
+	assert(sd_acquire(SdOwner::Update) && log_append(LOG_HOME, path, "z")); drive_log_write(spare);
+	assert(log_state.load() == LogState::Failed && sd_owner.load() == SdOwner::Update); sd_release(SdOwner::Update);
+	assert(log_append(LOG_HOME, path, "w")); drive_log_write(spare); assert(log_state.load() == LogState::Writing);
+	const std::string big(LOG_BUFFER, 'a');
+	assert(log_append(LOG_HOME, path, big.c_str()) && !log_append(LOG_HOME, path, "a")); drive_log_write(spare); drive_log_write(spare);
+}
 /** @brief Run WAV and SD decoder regressions. @return Success. */
 int main() {
-	wav_checks(); sd_checks(); cue_file_checks(); variant_file_checks(); power_file_checks();
+	wav_checks(); sd_checks(); cue_file_checks(); variant_file_checks(); power_file_checks(); log_checks();
 	std::cout << "Read-only SD WAV boundaries, decoding and cancellation passed\n";
 	return 0;
 }

@@ -63,6 +63,8 @@ other rows move to the next choice. Swipes do not also activate rows. Changes ar
 | SOUND | SD sounds | on / off (AMOLED V2 only); optional recordings from the SD card |
 | SOUND | Which sounds | open separate face/timer/alert/ambient/charging switches |
 | SOUND | Test sound | two short bench tones; reports off/night mute/PWM failure |
+| CAR / AUTO | Drive home | five places for motion, OBD, sensor or phone values; stored at once ([details](DESK.md#choose-what-drive-shows)) |
+| CAR / AUTO | Record to SD | off / Drive / all sensors too; AMOLED V2 only, stored at once ([details](DESK.md#record-to-microsd)) |
 | CAR / AUTO | OBD dongle scan | on / off; BLE ELM327 search while Drive is visible |
 | CAR / AUTO | RPM gauge | bar / shift light / dial / number only, each drawn on its tile |
 | CAR / AUTO | Max RPM | 3000–12000 in 500 steps; tachometer full scale |

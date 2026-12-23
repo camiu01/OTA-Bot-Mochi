@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 #define FILE_READ "r"
+#define FILE_APPEND "a"
 
 /** @brief Seekable immutable file fixture matching the Arduino File read API. */
 class File {
@@ -30,6 +31,10 @@ public:
 		size_t available = std::min(count, data->size() - offset);
 		memcpy(out, data->data() + offset, available); offset += available; return available;
 	}
+	std::vector<uint8_t> *sink = nullptr;	/**< Append target inside the fixture map. */
+	inline static bool full = false;
+	/** @brief Append bytes. @param in Source. @param count Length. @return Bytes written, none when the card is full. */
+	size_t write(const uint8_t *in, size_t count) { if (!sink || full) { return 0; } sink->insert(sink->end(), in, in + count); return count; }
 	/** @brief Drop the open reference. */
 	void close() { data.reset(); offset = 0; }
 };
@@ -49,6 +54,11 @@ public:
 	bool begin(const char *path, bool one_bit, bool format) {
 		++mounts; return present && one_bit && !format && std::string(path) == "/sdcard";
 	}
+	std::vector<std::string> folders;
+	/** @brief Look for a folder. @param path Folder. @return Created before. */
+	bool exists(const char *path) { return std::find(folders.begin(), folders.end(), path) != folders.end(); }
+	/** @brief Create a folder. @param path Folder. @return Created. */
+	bool mkdir(const char *path) { folders.push_back(path); return present; }
 	/** @brief Count unmounts. */
 	void end() { ++unmounts; }
 	/** @brief Open a read-only fixture. @param path Fixed cue path. @param mode Read mode. @return File. */
@@ -56,6 +66,7 @@ public:
 		++opens; last_path = path; File file;
 		auto found = files.find(path);
 		if (present && std::string(mode) == "r" && found != files.end()) { file.data = std::make_shared<std::vector<uint8_t>>(found->second); }
+		if (present && std::string(mode) == "a") { file.sink = &files[path]; file.data = std::make_shared<std::vector<uint8_t>>(); }
 		last_data = file.data;
 		return file;
 	}

@@ -8,6 +8,13 @@ Release notes on GitHub hold the full detail for each version.
 
 ## [Unreleased]
 
+### Added
+
+- Drive home chosen by the user: one large value and four tiles from motion, OBD,
+  wireless sensors, clock and route. Each OBD or sensor value has its own style (bar,
+  shift light, dial, number), scale and warnings; ready-made layouts and mph/°F/psi.
+- Optional CSV recording of the Drive home, and of every paired sensor, on microSD (AMOLED V2).
+
 ## [1.15.0] - 2026-12-23
 
 ### Added

@@ -11,6 +11,7 @@
 #include "settings.h"
 #include "value_editor.h"
 #include "quick_page.h"
+#include "dash_page.h"
 #include "calibration_page.h"
 #include "../ui/ui_theme.h"
 #include "../ui/save_glow.h"
@@ -89,7 +90,7 @@ void save_band(Arduino_GFX *gfx, const char *right);
 
 /** @brief Number of rows in the current panel. */
 uint8_t row_count() {
-	static const uint8_t counts[] = {6, 11, 6, 5, 5, 8, SYS_SD + HAS_SD_ROW};
+	static const uint8_t counts[] = {6, 11, 6, 5, 5, 9 + HAS_SD_ROW, SYS_SD + HAS_SD_ROW};
 	if (tab != TAB_AUDIO) { return counts[tab]; }
 	return sound_options ? 5 : SOUND_TEST_ROW + 1;
 }
@@ -160,12 +161,16 @@ void extra_rows(Arduino_GFX *gfx, const CompanionSettings &p) {
 		row(gfx, SYS_SD, tr(Text::SdFirmware), tr(Text::Open));
 #endif
 	} else if (tab == TAB_DRIVE) {
-		row(gfx, 0, tr(Text::ObdScan), on_off(p.obd_scan));
-		row(gfx, 1, tr(Text::ObdGauge), tr_choice(7, p.obd_gauge));
-		row(gfx, 2, tr(Text::ObdRpmMax), value_editor::text(Text::ObdRpmMax));
+		row(gfx, 0, tr(Text::DashPage), tr(Text::Open));
+		row(gfx, 1, tr(Text::ObdScan), on_off(p.obd_scan));
+		row(gfx, 2, tr(Text::ObdGauge), tr_choice(7, p.obd_gauge));
+		row(gfx, 3, tr(Text::ObdRpmMax), value_editor::text(Text::ObdRpmMax));
 		static const Text names[] = {Text::ObdSlot1, Text::ObdSlot2, Text::ObdSlot3, Text::ObdSlot4};
-		for (uint8_t i = 0; i < 4; ++i) { row(gfx, 3 + i, tr(names[i]), value_editor::text(names[i])); }
-		row(gfx, 7, tr(Text::LeanAxis), tr(p.lean_swap ? Text::LeanFrontBack : Text::LeanLeftRight));
+		for (uint8_t i = 0; i < 4; ++i) { row(gfx, 4 + i, tr(names[i]), value_editor::text(names[i])); }
+		row(gfx, 8, tr(Text::LeanAxis), tr(p.lean_swap ? Text::LeanFrontBack : Text::LeanLeftRight));
+#if OTABOT_HAS_SD_AUDIO
+		row(gfx, 9, tr(Text::RecordLabel), dash_page::record_text());
+#endif
 	} else if (sound_options) {
 		row(gfx, 0, tr(Text::Faces), on_off(p.sound_faces));
 		row(gfx, 1, tr(Text::TimerLabel), on_off(p.sound_timer));
@@ -207,6 +212,7 @@ void settings_menu_draw(Arduino_GFX *gfx) {
 	painted_tab = NO_ROW;
 	if (value_editor::open()) { value_editor::draw(gfx); return; }
 	if (quick_page::state().open) { quick_page::draw(gfx); return; }
+	if (dash_page::open()) { dash_page::draw(gfx); return; }
 	if (calibration_page::open()) { calibration_page::draw(gfx, millis()); return; }
 	if (help_row != NO_ROW) { help_draw(gfx); return; }
 	if (diagnostics_open) { diagnostics_view::draw(gfx, diagnostics_first); return; }
@@ -240,6 +246,7 @@ MenuAction settings_menu_tap(int16_t x, int16_t y) {
 	if (x < 0 || x >= LCD_WIDTH || y < 0 || y >= LCD_HEIGHT) { return MenuAction::None; }
 	if (value_editor::open()) { return value_editor::tap(x, y) ? MenuAction::Changed : MenuAction::None; }
 	if (quick_page::state().open) { return quick_page::tap(x, y) ? MenuAction::Changed : MenuAction::None; }
+	if (dash_page::open()) { return dash_page::tap(x, y) ? MenuAction::Changed : MenuAction::None; }
 	if (calibration_page::open()) { return calibration_page::tap(x, y, millis()) ? MenuAction::Changed : MenuAction::None; }
 	if (help_row != NO_ROW) { help_row = NO_ROW; return MenuAction::Changed; }
 	if (diagnostics_open) {
@@ -290,7 +297,7 @@ MenuAction settings_menu_tap(int16_t x, int16_t y) {
 			const bool was_sound_options = sound_options;
 			change_row(index);
 			if (AMOLED_MENU && painted_tab == tab && painted_first == first_row &&
-				!grid_open && !value_editor::open() && !quick_page::state().open && !calibration_page::open() && was_sound_options == sound_options) {
+				!grid_open && !value_editor::open() && !quick_page::state().open && !dash_page::open() && !calibration_page::open() && was_sound_options == sound_options) {
 				previous_value = painted_values[visible];
 				sliding_row = index;
 				title_direction = 0;
@@ -305,6 +312,7 @@ MenuAction settings_menu_tap(int16_t x, int16_t y) {
 bool settings_menu_scroll(int8_t direction) {
 	if (value_editor::open()) { return value_editor::scroll(direction); }
 	if (quick_page::state().open) { return quick_page::scroll(direction); }
+	if (dash_page::open()) { return dash_page::scroll(direction); }
 	if (sections_open || help_row != NO_ROW || calibration_page::open()) { return false; }
 	if (diagnostics_open) {
 		uint8_t next = diagnostics_first;

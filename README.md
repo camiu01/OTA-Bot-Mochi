@@ -30,7 +30,7 @@ The firmware is an Arduino C++ sketch for two Waveshare boards: **ESP32-S3-Touch
 | Clock | Weekday, two-tone digits with a pulsing colon and a seconds bar, plus big and analog clocks; synced by Chronos or NTP over saved Wi-Fi and kept while disconnected |
 | Desk tools | Overview, timer (5 / 15 min, Pomodoro 25/5, tea, pasta, break reminder, custom 1-180 min, stopwatch), tally counter, two-player scoreboard, device status, [Android phone tools](docs/CHRONOS.md) |
 | Games | Polyhedral D&D dice, Pong, Tic-tac-toe, Flappy Bird, Bubbles |
-| Drive | Lean and G-meter from the gyro-fused IMU, 10 s graph, trip peaks, phone next turn, and BLE ELM327 OBD-II data ([details](docs/DESK.md#drive-dashboard)) |
+| Drive | Home with five values you choose, lean and G-meter from the gyro-fused IMU, 10 s graph, trip peaks, phone next turn, and BLE ELM327 OBD-II data ([details](docs/DESK.md#drive-dashboard)) |
 | OBD-II | Speed, RPM with a configurable full scale and four gauge styles, plus four of sixteen values (temperatures, throttle, fuel, battery/ECU voltage, load, MAP, MAF, timing, fuel trims, O2, barometer, run time) and the check-engine lamp |
 | Phone | Notifications (eight kept), incoming calls, navigation, music controls with a volume bar (hold to play/pause, double tap the title to skip); Android via Chronos, iPhone via ANCS/AMS |
 | Weather | Phone weather or Open-Meteo over saved Wi-Fi, three forecasts with min/max range bars, and a DETAILS page (high, low, UV, pressure) |

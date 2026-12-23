@@ -123,6 +123,44 @@
 	X(SensorPressure, "PRESSURE", "PRESSIONE") \
 	X(SensorDistance, "DISTANCE", "DISTANZA") \
 	X(SensorVoltage, "VOLTAGE", "TENSIONE") \
+	X(DashPage, "DRIVE HOME", "COMPONI CRUSCOTTO") \
+	X(DashReady, "READY-MADE", "GIA' PRONTI") \
+	X(DashReplace, "TAP AGAIN: REPLACES ALL", "TOCCA ANCORA: CAMBIA TUTTO") \
+	X(DashClassic, "CLASSIC", "CLASSICO") \
+	X(DashBike, "MOTORBIKE", "MOTO") \
+	X(DashCar, "CAR + OBD", "AUTO + OBD") \
+	X(DashNoObd, "NO OBD", "SENZA OBD") \
+	X(RecordLabel, "RECORD TO SD", "REGISTRA SU SD") \
+	X(RecordAll, "ALL", "TUTTO") \
+	X(Recording, "RECORDING TO SD", "REGISTRO SU SD") \
+	X(RecordFailed, "SD ERROR: NOT RECORDING", "ERRORE SD: NON REGISTRO") \
+	X(DashEmpty, "EMPTY", "VUOTO") \
+	X(DashMotion, "MOTION", "MOVIMENTO") \
+	X(DashOther, "OTHER", "ALTRO") \
+	X(DashPitch, "PITCH", "BECCHEGGIO") \
+	X(DashG, "G FORCE", "FORZA G") \
+	X(DashTime, "TIME", "ORA") \
+	X(DashTurn, "NEXT TURN", "SVOLTA") \
+	X(DashName, "NAME", "NOME") \
+	X(DashChange, "OTHER VALUE", "ALTRO VALORE") \
+	X(DashStyle, "STYLE", "STILE") \
+	X(DashMin, "MIN", "MIN") \
+	X(DashMax, "MAX", "MAX") \
+	X(DashLow, "WARN <", "AVV. <") \
+	X(DashHigh, "WARN >", "AVV. >") \
+	X(DashWaiting, "WAITING FOR DATA...", "ASPETTO I DATI...") \
+	X(DashPairHint, "PAIR IN DRIVE TOOLS", "ABBINA IN STRUMENTI GUIDA") \
+	X(DashOil, "OIL", "OLIO") \
+	X(DashFuel, "FUEL", "BENZINA") \
+	X(DashBoost, "BOOST", "TURBO") \
+	X(DashBattery, "BATTERY", "BATTERIA") \
+	X(DashWater, "COOLANT", "ACQUA") \
+	X(DashOilTemp, "OIL TEMP", "TEMP. OLIO") \
+	X(DashAir, "AIR", "ARIA") \
+	X(DashRpm, "RPM", "GIRI") \
+	X(DashSpeed, "SPEED", "VELOCITA'") \
+	X(DashMixture, "AIR/FUEL", "ARIA/BENZ.") \
+	X(DashLevel, "LEVEL", "LIVELLO") \
 	X(ObdIdle, "OBD: IDLE", "OBD: INATTIVO") \
 	X(ObdScanning, "SEARCHING BLE OBD DONGLE", "CERCO DONGLE OBD BLE") \
 	X(ObdConnecting, "CONNECTING TO DONGLE", "CONNESSIONE AL DONGLE") \

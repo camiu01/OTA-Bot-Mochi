@@ -25,6 +25,7 @@
 #include "../OTA-bot-Mochi/src/settings/settings_menu.h"
 #include "../OTA-bot-Mochi/src/settings/value_editor.h"
 #include "../OTA-bot-Mochi/src/settings/quick_page.h"
+#include "../OTA-bot-Mochi/src/settings/dash_page.h"
 #include "../OTA-bot-Mochi/src/settings/calibration_page.h"
 #include "../OTA-bot-Mochi/src/vehicle/obd_state.h"
 #include "../OTA-bot-Mochi/src/ui/context_sensors.h"
@@ -112,6 +113,31 @@ int sensors(const std::string &folder) {
 	p = link_pack(h, v); hub.receive(mac, p.bytes, p.size, now); shot("list");
 	sensor_view().open = 0; shot("node");
 	sensor_view() = SensorView{};
+	// Drive home: the default look, then sensors with one warning, then the pages that compose it.
+	auto home = [&](const char *name) { failures += !capture(UiPage::Drive, now, folder + "/dash-" + name + ".ppm"); };
+	auto page = [&](const char *name) { failures += !capture(UiPage::Settings, now, folder + "/dash-" + name + ".ppm"); };
+	home("default");
+	v.count = 3; v.reading[0] = {LinkKind::Pressure, 4250000}; v.reading[1] = {LinkKind::Pressure, 3100000}; v.reading[2] = {LinkKind::Voltage, 11600};
+	h.sequence = 2; p = link_pack(h, v); hub.receive(mac, p.bytes, p.size, now);
+	const DashName given[] = {DashName::Oil, DashName::Fuel, DashName::Battery};
+	for (uint8_t i = 0; i < 3; ++i) {
+		DashSlot &s = drive_dash::layout().slot[i]; dash_page::item(dash_page::SENSORS, i, s); s.name = given[i]; dash_defaults(s);
+	}
+	drive_dash::layout().slot[2].low = 120; home("sensors");
+	for (uint8_t i = 0; i < DASH_SLOTS; ++i) {	// Coolant first in each look.
+		DashSlot &s = drive_dash::layout().slot[i];
+		s = dash_slot(i == 1 ? DASH_RPM : (i == 2 ? DASH_SPEED : (i == 3 ? DASH_OBD + OBD_V_BATTERY : DASH_OBD + OBD_V_COOLANT))); s.style = DashStyle(i ? i - 1 : 1);
+	}
+	home("looks-shift"); drive_dash::layout().slot[0].style = DashStyle::Dial; home("looks-dial");
+	drive_dash::layout().record = DashRecord::Home; home("record"); drive_dash::layout().record = DashRecord::Off;
+	dash_page::begin(); page("places"); dash_page::show(dash_page::View::Presets); page("presets");
+	dash_page::show(dash_page::View::Groups); page("groups");
+	dash_page::state().group = dash_page::SENSORS; dash_page::show(dash_page::View::Items); page("items");
+	dash_page::state().slot = 2; dash_page::show(dash_page::View::Detail); page("detail");
+	dash_page::show(dash_page::View::Names); page("names");
+	dash_page::show(dash_page::View::Styles); page("styles");
+	dash_page::state().limit = 2; dash_page::show(dash_page::View::Limit); page("limit");
+	dash_page::close(); drive_dash::layout() = dash_default();
 	return failures;
 }
 
@@ -183,7 +209,7 @@ int main(int argc, char **argv) {
 	};
 	settings_menu_tap(LCD_WIDTH / 2, LCD_HEIGHT - 20);	// Close the picker.
 	for (uint8_t section = 0; section < 7; ++section) {
-		for (uint8_t page = 0; page < 3; ++page) {
+		for (uint8_t page = 0; page < 4; ++page) {
 			settings_shot(std::to_string(section) + "-" + std::to_string(page));
 			bool moved = false;
 			for (uint8_t i = 0; i < 3; ++i) { moved = settings_menu_scroll(1) || moved; }

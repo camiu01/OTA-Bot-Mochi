@@ -274,7 +274,7 @@ void content(Arduino_GFX *gfx, ChronosESP32 &watch, UiPage page, uint32_t now) {
 	else if (page == UiPage::Weather) { weather_screen(gfx, now); }
 	else if (page == UiPage::Music) { music_draw(gfx, cached, now); }
 	else if (page == UiPage::Settings) { settings_menu_draw(gfx); }
-	else if (page == UiPage::Drive) { drive_home_draw(gfx, now); }
+	else if (page == UiPage::Drive) { drive_dash::draw(gfx, watch, cached, now); }
 	else if (page == UiPage::DriveHub) { context_hub_draw(gfx, page); }
 	else if (screens_drive(page)) { drive_tool_draw(gfx, watch, cached, page, now); }
 	else if (uint8_t(page) >= uint8_t(UiPage::Desk)) { context_draw(gfx, watch, page, cached, now); }

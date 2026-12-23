@@ -57,6 +57,8 @@ static const Entry entries[] = {
 	{Text::CallsAlerts, "Sound for phone calls and alerts.", "Suono per chiamate e avvisi."},
 	{Text::Ambient, "Short chirps now and then, without words.", "Brevi versi ogni tanto, senza parole."},
 	{Text::Charging, "Sound when you plug or unplug the cable.", "Suono quando attacchi o stacchi il cavo."},
+	{Text::DashPage, "Choose what the Drive home shows: motion, engine, sensors or phone.", "Scegli cosa mostra il Cruscotto: movimento, motore, sensori o telefono."},
+	{Text::RecordLabel, "Saves values once a second while Drive is on screen. ALL adds every sensor.", "Salva i valori ogni secondo con il Cruscotto aperto. TUTTO aggiunge ogni sensore."},
 	{Text::ObdScan, "Looks for the car's Bluetooth OBD adapter on Drive pages.", "Cerca l'adattatore OBD Bluetooth nelle pagine Cruscotto."},
 	{Text::ObdGauge, "How engine revs are drawn.", "Come vengono mostrati i giri motore."},
 	{Text::ObdRpmMax, "Highest value on the rev gauge.", "Il massimo del contagiri."},
