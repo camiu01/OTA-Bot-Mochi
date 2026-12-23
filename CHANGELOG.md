@@ -8,12 +8,32 @@ Release notes on GitHub hold the full detail for each version.
 
 ## [Unreleased]
 
+## [1.15.1] - 2026-12-23
+
 ### Added
 
 - Drive home chosen by the user: one large value and four tiles from motion, OBD,
   wireless sensors, clock and route. Each OBD or sensor value has its own style (bar,
   shift light, dial, number), scale and warnings; ready-made layouts and mph/°F/psi.
 - Optional CSV recording of the Drive home, and of every paired sensor, on microSD (AMOLED V2).
+- A short PWR click enters or leaves standby; holding it 4 seconds still powers off.
+
+### Changed
+
+- Battery: the CPU runs at 160 MHz while the screen is idle-dimmed or the power saver is
+  on and at 80 MHz in standby, instead of always 240 MHz. The main loop rests between
+  frames, and the AMOLED audio and recording tasks sleep while they have nothing to do.
+- The LCD receives only the rows that changed, as the AMOLED already did, and its panel
+  controller sleeps in standby.
+- The incoming-call page shows the caller as the largest text.
+
+### Fixed
+
+- iPhone: a burst of phone data could hide a reconnection from the ANCS worker and leave
+  notifications silent until the next reconnection.
+- Idle dimming slows drawing also when the brightness is 3 % or less.
+- Help sentences in Settings were cut with "..." when a line was too wide, and the color
+  picker's selection ring touched the COLOR label.
 
 ## [1.15.0] - 2026-12-23
 
@@ -349,7 +369,8 @@ See the [release notes](https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v.
 
 See the [release notes](https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.0).
 
-[Unreleased]: https://github.com/camiu01/OTA-Bot-Mochi/compare/v1.15.0...HEAD
+[Unreleased]: https://github.com/camiu01/OTA-Bot-Mochi/compare/v1.15.1...HEAD
+[1.15.1]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.15.1
 [1.15.0]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.15.0
 [1.14.0]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.14.0
 [1.13.0]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.13.0
