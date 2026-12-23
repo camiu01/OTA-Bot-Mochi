@@ -8,6 +8,8 @@ Release notes on GitHub hold the full detail for each version.
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-23
+
 ### Added
 
 - SENSORS page in DRIVE TOOLS: pair up to six wireless
@@ -340,7 +342,8 @@ See the [release notes](https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v.
 
 See the [release notes](https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.0).
 
-[Unreleased]: https://github.com/camiu01/OTA-Bot-Mochi/compare/v1.14.0...HEAD
+[Unreleased]: https://github.com/camiu01/OTA-Bot-Mochi/compare/v1.15.0...HEAD
+[1.15.0]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.15.0
 [1.14.0]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.14.0
 [1.13.0]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.13.0
 [1.12.0]: https://github.com/camiu01/OTA-Bot-Mochi/releases/tag/v1.12.0
